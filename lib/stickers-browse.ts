@@ -65,12 +65,15 @@ export async function listBrowseStickers(opts: {
   category?: string;
   cursor?: string | null;
   mine?: boolean;
+  /** With mine: filter moderation_status (e.g. pending_review, needs_edit, approved). */
+  status?: string | null;
   user: BrowseUser;
 }): Promise<{ items: BrowseStickerItem[]; nextCursor: string | null }> {
   const q = (opts.q ?? "").trim();
   const category = (opts.category ?? "").trim();
   const cursor = opts.cursor ?? null;
   const mine = !!opts.mine;
+  const status = (opts.status ?? "").trim();
   const user = opts.user;
 
   if (mine && !user) {
@@ -80,20 +83,24 @@ export async function listBrowseStickers(opts: {
   const where: {
     visibility?: string;
     moderationStatus?: string;
-    processingStatus: string;
+    processingStatus?: string;
     uploadedById?: bigint;
     OR?: object[];
     category?: { slug: string };
   } = mine
     ? {
         uploadedById: user!.id,
-        processingStatus: PROCESSING_STATUS.ready,
+        // Own library: include processing/failed; optional status filter below.
       }
     : {
         visibility: VISIBILITY.public,
         moderationStatus: MODERATION_STATUS.approved,
         processingStatus: PROCESSING_STATUS.ready,
       };
+
+  if (mine && status) {
+    where.moderationStatus = status;
+  }
 
   if (category) {
     where.category = { slug: category };

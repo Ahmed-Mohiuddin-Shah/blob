@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { getSession } from "@/lib/auth";
+import { blobberPublicHref } from "@/lib/blobbers";
 import { canModerate } from "@/lib/capabilities";
 import {
   MODERATION_ACTION,
@@ -15,6 +16,7 @@ import {
   canOwnerEditSticker,
   isStickerEditor,
   normalizeTagName,
+  stickerTypeFromKinds,
   tagSlug,
   VISIBILITIES,
   type Visibility,
@@ -28,6 +30,91 @@ async function sessionUser() {
   );
   if (!session?.user?.id) return null;
   return prisma.user.findUnique({ where: { id: BigInt(session.user.id) } });
+}
+
+/** Sticker detail for non-Next clients (Flutter). */
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params;
+  const user = await sessionUser();
+  const isAdmin = !!(
+    user &&
+    canModerate({ role: user.role, accountStatus: user.accountStatus })
+  );
+
+  const sticker = await prisma.sticker.findUnique({
+    where: { id: BigInt(id) },
+    include: {
+      createdBy: { select: { username: true, displayName: true } },
+      blobber: { select: { id: true, displayName: true, slug: true, userId: true } },
+      category: { select: { id: true, name: true, slug: true } },
+      tags: { include: { tag: { select: { name: true, slug: true } } } },
+      media: {
+        select: {
+          kind: true,
+          status: true,
+          mimeType: true,
+          width: true,
+          height: true,
+          hasAudio: true,
+        },
+      },
+    },
+  });
+  if (!sticker) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  if (
+    !canAccessSticker(
+      { ...sticker, blobberUserId: sticker.blobber?.userId ?? null },
+      { viewerId: user?.id ?? null, isAdmin },
+    )
+  ) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  return NextResponse.json({
+    id: String(sticker.id),
+    title: sticker.title,
+    slug: sticker.slug,
+    description: sticker.description,
+    visibility: sticker.visibility,
+    moderationStatus: sticker.moderationStatus,
+    moderationNote: sticker.moderationNote,
+    processingStatus: sticker.processingStatus,
+    sourceUrl: sticker.sourceUrl,
+    likesCount: String(sticker.likesCount),
+    type: stickerTypeFromKinds(sticker.media.map((m) => m.kind)),
+    author: sticker.blobber?.displayName ?? sticker.createdBy.displayName,
+    username: sticker.createdBy.username,
+    blobberId: sticker.blobber ? String(sticker.blobber.id) : null,
+    blobberHref: sticker.blobber
+      ? blobberPublicHref(sticker.blobber)
+      : null,
+    category: sticker.category
+      ? {
+          id: String(sticker.category.id),
+          name: sticker.category.name,
+          slug: sticker.category.slug,
+        }
+      : null,
+    tags: sticker.tags.map((t) => ({
+      name: t.tag.name,
+      slug: t.tag.slug,
+    })),
+    media: sticker.media.map((m) => ({
+      kind: m.kind,
+      status: m.status,
+      mimeType: m.mimeType,
+      width: m.width,
+      height: m.height,
+      hasAudio: m.hasAudio,
+      url: `/api/stickers/${sticker.id}/media/${m.kind}`,
+    })),
+  });
 }
 
 /** Metadata-only edit. No media replacement. */

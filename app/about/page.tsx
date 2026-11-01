@@ -8,15 +8,26 @@ import {
   Layers,
   Printer,
   Scale,
+  Smartphone,
   Sparkles,
   Square,
   type LucideIcon,
 } from "lucide-react";
+import { LegalRichText } from "@/components/legal-rich-text";
+import { aboutWeb } from "@/lib/legal/content";
 
 export const metadata: Metadata = {
-  title: "About",
-  description:
-    "What BLOB is — a public sticker library with search, collections, and print sheets.",
+  title: aboutWeb.title,
+  description: aboutWeb.description,
+};
+
+const FEATURE_ICONS: Record<string, LucideIcon> = {
+  "Proper squares": Square,
+  "A common library": BookOpen,
+  "Credit that sticks": BadgeCheck,
+  "Sheets & packs": Printer,
+  "Mobile app": Smartphone,
+  "As-is": Sparkles,
 };
 
 function Feature({
@@ -42,6 +53,7 @@ function Feature({
 }
 
 export default function AboutPage() {
+  const doc = aboutWeb;
   return (
     <section className="relative overflow-x-clip">
       <div
@@ -58,43 +70,26 @@ export default function AboutPage() {
           About
         </p>
         <h1 className="mt-3 overflow-visible text-5xl font-light lowercase leading-[0.95] tracking-tight text-foreground sm:text-7xl">
-          a library
-          <br />
-          of stickers
+          {doc.tagline.map((line, i) => (
+            <span key={line}>
+              {i > 0 ? <br /> : null}
+              {line}
+            </span>
+          ))}
         </h1>
         <p className="mt-6 max-w-xl text-base leading-relaxed text-secondary sm:text-lg">
-          BLOB is a shared place for stickers that actually fit — proper
-          squares, clean exports, and a library you can browse, remix, and
-          print from. Built so we can keep our favourites in one nice format.
-          Stickers are meant to be credited to creators (Blobbers), not left as
-          anonymous dumps.
+          {doc.lead}
         </p>
 
         <div className="mt-14 grid gap-4 sm:grid-cols-2">
-          <Feature icon={Square} title="Proper squares">
-            Stickers live as composition documents at 1024×1024 with chat,
-            thumbnail, and full derivatives. Squares first — not stretched
-            phone screenshots pretending to be stickers.
-          </Feature>
-          <Feature icon={BookOpen} title="A common library">
-            Browse, search, favourite, and collect. Members upload and remix;
-            everyone can download what the library publishes. One place for
-            the stickers we actually use.
-          </Feature>
-          <Feature icon={BadgeCheck} title="Credit that sticks">
-            Every upload can credit a Blobber — you, unknown, or another
-            creator. If they are not on BLOB yet, an unlinked Blobber keeps
-            their work under one public name, with room for socials and merch
-            links so credit also points people back to them.
-          </Feature>
-          <Feature icon={Printer} title="Sheets & packs">
-            Lay stickers on printable pages, bundle sheets into packs, and
-            take PDF or PNG home. Same stickers you browse — ready for paper.
-          </Feature>
-          <Feature icon={Sparkles} title="As-is">
-            The site is offered as-is. Features may change, break, or take a
-            nap. No warranty — just stickers and questionable decisions.
-          </Feature>
+          {doc.features.map((f) => {
+            const Icon = FEATURE_ICONS[f.title] ?? Sparkles;
+            return (
+              <Feature key={f.title} icon={Icon} title={f.title}>
+                {f.body}
+              </Feature>
+            );
+          })}
         </div>
 
         <div className="mt-12 overflow-hidden rounded-[2.5rem] border border-divider bg-quickplay p-8 text-white sm:p-10">
@@ -102,27 +97,19 @@ export default function AboutPage() {
             <Scale className="h-5 w-5" strokeWidth={1.75} aria-hidden />
           </span>
           <h2 className="mt-5 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Copyright &amp; takedowns
+            {doc.copyrightHeading}
           </h2>
           <div className="mt-4 space-y-4 text-sm leading-relaxed text-white/70 sm:text-base">
+            {doc.copyrightParagraphs.map((p) => (
+              <p key={p.slice(0, 40)}>
+                <LegalRichText
+                  text={p}
+                  strongClassName="font-semibold text-white"
+                />
+              </p>
+            ))}
             <p>
-              I do <strong className="font-semibold text-white">not</strong>{" "}
-              claim copyright over content hosted on BLOB. Stickers, sheets,
-              packs, and collections remain with whoever contributed them (or
-              their respective rights holders). Crediting a Blobber shows who
-              made the work — it is{" "}
-              <strong className="font-semibold text-white">not</strong> a
-              licence from that creator.
-            </p>
-            <p>
-              As the site operator I do not assert ownership of user uploads,
-              and I will not remove content on the basis that{" "}
-              <em>I</em> own it. Uploaders are responsible for what they
-              share. Rights holders and creators can still report unauthorized
-              use; BLOB may remove or restrict content and accounts after
-              human review. Creators can also ask to associate an account with
-              an unlinked Blobber profile, or fix sticker credit, through
-              admin-reviewed flows. Details are in the{" "}
+              Details are in the{" "}
               <Link
                 href="/terms"
                 className="font-semibold text-accent-pink hover:underline"
@@ -140,19 +127,19 @@ export default function AboutPage() {
           </span>
           <div className="mt-4 sm:mt-0">
             <h2 className="text-lg font-semibold tracking-tight">
-              Why it exists
+              {doc.whyHeading}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-secondary">
-              Mostly so I — and anyone else who wants in — can keep a common,
-              tidy sticker library: consistent squares, remixable documents,
-              favourites and collections, and prints when we need a sheet.
-              Less hunting through chat archives. More stickers that look
-              right — with neat credit and links back to creators, not a dump
-              without names.
-            </p>
+            {doc.whyParagraphs.map((p) => (
+              <p
+                key={p.slice(0, 40)}
+                className="mt-2 text-sm leading-relaxed text-secondary"
+              >
+                {p}
+              </p>
+            ))}
             <p className="mt-3 inline-flex items-center gap-2 text-sm text-secondary">
               <Layers className="h-4 w-4 text-accent-pink" strokeWidth={1.75} />
-              Pixels, pink-to-orange, and a bit of chaos.
+              {doc.whyAside}
             </p>
           </div>
         </div>

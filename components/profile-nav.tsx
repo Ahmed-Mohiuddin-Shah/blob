@@ -17,6 +17,7 @@ import {
   ScrollText,
   Server,
   Settings,
+  Smartphone,
   Sparkles,
   Upload,
   Users,
@@ -205,6 +206,13 @@ export function ProfileNav({
             label: "Landing",
             icon: PanelsTopLeft,
             active: (p) => p.startsWith("/profile/landing"),
+            superadmin: true,
+          },
+          {
+            href: "/profile/app-version",
+            label: "App version",
+            icon: Smartphone,
+            active: (p) => p.startsWith("/profile/app-version"),
             superadmin: true,
           },
           {

@@ -76,6 +76,11 @@ export async function upsertUserFromClaims(
     const userCount = await prisma.user.count();
     const role: BlobRole =
       userCount === 0 ? BLOB_ROLE.superadmin : claimedRole;
+    const { ensureDefaultGroup } = await import("@/modules/app-version");
+    const { prismaAppVersionRepo } = await import(
+      "@/lib/app-version/prisma-repo"
+    );
+    const publicGroup = await ensureDefaultGroup(prismaAppVersionRepo);
     await prisma.user.create({
       data: {
         zitadelId: attrs.zitadelId,
@@ -85,6 +90,7 @@ export async function upsertUserFromClaims(
         emailVerifiedAt: attrs.emailVerifiedAt,
         role,
         accountStatus: ACCOUNT_STATUS.active,
+        appGroupId: BigInt(publicGroup.id),
       },
     });
     try {

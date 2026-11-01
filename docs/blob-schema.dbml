@@ -44,11 +44,33 @@ Table users {
   role varchar(20) [not null, default: 'user', note: 'Mirror of Zitadel project role: user | member | admin | superadmin']
   account_status varchar(20) [not null, default: 'active', note: 'Local only: active | pending | suspended | banned']
   glass_private_prism_id uuid [null, note: 'Per-user private GLASS PRISM for pending uploads']
+  app_group_id bigint [not null, note: 'Exactly one mobile cohort (default public)']
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
 
-  Note: 'Zitadel is the sole IdP (Auth.js OIDC + PKCE). Roles SoT = Zitadel project roles; users.role is a mirror. First local signup (and one-shot lowest-id admin if none) becomes superadmin; further superadmin grants are Zitadel-only (not via BLOB UI/API). Profile name/email SoT = Zitadel (editable via Management API from BLOB). username local (blobatar). account_status local. No password, no avatar_url. Session is Auth.js JWT — no app sessions table.'
+  indexes {
+    app_group_id [name: 'users_app_group_id_idx']
+  }
+
+  Note: 'Zitadel is the sole IdP (Auth.js OIDC + PKCE). Roles SoT = Zitadel project roles; users.role is a mirror. First local signup (and one-shot lowest-id admin if none) becomes superadmin; further superadmin grants are Zitadel-only (not via BLOB UI/API). Profile name/email SoT = Zitadel (editable via Management API from BLOB). username local (blobatar). account_status local. No password, no avatar_url. Session is Auth.js JWT — no app sessions table. Signup assigns app_groups.key=public.'
 }
+
+Table app_groups {
+  id bigserial [pk]
+  key varchar(32) [unique, not null, note: 'Stable slug; public is immutable default']
+  name varchar(100) [not null]
+  min_version varchar(64) [not null, note: 'major.minor.bugfix+build — force update below']
+  latest_version varchar(64) [not null, note: 'major.minor.bugfix+build — soft suggest below']
+  android_store_url text [null]
+  ios_store_url text [null]
+  message text [null, note: 'Optional operator note on force/suggest']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  Note: 'Flutter/mobile version cohorts. Each user has exactly one group (users.app_group_id). Anonymous version checks use key=public. Superadmin CMS at /profile/app-version. Portable module: modules/app-version.'
+}
+
+Ref: users.app_group_id > app_groups.id
 
 # ---------------------------------------------------------------------------
 # GLASS: app public PRISM (singleton) + temporary upload tracker

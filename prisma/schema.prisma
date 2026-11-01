@@ -18,9 +18,12 @@ model User {
   role                String    @default("user") @db.VarChar(20) // Mirror of Zitadel: user | member | admin | superadmin
   accountStatus       String    @default("active") @map("account_status") @db.VarChar(20)
   glassPrivatePrismId String?   @map("glass_private_prism_id") @db.Uuid
+  /// Flutter/mobile cohort — exactly one app_groups row (default public).
+  appGroupId          BigInt    @map("app_group_id")
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  appGroup                  AppGroup            @relation(fields: [appGroupId], references: [id])
   glassUploads              GlassUpload[]
   stickersCreated           Sticker[]           @relation("StickerCreatedBy")
   stickersUploaded          Sticker[]           @relation("StickerUploadedBy")
@@ -40,7 +43,26 @@ model User {
   blobberAssociationsReviewed BlobberAssociationRequest[] @relation("BlobberAssociationReviewer")
   blobberEditsReviewed      BlobberEditRequest[] @relation("BlobberEditReviewer")
 
+  @@index([appGroupId])
   @@map("users")
+}
+
+/// Mobile app rollout cohort. key=public is the default; one group per user.
+model AppGroup {
+  id               BigInt   @id @default(autoincrement())
+  key              String   @unique @db.VarChar(32)
+  name             String   @db.VarChar(100)
+  minVersion       String   @map("min_version") @db.VarChar(64)
+  latestVersion    String   @map("latest_version") @db.VarChar(64)
+  androidStoreUrl  String?  @map("android_store_url")
+  iosStoreUrl      String?  @map("ios_store_url")
+  message          String?
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  users User[]
+
+  @@map("app_groups")
 }
 
 /// Public credit identity. Linked (user_id set) or unlinked (external).

@@ -150,6 +150,8 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 | Moderate any sticker                             | No        | No                  | No     | Yes   | Yes         |
 | Manage packs / sheets                            | No        | No                  | Yes    | Yes   | Yes         |
 | Curate landing (featured / categories)           | No        | No                  | No     | No    | Yes         |
+| App version / cohort CMS                         | No        | No                  | No     | No    | Yes         |
+| Flutter version check API                        | Yes       | Yes                 | Yes    | Yes   | Yes         |
 
 
  Requires `account_status = active`.  
@@ -157,7 +159,7 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 †† `superadmin` is assigned only in Zitadel (or first-signup / one-shot bootstrap), never via BLOB UI/API.  
 ‡ Includes stickers credited to the member’s linked Blobber (`stickers.blobber_id` → `blobbers.user_id`), not only `created_by` / `uploaded_by`. Composition still requires `canUpload` (member+).
 
-**Registration defaults (locked):** `role = user` (Zitadel grant + local mirror), `account_status = active` — except the first signup, which is `superadmin`. New accounts are registered spectators (browse, keyword + semantic search, favourite, download). Hybrid / image / agent search and upload require an admin or superadmin to grant Zitadel `member` (or higher) via BLOB admin UI. Only a superadmin may grant `admin` in-app; additional `superadmin` grants require Zitadel. `account_status` of `suspended` or `banned` blocks favourites, uploads, and management regardless of role (search falls back to keywords only). Use `pending` only when an admin deliberately gates an account before activation.
+**Registration defaults (locked):** `role = user` (Zitadel grant + local mirror), `account_status = active` — except the first signup, which is `superadmin`. Every local user is assigned `app_groups.key = public` (exactly one cohort; movable later via CMS). New accounts are registered spectators (browse, keyword + semantic search, favourite, download). Hybrid / image / agent search and upload require an admin or superadmin to grant Zitadel `member` (or higher) via BLOB admin UI. Only a superadmin may grant `admin` in-app; additional `superadmin` grants require Zitadel. `account_status` of `suspended` or `banned` blocks favourites, uploads, and management regardless of role (search falls back to keywords only). Use `pending` only when an admin deliberately gates an account before activation.
 
 ---
 
@@ -718,12 +720,20 @@ Prefer **Server Components / Server Actions** for first-party UI reads and simpl
 Intended HTTP API (JSON) for v1:
 
 ```
-GET    /api/stickers
+GET    /api/stickers                   # mine=1&status= for own library (Flutter)
 GET    /api/stickers/{id}
 PATCH  /api/stickers/{id}          # metadata only — no media body / no original replace
 GET    /api/search
 GET    /api/tags
 GET    /api/categories
+GET    /api/me                         # Flutter session profile (+ app group)
+PATCH  /api/me                         # local username
+GET    /api/keyboard/stickers          # chat-128 tray feed (favourites-first when signed in)
+
+GET    /api/app-version/check          # public; ?platform=&version= → ok|suggest_update|force_update
+GET    /api/legal/about                # Flutter about JSON
+GET    /api/legal/terms                # Flutter terms JSON
+GET    /api/legal/privacy              # Flutter privacy JSON
 
 POST   /api/assets                 # upload original → assets row + GLASS
 POST   /api/stickers               # create sticker + composition revision (document_json + metadata)
@@ -762,9 +772,17 @@ POST   /api/packs
 GET    /api/packs/{id}
 GET    /api/packs/{id}/media/{format}
 GET    /api/packs/{id}/stickers
+
+# Superadmin — Flutter app version cohorts (web CMS)
+GET|POST    /api/admin/app-version/groups
+PATCH|DELETE /api/admin/app-version/groups/{id}
+PATCH       /api/admin/app-version/members/{userId}   # exclusive group move
+GET         /api/admin/app-version/users?q=
 ```
 
 `PATCH` must reject original binary replacement. Large uploads and long-running work go through handlers that return quickly and enqueue workers.
+
+Flutter client contract: [`docs/flutter/api-contract.md`](flutter/api-contract.md). App requirements: [`docs/flutter/requirements.md`](flutter/requirements.md). Portable version module: `modules/app-version/`.
 
 ---
 
@@ -831,11 +849,28 @@ GET    /api/packs/{id}/stickers
 
 ### Should have (after Must)
 
-- [ ] Flutter editor shell consuming published Dart package and APIs exposed for Flutter app with chat keyboard optimized APIs
+- [ ] Flutter editor shell consuming published Dart package and APIs exposed for Flutter app with chat keyboard optimized APIs — see [`docs/flutter/`](flutter/) (member scope; on-device WhatsApp pack export; admin stays web)
+- [x] Flutter-facing REST gaps: `GET /api/stickers/{id}`, `GET /api/categories`, `GET|PATCH /api/me`, `GET /api/keyboard/stickers`, `mine`+`status` library filters
+- [x] App version / cohort gates (`app_groups`, public default, exclusive membership, `GET /api/app-version/check`, superadmin CMS `/profile/app-version`) — portable `modules/app-version`
 - [ ] Server composer parity hardening / golden-image tests across platforms
 - [x] Tag aliases table + expansion in search
 - [x] **Meilisearch** search (replace/augment PG FTS)
 - [x] Related stickers
+
+---
+
+
+
+## 19b. Flutter app version + cohorts (locked)
+
+- Version format: `major.minor.bugfix+build` (all integers).
+- Table `app_groups`: per-cohort `min_version` / `latest_version` (+ optional store URLs / message). Immutable default key **`public`**.
+- `users.app_group_id` NOT NULL — **exactly one group per user**. Signup assigns `public`. Moving a user overwrites membership (CMS warns; server enforces).
+- `GET /api/app-version/check?platform=android|ios&version=…`: anonymous → public policy; signed-in → user’s group. Responses: `force_update` (below min), `suggest_update` (below latest), `ok`.
+- Superadmin CMS: `/profile/app-version`. Logic lives in portable `modules/app-version` for reuse on other Next.js sites.
+- WhatsApp **sticker-pack** export is Flutter **on-device only** (no server pack media kinds). Website WhatsApp remains OG link-preview.
+
+Flutter product + HTTP docs: [`docs/flutter/requirements.md`](flutter/requirements.md), [`docs/flutter/api-contract.md`](flutter/api-contract.md).
 
 ---
 
@@ -861,7 +896,7 @@ GET    /api/packs/{id}/stickers
 ## 21. Domain sketch
 
 ```
-USER (role, account_status, glass_private_prism_id)
+USER (role, account_status, glass_private_prism_id, app_group_id → APP_GROUPS)
   ├── ASSETS (immutable originals → GLASS)
   ├── STICKERS (created_by / uploaded_by)
   │      ├── COMPOSITION

@@ -29,6 +29,7 @@ export async function GET(request: Request) {
   const category = (url.searchParams.get("category") ?? "").trim();
   const cursor = url.searchParams.get("cursor");
   const mine = url.searchParams.get("mine") === "1";
+  const status = (url.searchParams.get("status") ?? "").trim() || null;
 
   const user = await sessionUser();
   if (mine && !user) {
@@ -41,6 +42,7 @@ export async function GET(request: Request) {
       category,
       cursor,
       mine,
+      status,
       user: user
         ? {
             id: user.id,
