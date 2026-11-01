@@ -1,4 +1,4 @@
-import { Apple, Github, Smartphone } from "lucide-react";
+import { Apple, FolderGit2, Smartphone } from "lucide-react";
 
 export type HomeAppDownloadsProps = {
   androidStoreUrl: string | null;
@@ -81,7 +81,7 @@ export function AppDownloads({
               className="inline-flex items-center gap-2 text-sm font-semibold text-foreground"
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-gradient text-white">
-                <Github className="h-4 w-4" strokeWidth={1.75} />
+                <FolderGit2 className="h-4 w-4" strokeWidth={1.75} />
               </span>
               Source on GitHub
             </a>
