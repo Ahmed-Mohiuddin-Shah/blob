@@ -5,6 +5,7 @@ import { JOB_TYPE, JOB_TYPES } from "../lib/jobs/types";
 import { isMeiliConfigured } from "../lib/meili/client";
 import { printSearchDocId } from "../lib/search/documents";
 import { pickSearchEnrichMedia } from "../lib/search/enrich";
+import { pickSimilarStickerItems } from "../lib/search/similar";
 import { visionImageBase64 } from "../lib/search/vision-image";
 import {
   parseVisionEnrichResult,
@@ -34,6 +35,25 @@ describe("search constants", () => {
   it("names meili indexes and embedders", () => {
     expect(MEILI_INDEX.stickers).toBe("stickers");
     expect(MEILI_EMBEDDER.image).toBe("image");
+  });
+
+  it("pickSimilarStickerItems drops self/non-stickers and caps at 5", () => {
+    const items = pickSimilarStickerItems(
+      [
+        { index: "stickers", id: "9", slug: "self", title: "Self" },
+        { index: "collections", id: "1", slug: "c", title: "Coll" },
+        { index: "stickers", id: "1", slug: "a", title: "A" },
+        { index: "stickers", id: "2", slug: "b", title: "B" },
+        { index: "stickers", id: "3", slug: "c", title: "C" },
+        { index: "stickers", id: "4", slug: "d", title: "D" },
+        { index: "stickers", id: "5", slug: "e", title: "E" },
+        { index: "stickers", id: "6", slug: "f", title: "F" },
+      ],
+      "9",
+      5,
+    );
+    expect(items.map((i) => i.id)).toEqual(["1", "2", "3", "4", "5"]);
+    expect(items[0]?.thumbUrl).toBe("/api/stickers/1/media/thumbnail");
   });
 
   it("rrf-merges image + text hit lists", async () => {
