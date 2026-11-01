@@ -1,5 +1,18 @@
 import type { AppGroupPolicy } from "../types";
 
+export type AppGroupWriteFields = {
+  name?: string;
+  minVersion?: string;
+  latestVersion?: string;
+  androidStoreUrl?: string | null;
+  iosStoreUrl?: string | null;
+  heading?: string | null;
+  message?: string | null;
+  githubUrl?: string | null;
+  iconObjectId?: string | null;
+  backgroundObjectId?: string | null;
+};
+
 /** Host implements this (Prisma, Drizzle, …). */
 export type AppVersionRepo = {
   ensureDefaultGroup: () => Promise<AppGroupPolicy>;
@@ -13,18 +26,13 @@ export type AppVersionRepo = {
     latestVersion: string;
     androidStoreUrl?: string | null;
     iosStoreUrl?: string | null;
+    heading?: string | null;
     message?: string | null;
+    githubUrl?: string | null;
   }) => Promise<AppGroupPolicy>;
   updateGroup: (
     id: string,
-    input: {
-      name?: string;
-      minVersion?: string;
-      latestVersion?: string;
-      androidStoreUrl?: string | null;
-      iosStoreUrl?: string | null;
-      message?: string | null;
-    },
+    input: AppGroupWriteFields,
   ) => Promise<AppGroupPolicy>;
   /** Reassigns members to public, then deletes. Fails if key is public. */
   deleteGroup: (id: string) => Promise<void>;

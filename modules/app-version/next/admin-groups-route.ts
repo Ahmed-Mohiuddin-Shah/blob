@@ -48,7 +48,9 @@ export async function handleCreateGroup(
       latestVersion,
       androidStoreUrl: optUrl(body.androidStoreUrl),
       iosStoreUrl: optUrl(body.iosStoreUrl),
+      heading: optMsg(body.heading),
       message: optMsg(body.message),
+      githubUrl: optUrl(body.githubUrl),
     });
     return { status: 201, body: { item } };
   } catch (e) {
@@ -97,7 +99,11 @@ export async function handleUpdateGroup(
     ...(body.iosStoreUrl !== undefined
       ? { iosStoreUrl: optUrl(body.iosStoreUrl) }
       : {}),
+    ...(body.heading !== undefined ? { heading: optMsg(body.heading) } : {}),
     ...(body.message !== undefined ? { message: optMsg(body.message) } : {}),
+    ...(body.githubUrl !== undefined
+      ? { githubUrl: optUrl(body.githubUrl) }
+      : {}),
   });
   return { status: 200, body: { item } };
 }

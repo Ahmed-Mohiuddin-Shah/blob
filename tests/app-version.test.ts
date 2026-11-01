@@ -51,13 +51,24 @@ describe("app-version gate", () => {
         latestVersion: "1.0.0+1",
         androidStoreUrl: "https://play.example",
         iosStoreUrl: "https://apps.example",
+        heading: "Update required",
         message: "Please update",
+        githubUrl: "https://github.com/example/blob",
+        iconObjectId: null,
+        backgroundObjectId: null,
+        iconUrl: "https://cdn.example/icon.png",
+        backgroundUrl: null,
+        androidApk: null,
+        iosIpa: null,
       },
     });
     expect(result).toMatchObject({
       status: "force_update",
       storeUrl: "https://apps.example",
+      heading: "Update required",
       message: "Please update",
+      githubUrl: "https://github.com/example/blob",
+      iconUrl: "https://cdn.example/icon.png",
     });
   });
 });

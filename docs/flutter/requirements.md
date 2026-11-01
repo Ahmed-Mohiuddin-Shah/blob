@@ -26,11 +26,11 @@ On cold start (and optionally on resume):
 1. Read local version as `major.minor.bugfix+build` (e.g. `1.4.2+87`).
 2. `GET /api/app-version/check?platform=android|ios&version=…` (Bearer optional).
 3. Handle `status`:
-   - `force_update` — block UI; open `storeUrl`; no dismiss.
-   - `suggest_update` — dismissible banner / sheet.
+   - `force_update` — block UI; open `storeUrl`; no dismiss. Use `heading` / `message` / `iconUrl` / `backgroundUrl` when present.
+   - `suggest_update` — dismissible banner / sheet (same presentation fields).
    - `ok` — continue.
 
-Anonymous checks use the **`public`** cohort. Signed-in checks use the user’s app group. Cohorts and CMS are web/superadmin only; the app only consumes the check (+ optional `appGroup` on `/api/me`).
+Anonymous checks use the **`public`** cohort. Signed-in checks use the user’s app group. Cohorts, APK/IPA uploads, deep-link association files, and CMS are web/superadmin only; the app only consumes the check (+ optional `appGroup` on `/api/me`). Prefer store URLs for updates — direct APK/IPA is a website sideload path.
 
 ## Feature parity (member)
 

@@ -151,7 +151,9 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 | Manage packs / sheets                            | No        | No                  | Yes    | Yes   | Yes         |
 | Curate landing (featured / categories)           | No        | No                  | No     | No    | Yes         |
 | App version / cohort CMS                         | No        | No                  | No     | No    | Yes         |
+| Upload public APK/IPA + deep-link CMS            | No        | No                  | No     | No    | Yes         |
 | Flutter version check API                        | Yes       | Yes                 | Yes    | Yes   | Yes         |
+| Home store + direct APK/IPA (+ optional GitHub)  | Yes       | Yes                 | Yes    | Yes   | Yes         |
 
 
  Requires `account_status = active`.  
@@ -730,7 +732,10 @@ GET    /api/me                         # Flutter session profile (+ app group)
 PATCH  /api/me                         # local username
 GET    /api/keyboard/stickers          # chat-128 tray feed (favourites-first when signed in)
 
-GET    /api/app-version/check          # public; ?platform=&version= → ok|suggest_update|force_update
+GET    /api/app-version/check          # public; ?platform=&version= → ok|suggest_update|force_update (+ heading/message/icon/background/github)
+GET    /api/app-version/download       # public; ?platform=android|ios → current public APK/IPA (404 if missing)
+GET    /.well-known/assetlinks.json    # Android App Links (from deep_link_config)
+GET    /.well-known/apple-app-site-association  # iOS Universal Links
 GET    /api/legal/about                # Flutter about JSON
 GET    /api/legal/terms                # Flutter terms JSON
 GET    /api/legal/privacy              # Flutter privacy JSON
@@ -776,6 +781,9 @@ GET    /api/packs/{id}/stickers
 # Superadmin — Flutter app version cohorts (web CMS)
 GET|POST    /api/admin/app-version/groups
 PATCH|DELETE /api/admin/app-version/groups/{id}
+POST        /api/admin/app-version/groups/{id}/media  # multipart kind=icon|background
+POST        /api/admin/app-version/binaries           # multipart platform + version + file → public APK/IPA; sets latest_version
+GET|PUT     /api/admin/app-version/deep-links         # site-wide Android/iOS association config
 PATCH       /api/admin/app-version/members/{userId}   # exclusive group move
 GET         /api/admin/app-version/users?q=
 ```
@@ -852,6 +860,9 @@ Flutter client contract: [`docs/flutter/api-contract.md`](flutter/api-contract.m
 - [ ] Flutter editor shell consuming published Dart package and APIs exposed for Flutter app with chat keyboard optimized APIs — see [`docs/flutter/`](flutter/) (member scope; on-device WhatsApp pack export; admin stays web)
 - [x] Flutter-facing REST gaps: `GET /api/stickers/{id}`, `GET /api/categories`, `GET|PATCH /api/me`, `GET /api/keyboard/stickers`, `mine`+`status` library filters
 - [x] App version / cohort gates (`app_groups`, public default, exclusive membership, `GET /api/app-version/check`, superadmin CMS `/profile/app-version`) — portable `modules/app-version`
+- [x] Public APK/IPA upload (superadmin) + home store/direct download links + `GET /api/app-version/download`
+- [x] Gate presentation: per-cohort `heading` / `message` / optional icon + background; optional `github_url` (self-build — no guarantees)
+- [x] Deep links: `deep_link_config` + `/.well-known/assetlinks.json` + `/.well-known/apple-app-site-association` + CMS form
 - [ ] Server composer parity hardening / golden-image tests across platforms
 - [x] Tag aliases table + expansion in search
 - [x] **Meilisearch** search (replace/augment PG FTS)
@@ -864,10 +875,12 @@ Flutter client contract: [`docs/flutter/api-contract.md`](flutter/api-contract.m
 ## 19b. Flutter app version + cohorts (locked)
 
 - Version format: `major.minor.bugfix+build` (all integers).
-- Table `app_groups`: per-cohort `min_version` / `latest_version` (+ optional store URLs / message). Immutable default key **`public`**.
+- Table `app_groups`: per-cohort `min_version` / `latest_version` (+ optional store URLs / `heading` / `message` / `github_url` / icon + background object ids). Immutable default key **`public`**.
 - `users.app_group_id` NOT NULL — **exactly one group per user**. Signup assigns `public`. Moving a user overwrites membership (CMS warns; server enforces).
-- `GET /api/app-version/check?platform=android|ios&version=…`: anonymous → public policy; signed-in → user’s group. Responses: `force_update` (below min), `suggest_update` (below latest), `ok`.
-- Superadmin CMS: `/profile/app-version`. Logic lives in portable `modules/app-version` for reuse on other Next.js sites.
+- `GET /api/app-version/check?platform=android|ios&version=…`: anonymous → public policy; signed-in → user’s group. Responses: `force_update` (below min), `suggest_update` (below latest), `ok`. Payload includes `heading`, `message`, `storeUrl`, `githubUrl`, `iconUrl`, `backgroundUrl` when set. Prefer `storeUrl` for in-app update CTA.
+- **Public binaries:** superadmin uploads one current APK and one current IPA for `public` only (replace prior GLASS object). Upload requires a version string and sets public `latest_version` (leaves `min_version` alone). `GET /api/app-version/download?platform=android|ios` serves the current file. Home shows public store links **and** direct APK/IPA links when present; optional `github_url` with locked copy that self-built / older checkouts are **unsupported — no guarantees**.
+- **Deep links (site-wide):** singleton `deep_link_config` → `/.well-known/assetlinks.json` (Android) and `/.well-known/apple-app-site-association` (iOS). Incomplete config must not claim the domain (empty body or 404). CMS section on `/profile/app-version`.
+- Superadmin CMS: `/profile/app-version` (cohorts, binaries, gate art, GitHub URL, deep-link form). Gate/cohort logic lives in portable `modules/app-version`; binary + deep-link hosting is BLOB glue.
 - WhatsApp **sticker-pack** export is Flutter **on-device only** (no server pack media kinds). Website WhatsApp remains OG link-preview.
 
 Flutter product + HTTP docs: [`docs/flutter/requirements.md`](flutter/requirements.md), [`docs/flutter/api-contract.md`](flutter/api-contract.md).
@@ -913,6 +926,8 @@ USER (role, account_status, glass_private_prism_id, app_group_id → APP_GROUPS)
          ├── sticker_packs + pack_sheets
          └── encodePrint / combine → GLASS png+pdf
 
+APP_GROUPS (cohorts; public hosts latest APK/IPA + home download links)
+DEEP_LINK_CONFIG (singleton) → /.well-known assetlinks + AASA
 PUBLIC_PRISM (singleton) → GLASS public PRISM UUID
 ```
 

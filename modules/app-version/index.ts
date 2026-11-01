@@ -1,6 +1,7 @@
 export {
   APP_PLATFORMS,
   DEFAULT_APP_GROUP_KEY,
+  type AppBinarySlot,
   type AppGroupPolicy,
   type AppPlatform,
   type AppVersionParts,

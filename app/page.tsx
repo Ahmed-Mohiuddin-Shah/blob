@@ -11,6 +11,7 @@ import {
   Smile,
   type LucideIcon,
 } from "lucide-react";
+import { AppDownloads } from "@/components/home/app-downloads";
 import { Categories } from "@/components/home/categories";
 import { Featured } from "@/components/home/featured";
 import { Hero } from "@/components/home/hero";
@@ -33,6 +34,7 @@ import {
   stickerTypeFromKinds,
   videoHasAudio,
 } from "@/lib/stickers";
+import { DEFAULT_APP_GROUP_KEY } from "@/modules/app-version";
 
 const CATEGORY_ICONS: Record<string, { icon: LucideIcon; className: string }> = {
   reactions: { icon: Smile, className: "bg-accent-gradient" },
@@ -54,25 +56,36 @@ const stickerCardSelect = {
 
 export default async function HomePage() {
   const reqHeaders = await headers();
-  const [session, landing, autoCategories, autoStickers] = await Promise.all([
-    getSession(new Request("http://localhost", { headers: reqHeaders })),
-    prisma.landingConfig.findUnique({ where: { key: "default" } }),
-    prisma.category.findMany({
-      where: { parentId: null },
-      orderBy: { sortOrder: "asc" },
-      take: 6,
-    }),
-    prisma.sticker.findMany({
-      where: {
-        visibility: VISIBILITY.public,
-        moderationStatus: MODERATION_STATUS.approved,
-        processingStatus: PROCESSING_STATUS.ready,
-      },
-      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-      take: 6,
-      include: stickerCardSelect,
-    }),
-  ]);
+  const [session, landing, autoCategories, autoStickers, publicAppGroup] =
+    await Promise.all([
+      getSession(new Request("http://localhost", { headers: reqHeaders })),
+      prisma.landingConfig.findUnique({ where: { key: "default" } }),
+      prisma.category.findMany({
+        where: { parentId: null },
+        orderBy: { sortOrder: "asc" },
+        take: 6,
+      }),
+      prisma.sticker.findMany({
+        where: {
+          visibility: VISIBILITY.public,
+          moderationStatus: MODERATION_STATUS.approved,
+          processingStatus: PROCESSING_STATUS.ready,
+        },
+        orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+        take: 6,
+        include: stickerCardSelect,
+      }),
+      prisma.appGroup.findUnique({
+        where: { key: DEFAULT_APP_GROUP_KEY },
+        select: {
+          androidStoreUrl: true,
+          iosStoreUrl: true,
+          githubUrl: true,
+          androidApkObjectId: true,
+          iosIpaObjectId: true,
+        },
+      }),
+    ]);
 
   const capUser: CapabilityUser | null = session?.user?.id
     ? {
@@ -127,6 +140,13 @@ export default async function HomePage() {
         popular={popular}
         searchMode={searchMode}
         showCamera={showCamera}
+      />
+      <AppDownloads
+        androidStoreUrl={publicAppGroup?.androidStoreUrl ?? null}
+        iosStoreUrl={publicAppGroup?.iosStoreUrl ?? null}
+        hasAndroidApk={!!publicAppGroup?.androidApkObjectId}
+        hasIosIpa={!!publicAppGroup?.iosIpaObjectId}
+        githubUrl={publicAppGroup?.githubUrl ?? null}
       />
       <Categories
         categories={categories.map((c) => {

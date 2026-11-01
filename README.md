@@ -72,6 +72,24 @@ Website stores thin httpOnly cookies (access / refresh / id-for-logout only). Ex
 
 Set `GLASS_API_URL` and `GLASS_API_KEY`. The app creates its public PRISM on first approve and stores it in `public_prism` (not env). Members upload to a per-user private prism; admins moderate at `/profile/pending` (approve / request edit / reject). Manage users lives at `/profile/users`.
 
+## Deep links (Android App Links + iOS Universal Links)
+
+BLOB serves association files from CMS config (not env). Incomplete config returns **404** so a half-filled form does not claim the domain.
+
+1. **CMS** — superadmin → `/profile/app-version` → **Deep links** section. Save:
+   - **Android:** package name (e.g. `com.example.blob`) + one or more **SHA-256 cert fingerprints** (Play App signing cert and/or upload key; hex with or without colons, one per line).
+   - **iOS:** Apple **Team ID** + **bundle ID** (forms `TEAMID.bundle.id` in AASA).
+   - **Path prefixes** (optional): one per line; default `*` (all paths). Narrow if you only want specific routes (e.g. `/stickers/*`).
+2. **Public HTTPS origin** must match what the apps declare (`AUTH_URL` / the live site host). Apple and Google fetch:
+   - `https://<host>/.well-known/assetlinks.json`
+   - `https://<host>/.well-known/apple-app-site-association` (`Content-Type: application/json`, no redirect if you can avoid it)
+3. **Native apps** (Flutter / store builds — not configured in this repo):
+   - **Android:** `intent-filters` with `android:autoVerify="true"` for `https` + your host; same package name; signing cert must match a fingerprint in CMS.
+   - **iOS:** Associated Domains entitlement `applinks:<host>`; same team + bundle as CMS.
+4. **Verify:** open the two `/.well-known/…` URLs in a browser after save; use Google’s [Statement List Generator / Debugger](https://developers.google.com/digital-asset-links/tools/generator) and Apple’s AASA validator / device Settings → Developer → Universal Links diagnostics when available.
+
+App version cohorts, APK/IPA uploads, and gate copy live on the same `/profile/app-version` page. See [docs/blob-requirements.md](docs/blob-requirements.md) §19b.
+
 ## Search (Meilisearch + optional Ollama / workers)
 
 Site search is Meilisearch-first (`/search`, landing bar, library pages). If `MEILI_HOST` / `MEILI_MASTER_KEY` are missing or Meili errors, APIs fall back to Prisma `contains`.

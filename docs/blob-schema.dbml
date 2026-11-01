@@ -63,11 +63,23 @@ Table app_groups {
   latest_version varchar(64) [not null, note: 'major.minor.bugfix+build — soft suggest below']
   android_store_url text [null]
   ios_store_url text [null]
+  heading text [null, note: 'Gate sheet title on force/suggest']
   message text [null, note: 'Optional operator note on force/suggest']
+  github_url text [null, note: 'Optional source repo; self-builds unsupported — no guarantees']
+  icon_object_id uuid [null, note: 'Optional gate icon — public PRISM GLASS object']
+  background_object_id uuid [null, note: 'Optional gate background — public PRISM GLASS object']
+  android_apk_object_id uuid [null, note: 'Latest APK — public group only; ignored on other keys']
+  android_apk_filename varchar(255) [null]
+  android_apk_bytes bigint [null]
+  android_apk_uploaded_at timestamptz [null]
+  ios_ipa_object_id uuid [null, note: 'Latest IPA — public group only; ignored on other keys']
+  ios_ipa_filename varchar(255) [null]
+  ios_ipa_bytes bigint [null]
+  ios_ipa_uploaded_at timestamptz [null]
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
 
-  Note: 'Flutter/mobile version cohorts. Each user has exactly one group (users.app_group_id). Anonymous version checks use key=public. Superadmin CMS at /profile/app-version. Portable module: modules/app-version.'
+  Note: 'Flutter/mobile version cohorts. Each user has exactly one group (users.app_group_id). Anonymous version checks use key=public. Superadmin CMS at /profile/app-version. Public group hosts latest APK/IPA (replace on upload; upload sets latest_version). Portable module: modules/app-version.'
 }
 
 Ref: users.app_group_id > app_groups.id
@@ -104,6 +116,20 @@ Table landing_config {
   updated_by_id bigint [null, note: 'Superadmin who last saved']
 
   Note: 'Superadmin CMS for home page featured stickers + categories. Empty arrays keep auto behavior.'
+}
+
+Table deep_link_config {
+  id bigserial [pk]
+  key varchar(32) [unique, not null, default: 'default', note: 'Singleton sentinel — only one row (key=default)']
+  android_package_name varchar(255) [null]
+  android_sha256_fingerprints text[] [not null, default: '[]', note: 'Cert SHA-256 hex for Digital Asset Links']
+  ios_team_id varchar(32) [null]
+  ios_bundle_id varchar(255) [null]
+  path_prefixes text[] [not null, default: '{"*"}', note: 'Paths claimed for App Links / Universal Links']
+  updated_at timestamptz [not null]
+  updated_by_id bigint [null, note: 'Superadmin who last saved']
+
+  Note: 'Site-wide Android App Links + iOS Universal Links. Served at /.well-known/assetlinks.json and /.well-known/apple-app-site-association. Incomplete config → empty/404 association docs. CMS on /profile/app-version.'
 }
 
 Table glass_uploads {

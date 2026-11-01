@@ -1,11 +1,13 @@
+import { glassPublicObjectUrl } from "@/lib/glass";
 import { prisma } from "@/lib/prisma";
 import {
   DEFAULT_APP_GROUP_KEY,
+  type AppBinarySlot,
   type AppGroupPolicy,
   type AppVersionRepo,
 } from "@/modules/app-version";
 
-function mapGroup(row: {
+type AppGroupRow = {
   id: bigint;
   key: string;
   name: string;
@@ -13,8 +15,46 @@ function mapGroup(row: {
   latestVersion: string;
   androidStoreUrl: string | null;
   iosStoreUrl: string | null;
+  heading: string | null;
   message: string | null;
-}): AppGroupPolicy {
+  githubUrl: string | null;
+  iconObjectId: string | null;
+  backgroundObjectId: string | null;
+  androidApkObjectId: string | null;
+  androidApkFilename: string | null;
+  androidApkBytes: bigint | null;
+  androidApkUploadedAt: Date | null;
+  iosIpaObjectId: string | null;
+  iosIpaFilename: string | null;
+  iosIpaBytes: bigint | null;
+  iosIpaUploadedAt: Date | null;
+};
+
+function publicUrl(objectId: string | null): string | null {
+  if (!objectId) return null;
+  try {
+    return glassPublicObjectUrl(objectId);
+  } catch {
+    return null;
+  }
+}
+
+function binarySlot(
+  objectId: string | null,
+  filename: string | null,
+  bytes: bigint | null,
+  uploadedAt: Date | null,
+): AppBinarySlot | null {
+  if (!objectId) return null;
+  return {
+    objectId,
+    filename,
+    bytes: bytes != null ? Number(bytes) : null,
+    uploadedAt: uploadedAt?.toISOString() ?? null,
+  };
+}
+
+function mapGroup(row: AppGroupRow): AppGroupPolicy {
   return {
     id: String(row.id),
     key: row.key,
@@ -23,7 +63,25 @@ function mapGroup(row: {
     latestVersion: row.latestVersion,
     androidStoreUrl: row.androidStoreUrl,
     iosStoreUrl: row.iosStoreUrl,
+    heading: row.heading,
     message: row.message,
+    githubUrl: row.githubUrl,
+    iconObjectId: row.iconObjectId,
+    backgroundObjectId: row.backgroundObjectId,
+    iconUrl: publicUrl(row.iconObjectId),
+    backgroundUrl: publicUrl(row.backgroundObjectId),
+    androidApk: binarySlot(
+      row.androidApkObjectId,
+      row.androidApkFilename,
+      row.androidApkBytes,
+      row.androidApkUploadedAt,
+    ),
+    iosIpa: binarySlot(
+      row.iosIpaObjectId,
+      row.iosIpaFilename,
+      row.iosIpaBytes,
+      row.iosIpaUploadedAt,
+    ),
   };
 }
 
@@ -68,7 +126,9 @@ export const prismaAppVersionRepo: AppVersionRepo = {
         latestVersion: input.latestVersion,
         androidStoreUrl: input.androidStoreUrl ?? null,
         iosStoreUrl: input.iosStoreUrl ?? null,
+        heading: input.heading ?? null,
         message: input.message ?? null,
+        githubUrl: input.githubUrl ?? null,
       },
     });
     return mapGroup(row);
@@ -91,7 +151,15 @@ export const prismaAppVersionRepo: AppVersionRepo = {
         ...(input.iosStoreUrl !== undefined
           ? { iosStoreUrl: input.iosStoreUrl }
           : {}),
+        ...(input.heading !== undefined ? { heading: input.heading } : {}),
         ...(input.message !== undefined ? { message: input.message } : {}),
+        ...(input.githubUrl !== undefined ? { githubUrl: input.githubUrl } : {}),
+        ...(input.iconObjectId !== undefined
+          ? { iconObjectId: input.iconObjectId }
+          : {}),
+        ...(input.backgroundObjectId !== undefined
+          ? { backgroundObjectId: input.backgroundObjectId }
+          : {}),
       },
     });
     return mapGroup(row);

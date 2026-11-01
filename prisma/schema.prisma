@@ -49,16 +49,28 @@ model User {
 
 /// Mobile app rollout cohort. key=public is the default; one group per user.
 model AppGroup {
-  id               BigInt   @id @default(autoincrement())
-  key              String   @unique @db.VarChar(32)
-  name             String   @db.VarChar(100)
-  minVersion       String   @map("min_version") @db.VarChar(64)
-  latestVersion    String   @map("latest_version") @db.VarChar(64)
-  androidStoreUrl  String?  @map("android_store_url")
-  iosStoreUrl      String?  @map("ios_store_url")
-  message          String?
-  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                   BigInt    @id @default(autoincrement())
+  key                  String    @unique @db.VarChar(32)
+  name                 String    @db.VarChar(100)
+  minVersion           String    @map("min_version") @db.VarChar(64)
+  latestVersion        String    @map("latest_version") @db.VarChar(64)
+  androidStoreUrl      String?   @map("android_store_url")
+  iosStoreUrl          String?   @map("ios_store_url")
+  heading              String?
+  message              String?
+  githubUrl            String?   @map("github_url")
+  iconObjectId         String?   @map("icon_object_id") @db.Uuid
+  backgroundObjectId   String?   @map("background_object_id") @db.Uuid
+  androidApkObjectId   String?   @map("android_apk_object_id") @db.Uuid
+  androidApkFilename   String?   @map("android_apk_filename") @db.VarChar(255)
+  androidApkBytes      BigInt?   @map("android_apk_bytes")
+  androidApkUploadedAt DateTime? @map("android_apk_uploaded_at") @db.Timestamptz(6)
+  iosIpaObjectId       String?   @map("ios_ipa_object_id") @db.Uuid
+  iosIpaFilename       String?   @map("ios_ipa_filename") @db.VarChar(255)
+  iosIpaBytes          BigInt?   @map("ios_ipa_bytes")
+  iosIpaUploadedAt     DateTime? @map("ios_ipa_uploaded_at") @db.Timestamptz(6)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   users User[]
 
@@ -243,6 +255,21 @@ model LandingConfig {
   updatedById        BigInt?  @map("updated_by_id")
 
   @@map("landing_config")
+}
+
+/// Site-wide Android App Links + iOS Universal Links association config.
+model DeepLinkConfig {
+  id                         BigInt   @id @default(autoincrement())
+  key                        String   @unique @default("default") @db.VarChar(32)
+  androidPackageName         String?  @map("android_package_name") @db.VarChar(255)
+  androidSha256Fingerprints  String[] @default([]) @map("android_sha256_fingerprints")
+  iosTeamId                  String?  @map("ios_team_id") @db.VarChar(32)
+  iosBundleId                String?  @map("ios_bundle_id") @db.VarChar(255)
+  pathPrefixes               String[] @default(["*"]) @map("path_prefixes")
+  updatedAt                  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedById                BigInt?  @map("updated_by_id")
+
+  @@map("deep_link_config")
 }
 
 model Category {

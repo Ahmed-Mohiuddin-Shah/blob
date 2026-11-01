@@ -31,12 +31,20 @@ Response:
   "latestVersion": "1.4.2+90",
   "groupKey": "public",
   "groupName": "Public",
+  "heading": null,
   "message": null,
-  "storeUrl": "https://…"
+  "storeUrl": "https://…",
+  "githubUrl": null,
+  "iconUrl": null,
+  "backgroundUrl": null
 }
 ```
 
-`storeUrl` is platform-specific (`android_store_url` / `ios_store_url`) when set.
+`storeUrl` is platform-specific (`android_store_url` / `ios_store_url`) when set. Prefer `storeUrl` for the update CTA. `heading` / `message` / `iconUrl` / `backgroundUrl` drive the gate UI when present. `githubUrl` is optional source — clients need not surface it; self-builds are unsupported.
+
+### `GET /api/app-version/download` (public)
+
+Query: `platform=android|ios`. Redirects/streams the current **public** cohort APK or IPA. `404` when missing. Web home / sideload use this; in-app updates should prefer `storeUrl`.
 
 Admin group CMS is web-only (`/profile/app-version`).
 
@@ -237,4 +245,7 @@ Shared shape (about adds `tagline`, `lead`, `features`, copyright/why fields):
 |--------|------|------|
 | `GET/POST` | `/api/admin/app-version/groups` | superadmin |
 | `GET/PATCH/DELETE` | `/api/admin/app-version/groups/{id}` | superadmin |
+| `POST` | `/api/admin/app-version/groups/{id}/media` | superadmin — multipart `kind=icon\|background` + `file` |
+| `POST` | `/api/admin/app-version/binaries` | superadmin — multipart `platform` + `version` + `file` (public APK/IPA; sets `latest_version`) |
+| `GET/PUT` | `/api/admin/app-version/deep-links` | superadmin — site-wide App Links / Universal Links config |
 | `PATCH` | `/api/admin/app-version/members/{userId}` | superadmin — body `{ "groupId" }` exclusive move |

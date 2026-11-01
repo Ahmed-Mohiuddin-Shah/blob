@@ -12,6 +12,14 @@ export type AppVersionParts = {
   build: number;
 };
 
+/** Current uploaded binary slot (public group only in BLOB). */
+export type AppBinarySlot = {
+  objectId: string;
+  filename: string | null;
+  bytes: number | null;
+  uploadedAt: string | null;
+};
+
 export type AppGroupPolicy = {
   id: string;
   key: string;
@@ -20,7 +28,16 @@ export type AppGroupPolicy = {
   latestVersion: string;
   androidStoreUrl: string | null;
   iosStoreUrl: string | null;
+  heading: string | null;
   message: string | null;
+  githubUrl: string | null;
+  iconObjectId: string | null;
+  backgroundObjectId: string | null;
+  /** Host-resolved public URL when object id set. */
+  iconUrl: string | null;
+  backgroundUrl: string | null;
+  androidApk: AppBinarySlot | null;
+  iosIpa: AppBinarySlot | null;
 };
 
 export type VersionCheckResult = {
@@ -30,8 +47,12 @@ export type VersionCheckResult = {
   latestVersion: string;
   groupKey: string;
   groupName: string;
+  heading: string | null;
   message: string | null;
   storeUrl: string | null;
+  githubUrl: string | null;
+  iconUrl: string | null;
+  backgroundUrl: string | null;
 };
 
 export const DEFAULT_APP_GROUP_KEY = "public";

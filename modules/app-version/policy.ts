@@ -52,8 +52,12 @@ export function runVersionCheck(opts: {
     latestVersion: opts.policy.latestVersion,
     groupKey: opts.policy.key,
     groupName: opts.policy.name,
+    heading: opts.policy.heading,
     message: opts.policy.message,
     storeUrl: storeUrlForPlatform(opts.policy, opts.platform),
+    githubUrl: opts.policy.githubUrl,
+    iconUrl: opts.policy.iconUrl,
+    backgroundUrl: opts.policy.backgroundUrl,
   };
 }
 
