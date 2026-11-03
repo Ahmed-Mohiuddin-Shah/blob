@@ -11,10 +11,11 @@ import { StickerCard, type StickerCardProps } from "@/components/sticker-card";
 import { StickerDownloadButtons } from "@/components/sticker-download-buttons";
 import { StickerFailedActions } from "@/components/sticker-failed-actions";
 import { StickerMedia } from "@/components/sticker-media";
+import { StickerSuperadminPurge } from "@/components/sticker-superadmin-purge";
 import { WhatsAppShareButton } from "@/components/whatsapp-share-button";
 import { getSession, signInUrl } from "@/lib/auth";
 import { CLAIM_STATUS } from "@/lib/attribution";
-import { canModerate, canUpload } from "@/lib/capabilities";
+import { canManageAdmins, canModerate, canUpload } from "@/lib/capabilities";
 import { COLLECTION_ITEM, isInUserCollection } from "@/lib/collections";
 import { FAVORITE_SUBJECT, isFavourited } from "@/lib/favorites";
 import { MODERATION_STATUS } from "@/lib/moderation";
@@ -132,6 +133,7 @@ export default async function StickerDetailPage({
   );
   let viewerId: bigint | null = null;
   let isAdmin = false;
+  let isSuperadmin = false;
   let canRemix = false;
   let contactDefaults: { contactName: string; contactEmail: string } | undefined;
   let claimBlobber: { id: string; displayName: string } | null = null;
@@ -142,6 +144,10 @@ export default async function StickerDetailPage({
     if (u) {
       viewerId = u.id;
       isAdmin = canModerate({
+        role: u.role,
+        accountStatus: u.accountStatus,
+      });
+      isSuperadmin = canManageAdmins({
         role: u.role,
         accountStatus: u.accountStatus,
       });
@@ -369,6 +375,10 @@ export default async function StickerDetailPage({
               stickerId={sticker.id.toString()}
               processingError={sticker.processingError}
             />
+          ) : null}
+
+          {isSuperadmin ? (
+            <StickerSuperadminPurge stickerId={sticker.id.toString()} />
           ) : null}
 
           <div className="mt-6 flex flex-wrap gap-3">

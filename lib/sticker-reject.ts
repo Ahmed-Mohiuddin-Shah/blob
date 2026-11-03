@@ -3,11 +3,67 @@ import { deleteGlassObjectBestEffort } from "@/lib/glass";
 import { COLLECTION_ITEM } from "@/lib/collections";
 import { FAVORITE_SUBJECT } from "@/lib/favorites";
 import { prisma } from "@/lib/prisma";
+import { deleteStickerSearch } from "@/lib/search/sync";
 import { MEDIA_KIND, PROCESSING_STATUS } from "@/lib/stickers";
 import { MODERATION_STATUS } from "@/lib/moderation";
 
-/** Hard purge sticker + media + polymorphic rows (first-submit reject). */
-export async function purgeSticker(stickerId: bigint): Promise<void> {
+/** Collect original Asset ids referenced by this sticker's composition revisions. */
+async function collectStickerAssetIds(stickerId: bigint): Promise<bigint[]> {
+  const composition = await prisma.composition.findUnique({
+    where: { stickerId },
+    include: { revisions: { select: { documentJson: true } } },
+  });
+  if (!composition) return [];
+  const ids = new Set<string>();
+  for (const rev of composition.revisions) {
+    const doc = rev.documentJson as {
+      objects?: Array<{
+        type?: string;
+        asset_id?: string;
+        mask_asset_id?: string;
+      }>;
+    } | null;
+    if (!doc?.objects) continue;
+    for (const o of doc.objects) {
+      if (o.type !== "media") continue;
+      if (o.asset_id && /^\d+$/.test(o.asset_id)) ids.add(o.asset_id);
+      if (o.mask_asset_id && /^\d+$/.test(o.mask_asset_id)) {
+        ids.add(o.mask_asset_id);
+      }
+    }
+  }
+  return [...ids].map((id) => BigInt(id));
+}
+
+/** Delete Assets (+ Glass) no longer referenced by any composition revision. */
+async function gcUnreferencedAssets(assetIds: bigint[]): Promise<void> {
+  for (const id of assetIds) {
+    const needle = id.toString();
+    const stillUsed = await prisma.$queryRaw<Array<{ id: bigint }>>`
+      SELECT cr.id
+      FROM composition_revisions cr
+      WHERE cr.document_json::text LIKE ${"%" + `"asset_id":"${needle}"` + "%"}
+         OR cr.document_json::text LIKE ${"%" + `"mask_asset_id":"${needle}"` + "%"}
+      LIMIT 1
+    `;
+    if (stillUsed.length) continue;
+    const asset = await prisma.asset.findUnique({ where: { id } });
+    if (!asset) continue;
+    await deleteGlassObjectBestEffort(asset.glassObjectId, asset.glassPrismId);
+    await prisma.asset.delete({ where: { id } }).catch(() => {});
+  }
+}
+
+/**
+ * Hard purge sticker + media + polymorphic rows.
+ * Reject path: refuses if on a sheet.
+ * Superadmin library wipe: pass `{ detachSheets: true }` to drop sheet membership
+ * (baked print PNGs/PDFs are left alone).
+ */
+export async function purgeSticker(
+  stickerId: bigint,
+  opts?: { detachSheets?: boolean },
+): Promise<void> {
   const sticker = await prisma.sticker.findUnique({
     where: { id: stickerId },
     include: { media: true },
@@ -16,10 +72,15 @@ export async function purgeSticker(stickerId: bigint): Promise<void> {
 
   const onSheet = await prisma.sheetSticker.count({ where: { stickerId } });
   if (onSheet > 0) {
-    throw new Error(
-      "Cannot purge: sticker is on a sticker sheet. Remove it from prints first.",
-    );
+    if (!opts?.detachSheets) {
+      throw new Error(
+        "Cannot purge: sticker is on a sticker sheet. Remove it from prints first.",
+      );
+    }
+    await prisma.sheetSticker.deleteMany({ where: { stickerId } });
   }
+
+  const assetIds = await collectStickerAssetIds(stickerId);
 
   const objects = new Map<string, string>();
   for (const asset of sticker.media) {
@@ -45,6 +106,9 @@ export async function purgeSticker(stickerId: bigint): Promise<void> {
     `,
     prisma.sticker.delete({ where: { id: stickerId } }),
   ]);
+
+  await deleteStickerSearch(stickerId);
+  await gcUnreferencedAssets(assetIds);
 }
 
 /**

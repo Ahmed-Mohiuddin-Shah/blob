@@ -72,6 +72,13 @@ describe("search constants", () => {
     expect(merged.map((h) => h.id)).toEqual(["1", "3", "2", "9"]);
   });
 
+  it("exports scoped search separate from federated (full limit path)", async () => {
+    const q = await import("../lib/search/query");
+    expect(typeof q.meiliScopedSearch).toBe("function");
+    expect(typeof q.meiliFederatedSearch).toBe("function");
+    expect(typeof q.relatedStickers).toBe("function");
+  });
+
   it("treats empty MEILI_HOST as unconfigured", () => {
     const prev = process.env.MEILI_HOST;
     delete process.env.MEILI_HOST;

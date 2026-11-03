@@ -198,7 +198,7 @@ export async function meiliFederatedSearch(opts: {
   try {
     // Visual search must omit `q` — empty q still matches the text searchFragment
     // and Meili errors with "Query matches multiple search fragments".
-    // Cap stickers at 5 for federated /search UI rows (callers can still pass lower).
+    // Cap each index at 5 for federated /search UI rows (scoped search uses full limit).
     const stickerLimit = Math.min(5, limit);
     const stickerParams: Record<string, unknown> = {
       limit: stickerLimit,
@@ -268,25 +268,19 @@ export async function meiliFederatedSearch(opts: {
       }
     }
 
-    // Fire-and-forget impression tally for sticker hits
-    const stickerIds = hits
-      .filter((h) => h.index === MEILI_INDEX.stickers)
-      .map((h) => {
-        try {
-          return BigInt(h.id);
-        } catch {
-          return null;
-        }
-      })
-      .filter((x): x is bigint => x != null);
-    if (stickerIds.length) {
-      void prisma.sticker
-        .updateMany({
-          where: { id: { in: stickerIds } },
-          data: { searchAppearancesCount: { increment: 1 } },
-        })
-        .catch(() => {});
+    // Incomplete index: Meili "success" with zero stickers skips SQL unless we fill.
+    if (
+      mode !== "visual" &&
+      q &&
+      !hits.some((h) => h.index === MEILI_INDEX.stickers)
+    ) {
+      const fb = (await prismaFallback(q, limit)).filter(
+        (h) => h.index === MEILI_INDEX.stickers,
+      );
+      hits.push(...fb);
     }
+
+    tallyStickerImpressions(hits);
 
     return {
       engine: "meili",
@@ -303,6 +297,27 @@ export async function meiliFederatedSearch(opts: {
   }
 }
 
+function tallyStickerImpressions(hits: FederatedHit[]) {
+  const stickerIds = hits
+    .filter((h) => h.index === MEILI_INDEX.stickers)
+    .map((h) => {
+      try {
+        return BigInt(h.id);
+      } catch {
+        return null;
+      }
+    })
+    .filter((x): x is bigint => x != null);
+  if (!stickerIds.length) return;
+  void prisma.sticker
+    .updateMany({
+      where: { id: { in: stickerIds } },
+      data: { searchAppearancesCount: { increment: 1 } },
+    })
+    .catch(() => {});
+}
+
+/** Single-index search — honors full `limit` (unlike federated UI cap of 5). */
 export async function meiliScopedSearch(opts: {
   index: "stickers" | "collections" | "prints" | "blobbers";
   q: string;
@@ -310,18 +325,94 @@ export async function meiliScopedSearch(opts: {
   limit?: number;
   filter?: string;
   media?: { mime: string; data: string };
-}) {
-  const fed = await meiliFederatedSearch({
-    q: opts.q,
-    mode: opts.mode,
-    limit: opts.limit,
-    filter: opts.filter,
-    media: opts.media,
-  });
-  return {
-    ...fed,
-    hits: fed.hits.filter((h) => h.index === opts.index),
-  };
+}): Promise<{
+  engine: "meili" | "prisma";
+  hits: FederatedHit[];
+  facetDistribution?: Record<string, Record<string, number>>;
+}> {
+  const limit = opts.limit ?? 24;
+  const mode = opts.mode ?? "hybrid";
+  const q = opts.q.trim();
+  const indexUid = MEILI_INDEX[opts.index];
+
+  // Visual + text needs RRF across fragments — reuse federated then filter.
+  if (mode === "visual" && opts.media && q) {
+    const fed = await meiliFederatedSearch({
+      q,
+      mode,
+      limit,
+      filter: opts.filter,
+      media: opts.media,
+    });
+    return {
+      ...fed,
+      hits: fed.hits.filter((h) => h.index === indexUid),
+    };
+  }
+
+  const prismaScoped = async () =>
+    (await prismaFallback(q, limit)).filter((h) => h.index === indexUid);
+
+  if (!isMeiliConfigured() || !(await ensureMeiliIndexes())) {
+    return { engine: "prisma", hits: await hydratePreviewUrls(await prismaScoped()) };
+  }
+
+  const hybrid =
+    mode === "keywords"
+      ? undefined
+      : {
+          embedder:
+            mode === "visual" ? MEILI_EMBEDDER.image : MEILI_EMBEDDER.text,
+          semanticRatio: mode === "semantic" || mode === "visual" ? 1 : 0.5,
+        };
+
+  try {
+    const meili = getMeili()!;
+    const query = mode === "visual" && opts.media ? "" : q;
+    const searchOpts: Record<string, unknown> = {
+      limit,
+      ...(opts.filter ? { filter: opts.filter } : {}),
+      ...(hybrid ? { hybrid } : {}),
+      ...(mode === "visual" && opts.media
+        ? { media: { image: opts.media } }
+        : {}),
+    };
+    if (opts.index === "stickers") {
+      searchOpts.facets = ["categorySlug", "tags", "mediaKind"];
+    }
+
+    const res = await meili.index(indexUid).search(query, searchOpts);
+    const hits: FederatedHit[] = res.hits.map((h: Record<string, unknown>) => ({
+      index: indexUid,
+      ...h,
+      id: String(h.id),
+    })) as FederatedHit[];
+
+    // Empty Meili success → SQL (incomplete index), except visual (no Prisma path).
+    if (mode !== "visual" && q && hits.length === 0) {
+      return {
+        engine: "prisma",
+        hits: await hydratePreviewUrls(await prismaScoped()),
+      };
+    }
+
+    if (opts.index === "stickers") tallyStickerImpressions(hits);
+
+    return {
+      engine: "meili",
+      hits: await hydratePreviewUrls(hits),
+      facetDistribution: res.facetDistribution as
+        | Record<string, Record<string, number>>
+        | undefined,
+    };
+  } catch (err) {
+    console.error("Meili scoped search failed, Prisma fallback:", err);
+    logMeiliError(`scoped search ${opts.index}`, err);
+    return {
+      engine: "prisma",
+      hits: await hydratePreviewUrls(await prismaScoped()),
+    };
+  }
 }
 
 async function prismaFallback(q: string, limit: number): Promise<FederatedHit[]> {
@@ -385,20 +476,83 @@ async function prismaFallback(q: string, limit: number): Promise<FederatedHit[]>
   ];
 }
 
+async function relatedFromPrisma(
+  stickerId: bigint,
+  categoryId: bigint | null,
+  limit: number,
+  excludeIds: Set<string>,
+): Promise<FederatedHit[]> {
+  const baseWhere = {
+    id: { not: stickerId },
+    visibility: VISIBILITY.public,
+    moderationStatus: MODERATION_STATUS.approved,
+    processingStatus: PROCESSING_STATUS.ready,
+  };
+  const out: FederatedHit[] = [];
+
+  const push = (
+    rows: { id: bigint; slug: string; title: string }[],
+  ) => {
+    for (const s of rows) {
+      const id = s.id.toString();
+      if (excludeIds.has(id) || out.some((h) => h.id === id)) continue;
+      out.push({
+        index: MEILI_INDEX.stickers,
+        id,
+        slug: s.slug,
+        title: s.title,
+      });
+      if (out.length >= limit) return;
+    }
+  };
+
+  if (categoryId != null) {
+    push(
+      await prisma.sticker.findMany({
+        where: { ...baseWhere, categoryId },
+        take: limit + excludeIds.size,
+        orderBy: { popularityScore: "desc" },
+        select: { id: true, slug: true, title: true },
+      }),
+    );
+  }
+  if (out.length < limit) {
+    push(
+      await prisma.sticker.findMany({
+        where: baseWhere,
+        take: limit + excludeIds.size,
+        orderBy: { popularityScore: "desc" },
+        select: { id: true, slug: true, title: true },
+      }),
+    );
+  }
+  return out;
+}
+
 export async function relatedStickers(
   stickerId: bigint,
   limit = 5,
 ): Promise<FederatedHit[]> {
   const self = await prisma.sticker.findUnique({
     where: { id: stickerId },
-    select: { title: true, aiCaption: true, categoryId: true },
+    select: {
+      title: true,
+      aiCaption: true,
+      categoryId: true,
+      tags: { select: { tag: { select: { name: true } } }, take: 8 },
+    },
   });
   if (!self) return [];
+
+  let hits: FederatedHit[] = [];
 
   if (isMeiliConfigured() && (await ensureMeiliIndexes())) {
     try {
       const meili = getMeili()!;
-      const q = [self.title, self.aiCaption].filter(Boolean).join(" ");
+      const tagNames = self.tags.map((t) => t.tag.name).filter(Boolean);
+      const q = [self.title, self.aiCaption, ...tagNames]
+        .filter(Boolean)
+        .join(" ");
       const res = await meili.index(MEILI_INDEX.stickers).search(q, {
         limit: limit + 1,
         filter: `id != "${stickerId.toString()}"`,
@@ -407,32 +561,28 @@ export async function relatedStickers(
           semanticRatio: 0.85,
         },
       });
-      return res.hits.map((h: Record<string, unknown>) => ({
+      hits = res.hits.map((h: Record<string, unknown>) => ({
         index: MEILI_INDEX.stickers,
         ...h,
         id: String(h.id),
       })) as FederatedHit[];
-    } catch {
-      /* fall through */
+      // Drop self if Meili ignored filter.
+      hits = hits.filter((h) => h.id !== stickerId.toString()).slice(0, limit);
+    } catch (err) {
+      console.error("Meili related search failed, Prisma fallback:", err);
+      logMeiliError("related stickers", err);
     }
   }
 
-  const rows = await prisma.sticker.findMany({
-    where: {
-      id: { not: stickerId },
-      visibility: VISIBILITY.public,
-      moderationStatus: MODERATION_STATUS.approved,
-      processingStatus: PROCESSING_STATUS.ready,
-      ...(self.categoryId ? { categoryId: self.categoryId } : {}),
-    },
-    take: limit,
-    orderBy: { popularityScore: "desc" },
-    select: { id: true, slug: true, title: true },
-  });
-  return rows.map((s) => ({
-    index: MEILI_INDEX.stickers,
-    id: s.id.toString(),
-    slug: s.slug,
-    title: s.title,
-  }));
+  if (hits.length < limit) {
+    const fill = await relatedFromPrisma(
+      stickerId,
+      self.categoryId,
+      limit - hits.length,
+      new Set(hits.map((h) => h.id)),
+    );
+    hits = [...hits, ...fill];
+  }
+
+  return hits.slice(0, limit);
 }

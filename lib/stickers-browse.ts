@@ -123,7 +123,8 @@ export async function listBrowseStickers(opts: {
           limit: STICKERS_PAGE_SIZE + 1,
           filter,
         });
-        if (found.engine === "meili") {
+        // Empty Meili hits → leave null so Prisma contains fallback runs.
+        if (found.engine === "meili" && found.hits.length > 0) {
           meiliIds = found.hits
             .map((h) => {
               try {

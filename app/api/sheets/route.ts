@@ -100,7 +100,7 @@ export async function GET(request: Request) {
           limit: PAGE + 1,
           filter: 'kind = "sheet"',
         });
-        if (found.engine === "meili") {
+        if (found.engine === "meili" && found.hits.length > 0) {
           meiliIds = found.hits
             .map((h) => {
               const raw = h.id.startsWith("sheet-")

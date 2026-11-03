@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { getSession } from "@/lib/auth";
 import { blobberPublicHref } from "@/lib/blobbers";
-import { canModerate } from "@/lib/capabilities";
+import { canManageAdmins, canModerate } from "@/lib/capabilities";
 import {
   MODERATION_ACTION,
   MODERATION_STATUS,
@@ -11,6 +11,7 @@ import {
 } from "@/lib/moderation";
 import { prisma } from "@/lib/prisma";
 import { SEARCH_META_STATUS } from "@/lib/search/constants";
+import { purgeSticker } from "@/lib/sticker-reject";
 import {
   canAccessSticker,
   canOwnerEditSticker,
@@ -294,4 +295,48 @@ export async function PATCH(
     ok: true,
     status: requeueReview ? MODERATION_STATUS.pendingReview : sticker.moderationStatus,
   });
+}
+
+/** Superadmin: hard-delete sticker from library (DB, Glass derivatives, Meili). */
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params;
+  const user = await sessionUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (
+    !canManageAdmins({ role: user.role, accountStatus: user.accountStatus })
+  ) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const sticker = await prisma.sticker.findUnique({
+    where: { id: BigInt(id) },
+    select: { id: true, title: true },
+  });
+  if (!sticker) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  await recordModerationEvent({
+    subjectType: MODERATION_SUBJECT.sticker,
+    subjectId: sticker.id,
+    subjectTitle: sticker.title,
+    action: MODERATION_ACTION.deleted,
+    actorId: user.id,
+  });
+
+  try {
+    await purgeSticker(sticker.id, { detachSheets: true });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("Superadmin sticker purge failed:", err);
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Delete failed" },
+      { status: 502 },
+    );
+  }
 }
