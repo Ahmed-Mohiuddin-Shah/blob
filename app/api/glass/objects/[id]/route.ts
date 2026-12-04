@@ -17,7 +17,7 @@ export async function GET(
       const res = NextResponse.redirect(glassPublicObjectUrl(id), 302);
       res.headers.set(
         "Cache-Control",
-        "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
+        "public, max-age=604800, s-maxage=604800, stale-while-revalidate=2592000",
       );
       return res;
     } catch {
@@ -35,7 +35,7 @@ export async function GET(
       headers: {
         "Content-Type": contentType,
         "Cache-Control":
-          "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
+          "public, max-age=604800, s-maxage=604800, stale-while-revalidate=2592000",
       },
     });
   } catch (err) {

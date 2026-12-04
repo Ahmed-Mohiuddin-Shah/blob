@@ -21,8 +21,8 @@ export function Featured({ stickers }: { stickers: StickerCardProps[] }) {
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-          {stickers.map((s) => (
-            <StickerCard key={s.href} {...s} />
+          {stickers.map((s, i) => (
+            <StickerCard key={s.href} {...s} priority={i < 4} />
           ))}
         </div>
       )}

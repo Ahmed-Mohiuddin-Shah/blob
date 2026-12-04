@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { Blender, VolumeX } from "lucide-react";
@@ -7,7 +8,10 @@ import { AddToCollectionButton } from "@/components/add-to-collection-button";
 import { AttributionClaimForm } from "@/components/attribution-claim-form";
 import { AttributionCredit } from "@/components/attribution-credit";
 import { FavouriteButton } from "@/components/favourite-button";
-import { StickerCard, type StickerCardProps } from "@/components/sticker-card";
+import {
+  RelatedStickersFallback,
+  RelatedStickersSection,
+} from "@/components/related-stickers-section";
 import { StickerDownloadButtons } from "@/components/sticker-download-buttons";
 import { StickerFailedActions } from "@/components/sticker-failed-actions";
 import { StickerMedia } from "@/components/sticker-media";
@@ -20,10 +24,8 @@ import { COLLECTION_ITEM, isInUserCollection } from "@/lib/collections";
 import { FAVORITE_SUBJECT, isFavourited } from "@/lib/favorites";
 import { MODERATION_STATUS } from "@/lib/moderation";
 import { prisma } from "@/lib/prisma";
-import { relatedStickers } from "@/lib/search/query";
 import { blobberPublicHref } from "@/lib/blobbers";
 import {
-  MEDIA_ASSET_STATUS,
   PROCESSING_STATUS,
   VISIBILITY,
   canAccessSticker,
@@ -131,6 +133,8 @@ export default async function StickerDetailPage({
   const session = await getSession(
     new Request("http://localhost", { headers: reqHeaders }),
   );
+
+  // session.user already has role/status from authUser — no second user-by-id.
   let viewerId: bigint | null = null;
   let isAdmin = false;
   let isSuperadmin = false;
@@ -138,38 +142,18 @@ export default async function StickerDetailPage({
   let contactDefaults: { contactName: string; contactEmail: string } | undefined;
   let claimBlobber: { id: string; displayName: string } | null = null;
   if (session?.user?.id) {
-    const u = await prisma.user.findUnique({
-      where: { id: BigInt(session.user.id) },
-    });
-    if (u) {
-      viewerId = u.id;
-      isAdmin = canModerate({
-        role: u.role,
-        accountStatus: u.accountStatus,
-      });
-      isSuperadmin = canManageAdmins({
-        role: u.role,
-        accountStatus: u.accountStatus,
-      });
-      canRemix = canUpload({
-        role: u.role,
-        accountStatus: u.accountStatus,
-      });
-      contactDefaults = {
-        contactName: u.displayName,
-        contactEmail: u.email,
-      };
-      const linked = await prisma.blobber.findUnique({
-        where: { userId: u.id },
-        select: { id: true, displayName: true },
-      });
-      if (linked) {
-        claimBlobber = {
-          id: linked.id.toString(),
-          displayName: linked.displayName,
-        };
-      }
-    }
+    viewerId = BigInt(session.user.id);
+    const caps = {
+      role: session.user.role,
+      accountStatus: session.user.accountStatus,
+    };
+    isAdmin = canModerate(caps);
+    isSuperadmin = canManageAdmins(caps);
+    canRemix = canUpload(caps);
+    contactDefaults = {
+      contactName: session.user.displayName,
+      contactEmail: session.user.email ?? "",
+    };
   }
 
   const isOwner =
@@ -185,31 +169,31 @@ export default async function StickerDetailPage({
     notFound();
   }
 
-  const pendingClaim =
+  const [pendingClaim, favourited, inCollection, linkedBlobber] =
     viewerId != null
-      ? await prisma.attributionClaim.findFirst({
-        where: {
-          stickerId: sticker.id,
-          claimantId: viewerId,
-          status: CLAIM_STATUS.pending,
-        },
-        select: { id: true },
-      })
-      : null;
+      ? await Promise.all([
+          prisma.attributionClaim.findFirst({
+            where: {
+              stickerId: sticker.id,
+              claimantId: viewerId,
+              status: CLAIM_STATUS.pending,
+            },
+            select: { id: true },
+          }),
+          isFavourited(viewerId, FAVORITE_SUBJECT.sticker, sticker.id),
+          isInUserCollection(viewerId, COLLECTION_ITEM.sticker, sticker.id),
+          prisma.blobber.findUnique({
+            where: { userId: viewerId },
+            select: { id: true, displayName: true },
+          }),
+        ])
+      : [null, false, false, null];
 
-  let favourited = false;
-  let inCollection = false;
-  if (viewerId) {
-    favourited = await isFavourited(
-      viewerId,
-      FAVORITE_SUBJECT.sticker,
-      sticker.id,
-    );
-    inCollection = await isInUserCollection(
-      viewerId,
-      COLLECTION_ITEM.sticker,
-      sticker.id,
-    );
+  if (linkedBlobber) {
+    claimBlobber = {
+      id: linkedBlobber.id.toString(),
+      displayName: linkedBlobber.displayName,
+    };
   }
 
   const type = stickerTypeFromKinds(sticker.media.map((m) => m.kind));
@@ -221,52 +205,7 @@ export default async function StickerDetailPage({
     ? blobberPublicHref(sticker.blobber)
     : null;
 
-  let relatedCards: StickerCardProps[] = [];
-  if (isPublicBrowseable(sticker)) {
-    const hits = (await relatedStickers(sticker.id, 5)).slice(0, 5);
-    const ids = hits
-      .map((h) => {
-        try {
-          return BigInt(h.id);
-        } catch {
-          return null;
-        }
-      })
-      .filter((x): x is bigint => x != null);
-    if (ids.length) {
-      const rows = await prisma.sticker.findMany({
-        where: { id: { in: ids } },
-        include: {
-          blobber: { select: { id: true, displayName: true, slug: true } },
-          createdBy: { select: { displayName: true, username: true } },
-          media: {
-            where: { status: MEDIA_ASSET_STATUS.ready },
-            select: { kind: true, hasAudio: true, status: true, mimeType: true },
-          },
-        },
-      });
-      const byId = new Map(rows.map((r) => [r.id.toString(), r]));
-      relatedCards = ids
-        .map((id) => byId.get(id.toString()))
-        .filter((r): r is NonNullable<typeof r> => !!r)
-        .map((r) => {
-          const type = stickerTypeFromKinds(r.media.map((m) => m.kind));
-          return {
-            title: r.title,
-            author:
-              r.blobber?.displayName ||
-              r.createdBy.displayName ||
-              r.createdBy.username,
-            blobberHref: r.blobber ? blobberPublicHref(r.blobber) : null,
-            type,
-            href: `/stickers/${r.slug}`,
-            thumbUrl: `/api/stickers/${r.id}/media/thumbnail`,
-            stickerId: r.id.toString(),
-            hasAudio: type === "VIDEO" ? videoHasAudio(r.media) : null,
-          };
-        });
-    }
-  }
+  const showRelated = isPublicBrowseable(sticker);
 
   return (
     <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
@@ -456,23 +395,10 @@ export default async function StickerDetailPage({
         </div>
       </div>
 
-      {relatedCards.length > 0 ? (
-        <div className="mt-16">
-          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-accent-pink">
-            related
-          </p>
-          <h2 className="zune-header mt-1 text-3xl font-light lowercase tracking-tight">
-            more like this
-          </h2>
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 sm:gap-5">
-            {relatedCards.map((item) => (
-              <StickerCard
-                key={item.stickerId ?? item.href}
-                {...item}
-              />
-            ))}
-          </div>
-        </div>
+      {showRelated ? (
+        <Suspense fallback={<RelatedStickersFallback />}>
+          <RelatedStickersSection stickerId={sticker.id} />
+        </Suspense>
       ) : null}
     </section>
   );

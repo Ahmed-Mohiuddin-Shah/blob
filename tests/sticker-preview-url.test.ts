@@ -19,16 +19,25 @@ const ready = (kind: string, mimeType?: string) => ({
 });
 
 describe("stickerPreviewUrl", () => {
-  it("uses gif for VIDEO when gif is ready (looping card preview)", () => {
+  it("prefers 256 thumbnail over full gif (VIDEO looping card)", () => {
+    const url = stickerPreviewUrl(BigInt(42), [
+      ready(MEDIA_KIND.thumbnail, "image/gif"),
+      ready(MEDIA_KIND.gif, "image/gif"),
+      ready(MEDIA_KIND.video, "video/mp4"),
+    ]);
+    expect(url).toBe("/api/stickers/42/media/thumbnail");
+  });
+
+  it("prefers still thumbnail png over full gif", () => {
     const url = stickerPreviewUrl(BigInt(42), [
       ready(MEDIA_KIND.thumbnail, "image/png"),
       ready(MEDIA_KIND.gif, "image/gif"),
       ready(MEDIA_KIND.video, "video/mp4"),
     ]);
-    expect(url).toBe("/api/stickers/42/media/gif");
+    expect(url).toBe("/api/stickers/42/media/thumbnail");
   });
 
-  it("skips video/mp4 thumbnail and uses gif", () => {
+  it("skips video/mp4 thumbnail and uses gif when no still thumb", () => {
     const url = stickerPreviewUrl(BigInt(42), [
       ready(MEDIA_KIND.thumbnail, "video/mp4"),
       ready(MEDIA_KIND.chat, "video/mp4"),
@@ -48,11 +57,16 @@ describe("stickerPreviewUrl", () => {
     expect(url).toBe("/api/stickers/9/media/og");
   });
 
-  it("falls back to gif when thumbnail missing", () => {
+  it("falls back to image before full gif when thumbnail missing", () => {
     const url = stickerPreviewUrl("7", [
       ready(MEDIA_KIND.gif),
       ready(MEDIA_KIND.image),
     ]);
+    expect(url).toBe("/api/stickers/7/media/image");
+  });
+
+  it("falls back to gif when only gif is ready", () => {
+    const url = stickerPreviewUrl("7", [ready(MEDIA_KIND.gif)]);
     expect(url).toBe("/api/stickers/7/media/gif");
   });
 

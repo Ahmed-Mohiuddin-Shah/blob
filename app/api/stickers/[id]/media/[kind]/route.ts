@@ -28,7 +28,7 @@ async function sessionUser() {
 const ALLOWED_KINDS = new Set<string>(Object.values(MEDIA_KIND));
 
 const PUBLIC_CACHE =
-  "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800";
+  "public, max-age=604800, s-maxage=604800, stale-while-revalidate=2592000";
 const PRIVATE_CACHE = "private, max-age=60";
 
 export async function GET(

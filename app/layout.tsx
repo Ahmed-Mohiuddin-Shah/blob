@@ -16,6 +16,21 @@ import "./globals.css";
 const siteDescription =
   "A public sticker library — find something sticky.";
 
+/** Cross-origin Glass host for preconnect (thumbs 302 here). */
+function glassPreconnectOrigin(): string | null {
+  const raw = process.env.GLASS_API_URL?.replace(/\/$/, "");
+  if (!raw) return null;
+  try {
+    const glass = new URL(raw);
+    const site = new URL(publicSiteUrl());
+    if (glass.origin === site.origin) return null;
+    if (glass.protocol !== "http:" && glass.protocol !== "https:") return null;
+    return glass.origin;
+  } catch {
+    return null;
+  }
+}
+
 export const metadata: Metadata = {
   metadataBase: new URL(publicSiteUrl()),
   title: {
@@ -56,6 +71,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const glassOrigin = glassPreconnectOrigin();
   const reqHeaders = await headers();
   const session = await getSession(
     new Request("http://localhost", { headers: reqHeaders }),
@@ -70,35 +86,40 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   let pendingApprovalCount = 0;
 
   if (session?.user?.id) {
-    const dbUser = await prisma.user.findUnique({
-      where: { id: BigInt(session.user.id) },
-    });
-    if (dbUser) {
-      user = {
-        name: session.user.name,
-        username: dbUser.username,
-        displayName: dbUser.displayName,
-      };
-      const caps = { role: dbUser.role, accountStatus: dbUser.accountStatus };
-      canUploadFlag = canUpload(caps);
-      if (canManageUsers(caps)) {
-        pendingApprovalCount = await prisma.sticker.count({
-          where: { moderationStatus: MODERATION_STATUS.pendingReview },
-        });
-      } else {
-        pendingApprovalCount = await prisma.sticker.count({
-          where: {
-            moderationStatus: MODERATION_STATUS.needsEdit,
-            uploadedById: dbUser.id,
-          },
-        });
-      }
+    // session.user already loaded via authUser — skip redundant user-by-id.
+    user = {
+      name: session.user.name,
+      username: session.user.username,
+      displayName: session.user.displayName,
+    };
+    const caps = {
+      role: session.user.role,
+      accountStatus: session.user.accountStatus,
+    };
+    canUploadFlag = canUpload(caps);
+    if (canManageUsers(caps)) {
+      pendingApprovalCount = await prisma.sticker.count({
+        where: { moderationStatus: MODERATION_STATUS.pendingReview },
+      });
+    } else {
+      pendingApprovalCount = await prisma.sticker.count({
+        where: {
+          moderationStatus: MODERATION_STATUS.needsEdit,
+          uploadedById: BigInt(session.user.id),
+        },
+      });
     }
   }
 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {glassOrigin ? (
+          <>
+            <link rel="preconnect" href={glassOrigin} crossOrigin="anonymous" />
+            <link rel="dns-prefetch" href={glassOrigin} />
+          </>
+        ) : null}
         <link
           rel="preload"
           href="/fonts/Segoe%20UI.woff2"

@@ -56,13 +56,13 @@ export function isStillImageMime(mime: string | null | undefined): boolean {
   return !String(mime).toLowerCase().startsWith("video/");
 }
 
-/** Preferred still kinds for grid/search `<img>` previews (gif first = looping cards). */
+/** Preferred still kinds for grid/search `<img>` — 256 thumbnail first (animated GIF for GIF/VIDEO). */
 const STILL_PREVIEW_KIND_ORDER = [
-  MEDIA_KIND.gif,
   MEDIA_KIND.thumbnail,
   MEDIA_KIND.og,
   MEDIA_KIND.chat,
   MEDIA_KIND.image,
+  MEDIA_KIND.gif,
 ] as const;
 
 export const MEDIA_ASSET_STATUS = {
