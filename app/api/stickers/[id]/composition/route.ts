@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
+import { collectAssetIds, type CompositionDocument } from "blob-editor/core";
+import { AssetAccessError, claimDocumentAssets } from "@/lib/asset-access";
 import { getSession } from "@/lib/auth";
 import { canModerate, canUpload } from "@/lib/capabilities";
 import {
@@ -26,6 +28,14 @@ async function sessionUser() {
   );
   if (!session?.user?.id) return null;
   return prisma.user.findUnique({ where: { id: BigInt(session.user.id) } });
+}
+
+function storedAssetIds(documentJson: unknown): string[] {
+  try {
+    return collectAssetIds(parseDocumentJson(documentJson));
+  } catch {
+    return [];
+  }
 }
 
 /** Save a new composition revision (document + optional still exports). */
@@ -86,7 +96,7 @@ export async function POST(
   if (typeof documentRaw !== "string" || !documentRaw) {
     return NextResponse.json({ error: "document JSON required" }, { status: 400 });
   }
-  let doc;
+  let doc: CompositionDocument;
   try {
     doc = parseDocumentJson(JSON.parse(documentRaw));
   } catch (err) {
@@ -102,6 +112,10 @@ export async function POST(
     sticker.moderationStatus === MODERATION_STATUS.approved;
 
   try {
+    // Files already in this sticker stay usable when an admin or the credited Blobber edits it.
+    const previous = sticker.composition.revisions[0]?.documentJson;
+    doc = await claimDocumentAssets(doc, user, storedAssetIds(previous));
+
     const revision = await prisma.$transaction(async (tx) => {
       const rev = await tx.compositionRevision.create({
         data: {
@@ -182,6 +196,9 @@ export async function POST(
       revisionId: revision.id.toString(),
     });
   } catch (err) {
+    if (err instanceof AssetAccessError) {
+      return NextResponse.json({ error: err.message }, { status: 403 });
+    }
     console.error("Composition save failed:", err);
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Save failed" },

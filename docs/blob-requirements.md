@@ -7,7 +7,7 @@
 
 This document freezes v1. Implement against this file and the DBML. Do not reopen decisions listed under **Locked decisions** without an explicit requirements revision.
 
-**Revision note:** Create-time `fit_mode` / pad-only upload is superseded by an **editor-required BLOB Composition** model (deterministic document → derivatives). Original binaries remain immutable; composition revisions regenerate cache. Remix edits from a deep-copy then bakes a new original on save. Composition core must be extractable as npm + Flutter packages; editor UX is mobile-first.
+**Revision note:** Create-time `fit_mode` / pad-only upload is superseded by an **editor-required BLOB Composition** model (deterministic document → derivatives). Original binaries remain immutable; composition revisions regenerate cache. Remix edits a deep-copy of the design; on save its original files are copied to the remixer, so it stays editable and animated. Composition core must be extractable as npm + Flutter packages; editor UX is mobile-first.
 
 ---
 
@@ -52,7 +52,7 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 | Editor required         | Every create and remix goes through the composition editor. No quick `fit_mode`-only upload path. Framing = document crop/transform + canvas background (`transparent` or `#RRGGBB`).                                                                                                                                                  |
 | Preview ≡ export        | One composition engine / draw contract; browser preview, Flutter preview, and server derivatives share the same document semantics.                                                                                                                                                                                                    |
 | Preview sizes           | Live previews and stored derivatives: **chat** 128×128, **thumbnail** 256×256, **full** (`image`) 1024×1024.                                                                                                                                                                                                                           |
-| Remix                   | Edit from a deep-copy of the parent composition; on save bake the composed export into a **new** original `assets` row (`createFromSource`). Dual provenance: `stickers.remixed_from_sticker_id` (immediate parent, UI) **and** `composition_parents`. Parent binaries and later edits stay untouched.                                 |
+| Remix                   | Edit from a deep-copy of the parent composition; on save the server copies each parent original and mask into **new** `assets` rows owned by the remixer. The document stays editable, and GIFs and videos stay animated. Dual provenance: `stickers.remixed_from_sticker_id` (immediate parent, UI) **and** `composition_parents`. Parent binaries and later edits stay untouched.                                 |
 | Portable packages       | Consume published `blob-editor` (npm) / Flutter package — do not vend or fork. Schema + core ops + React `BlobEditor`; Node worker uses `blob-editor/encode` only (never in client bundles). Host docs: `[docs/diff.md](diff.md)`, `[docs/print-layout-host.md](print-layout-host.md)`.                                                |
 | Moderation previews     | Open queues (pending / needs_edit) may show still diffs (previous vs current revision). **No** JSON document-diff UI. On **approve**, discard `media_assets` (and GLASS objects) for non-current revisions. Admin history is action + note only — no retained preview images.                                                          |
 | Prints UI               | Sheets-first: `PrintLayout` create flow, packs of sheets, PDF/PNG downloads, favourites + collections membership.                                                                                                                                                                                                                      |
@@ -234,7 +234,7 @@ Published face of a sticker = derivatives of the composition’s **current revis
 Sticker
   ├── remixed_from_sticker_id (optional UI provenance)
   ├── Composition → current revision (document_json) → parents (remix provenance)
-  ├── assets (immutable originals referenced by document; each remix bakes its own)
+  ├── assets (immutable originals referenced by document; each remix has its own copies)
   └── media_assets (derivatives / cache; only current revision kept after approve)
         ├── image      (full 1024×1024)
         ├── chat       (128×128)
@@ -801,7 +801,7 @@ Flutter client contract: [`docs/flutter/api-contract.md`](flutter/api-contract.m
 1. Retain originals in `assets` → GLASS; do not keep only processed derivatives.
 2. Use `media_assets` for derivatives; never three hardcoded media path columns on `stickers`.
 3. Composition **document** is the SoT for framing/edits; never store Konva/Fabric/Polotno canvas JSON as the document.
-4. Remix = edit from deep-copy, bake new original asset on save + provenance rows — never live parent composition layers; never mutate parent assets.
+4. Remix = edit from deep-copy, copy original assets on save + provenance rows — never live parent composition layers; never mutate parent assets.
 5. One composition draw contract: preview ≡ export (web / Flutter / worker).
 6. Composition core must remain extractable as **npm** + **Flutter** packages; do not trap semantics in Next-only modules.
 7. Editor UX is **mobile-first** (touch, large targets, no hover-only).
@@ -834,7 +834,7 @@ Flutter client contract: [`docs/flutter/api-contract.md`](flutter/api-contract.m
 - [x] Media assets derivatives: image (1024) / chat (128) / thumbnail (256) / mask / gif / video as needed
 - [x] Editor-required create path; 1024² document; background transparent|color
 - [x] Mobile-usable web composition editor (touch, three live previews)
-- [x] Remix snapshot (edit deep-copy → bake own original + `remixed_from_sticker_id` + `composition_parents`)
+- [x] Remix snapshot (edit deep-copy → copy originals + `remixed_from_sticker_id` + `composition_parents`)
 - [x] Smart cutout (brush + polygon; no ML auto-BG)
 - [x] Consume `blob-editor` npm (`react` client + `encode` worker)
 - [x] Video ≤20s; audio preserved when present

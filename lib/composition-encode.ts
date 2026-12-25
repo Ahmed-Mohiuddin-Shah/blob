@@ -57,8 +57,9 @@ function assertDerivativeBudget(
 
 /**
  * Enqueue composition encode (remote worker or single-flight local fallback).
- * Overlays are baked into client stills only — ephemeral ov_* asset_ids are expected and not
- * persisted. Static stickers with complete client stills skip server re-encode.
+ * Added images are stored as assets like the main one. Stickers saved before blob-editor 0.5 can
+ * still name ov_* ids that were never uploaded; those exist only in the client stills.
+ * Static stickers with complete client stills skip server re-encode.
  */
 export function enqueueCompositionEncode(stickerId: bigint): void {
   enqueueJob(JOB_TYPE.compositionEncode, stickerId);
@@ -144,7 +145,7 @@ async function processComposition(stickerId: bigint): Promise<void> {
 
   const needsAnimated = compositionNeedsAnimatedEncode(doc);
   if (!needsAnimated && (await hasClientStills(stickerId, revision.id))) {
-    // Client stills are the product for static stickers (overlays not asset-persisted).
+    // Client stills are the product for static stickers (older ones may lack overlay files).
     await ensureWhatsAppOg(stickerId, revision.id, sticker.slug);
     await markReady(stickerId);
     await ensurePublicStickerMediaLinked(stickerId);
@@ -154,7 +155,7 @@ async function processComposition(stickerId: bigint): Promise<void> {
   try {
     ensureNodeCanvas();
     const glass = getGlass();
-    // Only numeric asset ids resolve to assets rows; ov_* overlays are intentional ephemerals.
+    // Only numeric asset ids resolve to assets rows; older documents may name ov_* ids that were never stored.
     const assetIds = collectAssetIds(doc).filter((id) => /^\d+$/.test(id));
     const images = new Map<string, Awaited<ReturnType<typeof loadImage>>>();
     const bytesCache = new Map<string, Uint8Array>();
@@ -278,8 +279,6 @@ async function processComposition(stickerId: bigint): Promise<void> {
         bytes: encoded.exports.mask,
         mime: mimes.mask ?? "image/png",
         ext: mimeToExt(mimes.mask ?? "image/png"),
-        w: 1024,
-        h: 1024,
       });
     }
     if (encoded.exports.gif) {

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
+import type { CompositionDocument } from "blob-editor/core";
+import { AssetAccessError, claimDocumentAssets } from "@/lib/asset-access";
 import { getSession } from "@/lib/auth";
 import { canModerate, canUpload } from "@/lib/capabilities";
 import { parseDocumentJson, remixDocument, uniqueStickerSlug } from "@/lib/composition";
@@ -29,7 +31,7 @@ async function sessionUser() {
 }
 
 /**
- * Snapshot remix: deep-copy document, shared asset ids, remixed_from_sticker_id + composition_parents.
+ * Snapshot remix: deep-copy document, files copied to the remixer, remixed_from_sticker_id + composition_parents.
  * Returns new sticker id/slug so the client can open the editor (optional document override on first save).
  */
 export async function POST(
@@ -73,7 +75,7 @@ export async function POST(
     return NextResponse.json({ error: "Missing source revision" }, { status: 404 });
   }
 
-  let doc;
+  let doc: CompositionDocument;
   try {
     doc = remixDocument(parseDocumentJson(sourceRev.documentJson));
   } catch (err) {
@@ -87,6 +89,8 @@ export async function POST(
   const slug = await uniqueStickerSlug(title);
 
   try {
+    doc = await claimDocumentAssets(doc, user);
+
     const created = await prisma.$transaction(async (tx) => {
       const s = await tx.sticker.create({
         data: {
@@ -157,6 +161,9 @@ export async function POST(
       remixedFromStickerId: source.id.toString(),
     });
   } catch (err) {
+    if (err instanceof AssetAccessError) {
+      return NextResponse.json({ error: err.message }, { status: 403 });
+    }
     console.error("Remix failed:", err);
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Remix failed" },

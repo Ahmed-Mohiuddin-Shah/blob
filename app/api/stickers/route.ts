@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import type { CompositionDocument } from "blob-editor/core";
+import { AssetAccessError, claimDocumentAssets } from "@/lib/asset-access";
 import { canUpload } from "@/lib/capabilities";
 import { parseBlobberAttributionInput } from "@/lib/blobbers";
 import {
@@ -97,7 +99,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "document must be JSON" }, { status: 400 });
   }
 
-  let doc;
+  let doc: CompositionDocument;
   try {
     doc = parseDocumentJson(documentJson);
   } catch (err) {
@@ -134,8 +136,11 @@ export async function POST(request: Request) {
   }
 
   const remixedFromRaw = String(form.get("remixedFromStickerId") ?? "").trim();
-  const remixedFromStickerId = remixedFromRaw ? BigInt(remixedFromRaw) : null;
   const parentCompositionIdRaw = String(form.get("parentCompositionId") ?? "").trim();
+  if (![remixedFromRaw, parentCompositionIdRaw].every((v) => /^\d{0,18}$/.test(v))) {
+    return NextResponse.json({ error: "Invalid remix source" }, { status: 400 });
+  }
+  const remixedFromStickerId = remixedFromRaw ? BigInt(remixedFromRaw) : null;
 
   const chatFile = form.get("chat");
   const thumbFile = form.get("thumbnail");
@@ -146,6 +151,7 @@ export async function POST(request: Request) {
 
   try {
     const prismId = await ensurePrivatePrism(user.id, user.glassPrivatePrismId);
+    doc = await claimDocumentAssets(doc, { ...user, glassPrivatePrismId: prismId });
 
     const sticker = await prisma.$transaction(async (tx) => {
       const s = await tx.sticker.create({
@@ -237,6 +243,9 @@ export async function POST(request: Request) {
       slug: sticker.sticker.slug,
     });
   } catch (err) {
+    if (err instanceof AssetAccessError) {
+      return NextResponse.json({ error: err.message }, { status: 403 });
+    }
     console.error("Sticker create failed:", err);
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Create failed" },
