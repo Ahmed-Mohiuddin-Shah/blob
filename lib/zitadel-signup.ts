@@ -2,10 +2,11 @@ import { attributesFromClaims } from "@/lib/zitadel-user-mapper";
 import {
   ACCOUNT_STATUS,
   BLOB_ROLE,
+  highestRole,
   rolesFromClaims,
   type BlobRole,
 } from "@/lib/roles";
-import { setUserRole, zitadelProjectId } from "@/lib/zitadel-mgmt";
+import { grantedRoleKeys, setUserRole, zitadelProjectId } from "@/lib/zitadel-mgmt";
 
 async function getPrisma() {
   const { prisma } = await import("@/lib/prisma");
@@ -45,7 +46,24 @@ async function ensureBootstrapSuperadmin(
   return firstAdmin.id;
 }
 
-/** Upsert local user from OIDC claims (login callback). */
+/** The role a new account starts with, and whether Zitadel must be told. */
+async function startingRole(
+  zitadelId: string,
+  claimed: BlobRole,
+): Promise<{ role: BlobRole; assign: boolean }> {
+  try {
+    // App tokens carry no roles. Someone made a member before their first
+    // visit must not be reset to `user`.
+    const granted = await grantedRoleKeys(zitadelId);
+    const role = highestRole([claimed, ...(granted ?? [])]);
+    return { role, assign: !granted?.includes(role) };
+  } catch (err) {
+    console.warn("Zitadel role lookup on signup skipped:", err);
+    return { role: claimed, assign: false };
+  }
+}
+
+/** Upsert local user from OIDC claims (website callback, first app request). */
 export async function upsertUserFromClaims(
   claims: Record<string, unknown>,
 ): Promise<{ zitadelId: string }> {
@@ -74,8 +92,10 @@ export async function upsertUserFromClaims(
 
   if (!existing) {
     const userCount = await prisma.user.count();
-    const role: BlobRole =
-      userCount === 0 ? BLOB_ROLE.superadmin : claimedRole;
+    const { role, assign } =
+      userCount === 0
+        ? { role: BLOB_ROLE.superadmin, assign: true }
+        : await startingRole(attrs.zitadelId, claimedRole);
     const { ensureDefaultGroup } = await import("@/modules/app-version");
     const { prismaAppVersionRepo } = await import(
       "@/lib/app-version/prisma-repo"
@@ -93,10 +113,12 @@ export async function upsertUserFromClaims(
         appGroupId: BigInt(publicGroup.id),
       },
     });
-    try {
-      await setUserRole(attrs.zitadelId, role);
-    } catch (err) {
-      console.warn("Zitadel setUserRole on signup skipped:", err);
+    if (assign) {
+      try {
+        await setUserRole(attrs.zitadelId, role);
+      } catch (err) {
+        console.warn("Zitadel setUserRole on signup skipped:", err);
+      }
     }
   } else {
     const promotedId = await ensureBootstrapSuperadmin(prisma);

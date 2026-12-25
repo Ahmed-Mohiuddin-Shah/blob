@@ -1,6 +1,6 @@
 # BLOB Flutter — API contract
 
-Base URL = site origin (`AUTH_URL`). JSON unless noted multipart. IDs are **decimal strings**. Auth: `Authorization: Bearer <zitadel_access_token>` (optional where marked public).
+Base URL = site origin (`AUTH_URL`). JSON unless noted multipart. IDs are **decimal strings**. Auth: `Authorization: Bearer <zitadel_access_token>` (optional where marked public). The first Bearer request from someone new creates their BLOB account (role `user`, or the role they already hold in Zitadel); there is no separate sign-up call.
 
 Errors: `{ "error": string }` with HTTP 4xx/5xx. Cursor lists: `{ "items": [...], "nextCursor": string | null }`.
 

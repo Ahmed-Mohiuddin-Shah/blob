@@ -122,6 +122,14 @@ async function findProjectGrant(zitadelUserId: string): Promise<UserGrant | null
   return data.result?.[0] ?? null;
 }
 
+/** Role keys the user already holds for BLOB. Null when they have no grant. */
+export async function grantedRoleKeys(
+  zitadelUserId: string,
+): Promise<string[] | null> {
+  const grant = await findProjectGrant(zitadelUserId);
+  return grant ? (grant.roleKeys ?? []) : null;
+}
+
 /** Set the user's BLOB project grant to exactly one role key. */
 export async function setUserRole(
   zitadelUserId: string,
