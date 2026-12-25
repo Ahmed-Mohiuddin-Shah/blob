@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { getSession } from "@/lib/auth";
-import { canModerate, canUpload } from "@/lib/capabilities";
+import { canReadAsset } from "@/lib/asset-access";
+import { canUpload } from "@/lib/capabilities";
 import { getGlass } from "@/lib/glass";
 import { prisma } from "@/lib/prisma";
-import { canAccessSticker } from "@/lib/stickers";
 
 async function sessionUser() {
   const reqHeaders = await headers();
@@ -21,7 +21,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-  if (!/^\d+$/.test(id)) {
+  if (!/^\d{1,18}$/.test(id)) {
     return NextResponse.json({ error: "Invalid id" }, { status: 400 });
   }
 
@@ -38,37 +38,7 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const isAdmin = canModerate({
-    role: user.role,
-    accountStatus: user.accountStatus,
-  });
-
-  let allowed = isAdmin || asset.uploadedById === user.id;
-
-  if (!allowed) {
-    // Stickers whose current revision document references this asset_id.
-    // ponytail: text LIKE on jsonb; typed walk if false positives become an issue
-    const rows = await prisma.$queryRaw<{ sticker_id: bigint }[]>`
-      SELECT s.id AS sticker_id
-      FROM stickers s
-      JOIN compositions c ON c.sticker_id = s.id
-      JOIN composition_revisions cr ON cr.id = c.current_revision_id
-      WHERE cr.document_json::text LIKE ${"%" + `"asset_id":"${id}"` + "%"}
-         OR cr.document_json::text LIKE ${"%" + `"mask_asset_id":"${id}"` + "%"}
-      LIMIT 20
-    `;
-
-    if (rows.length > 0) {
-      const stickers = await prisma.sticker.findMany({
-        where: { id: { in: rows.map((r) => r.sticker_id) } },
-      });
-      allowed = stickers.some((s) =>
-        canAccessSticker(s, { viewerId: user.id, isAdmin: false }),
-      );
-    }
-  }
-
-  if (!allowed) {
+  if (!(await canReadAsset(user, asset))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

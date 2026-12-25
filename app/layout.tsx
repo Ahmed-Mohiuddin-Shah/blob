@@ -139,7 +139,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="bg-background font-sans text-foreground antialiased">
         <Providers>
           <BlobBackground />
-          <div className="min-h-screen overflow-x-clip pb-14 sm:pb-0">
+          <div className="site-frame min-h-screen overflow-x-clip pb-14 sm:pb-0">
             <Header
               user={user}
               canUpload={canUploadFlag}

@@ -90,13 +90,15 @@ Detail payload: metadata, tags, category, attribution, moderation/processing sta
 
 ### `POST /api/stickers` (member) — multipart
 
-Fields: `title`, `description?`, `visibility`, `categoryId?`, `tags?`, attribution fields, `document` (JSON string), optional `chat`/`thumbnail`/`full`/`mask` blobs, asset refs as required by create flow.
+Fields: `title`, `description?`, `visibility`, `categoryId?`, `tags?`, attribution fields, `document` (JSON string), optional `chat`/`thumbnail`/`full`/`mask` blobs, `remixedFromStickerId?`, `parentCompositionId?`.
+
+Upload every file of the design first with `POST /api/assets` (main image, added images and masks) and put the returned ids in `document`. For a remix, leave the parent's ids as they are: the server copies those files to the member who saves. An id the member cannot read is refused with `403`.
 
 ### `PATCH /api/stickers/{id}` (owner/editor) — JSON metadata only
 
-### `POST /api/stickers/{id}/composition` (owner) — save revision + enqueue encode
+### `POST /api/stickers/{id}/composition` (owner) — save revision + enqueue encode. Same rules for ids in `document`.
 
-### `POST /api/stickers/{id}/remix` (member)
+### `POST /api/stickers/{id}/remix` (member) — draft copy; the files are copied too
 
 ### `GET /api/stickers/{id}/media/{kind}` (access-gated)
 
@@ -154,7 +156,7 @@ Signed-in: favourites-first then public ready stickers. Anonymous: public ready 
 
 ### `POST /api/assets` (member) — upload original → GLASS private prism
 
-### `GET /api/assets/{id}` — as implemented for editor host
+### `GET /api/assets/{id}` (member) — original bytes. Allowed for your own uploads, and for images and masks in the current design of a sticker you can open.
 
 ---
 

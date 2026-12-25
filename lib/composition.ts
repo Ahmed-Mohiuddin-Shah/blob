@@ -144,7 +144,15 @@ export async function upsertStillExports(opts: {
     { kind: MEDIA_KIND.image, bytes: opts.full, w: 1024, h: 1024 },
   ];
   if (opts.mask) {
-    items.push({ kind: MEDIA_KIND.mask, bytes: opts.mask, w: 1024, h: 1024 });
+    // Same size as the source image, so read it from the PNG header.
+    const head = new DataView(opts.mask.buffer, opts.mask.byteOffset, opts.mask.byteLength);
+    if (head.byteLength < 24) throw new Error("Invalid mask");
+    items.push({
+      kind: MEDIA_KIND.mask,
+      bytes: opts.mask,
+      w: head.getUint32(16),
+      h: head.getUint32(20),
+    });
   }
   for (const item of items) {
     const up = await glass.objects.upload({
