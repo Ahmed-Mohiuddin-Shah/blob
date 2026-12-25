@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { Logo } from "@/components/logo";
+import { LogoInner } from "@/components/logo";
 import { MetaBalls } from "@/components/meta-balls";
 import { BusyButton } from "@/components/busy-button";
 import { signInUrl } from "@/lib/auth-urls";
@@ -18,8 +18,8 @@ function SignInContent() {
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-14rem)] max-w-md flex-col items-center justify-center px-5 py-10 text-center">
       <div className="relative flex h-80 w-full items-center justify-center sm:h-96">
-        <MetaBalls />
-        <Logo size="lg" className="relative max-sm:scale-75" />
+        <MetaBalls core={0.74} />
+        <LogoInner className="relative w-48 sm:w-56" />
       </div>
       <h1 className="section-title mt-6">Sign in</h1>
       <p className="mt-2 text-sm text-secondary">

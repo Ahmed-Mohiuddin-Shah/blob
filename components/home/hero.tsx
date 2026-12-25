@@ -1,4 +1,4 @@
-import { Logo } from "../logo";
+import { LogoInner } from "../logo";
 import { MetaBalls } from "../meta-balls";
 import { SearchForm } from "../search-form";
 
@@ -14,9 +14,9 @@ export function Hero({
   return (
     <section className="relative mx-auto grid max-w-7xl items-center px-5 pb-16 sm:px-8 lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-[1.35fr_1fr] lg:pb-24">
       <div className="relative mx-auto mt-8 h-[19rem] w-full max-w-[34rem] lg:mt-0 sm:h-[26rem] lg:order-2 lg:h-[34rem]">
-        <MetaBalls />
+        <MetaBalls page core={0.74} />
         <div className="absolute inset-0 flex items-center justify-center">
-          <Logo size="lg" className="max-lg:scale-75 lg:scale-110" />
+          <LogoInner className="w-44 sm:w-60 lg:w-[19rem]" />
         </div>
       </div>
 

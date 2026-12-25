@@ -17,7 +17,7 @@ void main() { gl_Position = vec4(position, 0.0, 1.0); }`;
 
 const FRAGMENT = `#version 300 es
 precision highp float;
-uniform vec2 uSize;
+uniform vec2 uCentre;
 uniform float uUnit;
 uniform vec3 uBalls[${SLOTS}];
 uniform vec3 uFrom;
@@ -25,9 +25,9 @@ uniform vec3 uMid;
 uniform vec3 uTo;
 out vec4 color;
 void main() {
-  // One unit is half the parent's shorter side. The middle is 0,0.
+  // One unit is half the parent's shorter side. The big drop is at 0,0.
   float unit = uUnit;
-  vec2 p = (gl_FragCoord.xy - 0.5 * uSize) / unit;
+  vec2 p = (gl_FragCoord.xy - uCentre) / unit;
   float field = 0.0;
   vec2 grad = vec2(0.0);
   for (int i = 0; i < ${SLOTS}; i++) {
@@ -69,14 +69,17 @@ const BALLS = Array.from({ length: COUNT }, (_, i) => {
 /**
  * Large slow drops of colour that merge around a big one in the middle and
  * follow the pointer. Sized by its `relative` parent, but drops may swim a little
- * past it. Stops when off screen.
+ * past it. Stops when there is nothing on screen to move.
  */
 export function MetaBalls({
   core = 0.62,
+  page = false,
   className = "",
 }: {
   /** Size of the drop in the middle, as a share of half the shorter side. */
   core?: number;
+  /** With a mouse, let the pointer's drop roam the whole page, behind the content. */
+  page?: boolean;
   className?: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -115,7 +118,7 @@ export function MetaBalls({
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 
     const at = (name: string) => gl.getUniformLocation(program, name);
-    const uSize = at("uSize");
+    const uCentre = at("uCentre");
     const uUnit = at("uUnit");
     const uBalls = at("uBalls");
     const css = getComputedStyle(document.documentElement);
@@ -129,6 +132,13 @@ export function MetaBalls({
 
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     const data = new Float32Array(SLOTS * 3);
+    // The canvas then covers the window. It moves with the page, not `fixed`, so the
+    // drops never slip against the logo on top of them while scrolling.
+    const roams =
+      page && !still.matches && matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (roams) canvas.style.cssText += "inset:auto;left:0;top:0;width:100vw;height:100vh";
+    const parent = canvas.parentElement!;
+    /** Window pixels. `tx` and `ty` are where the mouse is. */
     const pointer = { x: 0, y: 0, tx: 0, ty: 0, size: 0, tsize: 0 };
     let frame = 0;
     let visible = false;
@@ -147,6 +157,18 @@ export function MetaBalls({
       pointer.y += (pointer.ty - pointer.y) * follow;
       pointer.size += (pointer.tsize - pointer.size) * follow;
 
+      const home = parent.getBoundingClientRect();
+      const midX = home.left + home.width / 2;
+      const midY = home.top + home.height / 2;
+      // Where the middle drop is on the canvas, in its own pixels from the bottom left.
+      let cx = canvas.width / 2;
+      let cy = canvas.height / 2;
+      if (roams) {
+        canvas.style.transform = `translate(${-home.left}px, ${-home.top}px)`;
+        cx = midX * ratio;
+        cy = canvas.height - midY * ratio;
+      }
+
       // Drops start inside the middle one and swim out.
       const out = still.matches ? 1 : 1 - Math.pow(1 - Math.min(1, time / 1.4), 3);
       BALLS.forEach((b, i) => {
@@ -160,31 +182,51 @@ export function MetaBalls({
       data[0] = 0;
       data[1] = 0;
       data[2] = core;
-      data[COUNT * 3] = pointer.x;
-      data[COUNT * 3 + 1] = pointer.y;
+      data[COUNT * 3] = (pointer.x - midX) / unit;
+      data[COUNT * 3 + 1] = (midY - pointer.y) / unit;
       data[COUNT * 3 + 2] = pointer.size;
 
-      gl.uniform2f(uSize, canvas.width, canvas.height);
+      gl.uniform2f(uCentre, cx, cy);
       gl.uniform1f(uUnit, unit * ratio);
       gl.uniform3fv(uBalls, data);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (roams) {
+        // Only the two places that can have colour, not every pixel of the window.
+        gl.enable(gl.SCISSOR_TEST);
+        paint(cx, cy, 1.6);
+        if (pointer.size > 0.01) {
+          paint(pointer.x * ratio, canvas.height - pointer.y * ratio, 0.6);
+        }
+        gl.disable(gl.SCISSOR_TEST);
+      } else {
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
       canvas.style.opacity = "1";
       if (canvas.previousElementSibling) {
         (canvas.previousElementSibling as HTMLElement).style.opacity = "0";
       }
-      if (visible && !still.matches) frame = requestAnimationFrame(draw);
+      if ((visible || moving()) && !still.matches) frame = requestAnimationFrame(draw);
     };
+    /** Draws a square around a point, `reach` units each way. */
+    const paint = (x: number, y: number, reach: number) => {
+      const r = Math.ceil(reach * unit * ratio);
+      gl.scissor(Math.floor(x - r), Math.floor(y - r), 2 * r, 2 * r);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    /** The pointer's drop is still catching up. */
+    const moving = () =>
+      roams &&
+      (Math.abs(pointer.tsize - pointer.size) > 0.002 ||
+        Math.hypot(pointer.tx - pointer.x, pointer.ty - pointer.y) > 0.5);
     const start = () => {
-      if (frame || !visible) return;
+      if (frame || !(visible || roams)) return;
       last = 0;
       frame = requestAnimationFrame(draw);
     };
 
     const resize = new ResizeObserver(() => {
       const box = canvas.getBoundingClientRect();
-      const parent = canvas.parentElement!;
       ratio = Math.min(devicePixelRatio || 1, 1.5);
       unit = Math.min(parent.clientWidth, parent.clientHeight) / 2;
       canvas.width = Math.max(1, Math.round(box.width * ratio));
@@ -193,37 +235,56 @@ export function MetaBalls({
       start();
     });
     resize.observe(canvas);
+    resize.observe(parent);
     const seen = new IntersectionObserver(([entry]) => {
       visible = !!entry?.isIntersecting;
       start();
     });
-    seen.observe(canvas);
+    seen.observe(parent);
 
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
-      const box = canvas.getBoundingClientRect();
+      const box = parent.getBoundingClientRect();
       const x = (e.clientX - box.left - box.width / 2) / unit;
       const y = (box.top + box.height / 2 - e.clientY) / unit;
-      const near = Math.hypot(x, y) < 2;
+      const near = roams || Math.hypot(x, y) < 2;
       pointer.tsize = near ? 0.22 : 0;
       if (near) {
-        pointer.tx = x;
-        pointer.ty = y;
+        pointer.tx = e.clientX;
+        pointer.ty = e.clientY;
+        // A new drop grows where the mouse is instead of flying in.
+        if (pointer.size < 0.01) {
+          pointer.x = pointer.tx;
+          pointer.y = pointer.ty;
+        }
       }
+      if (roams) start();
+    };
+    const leave = () => {
+      pointer.tsize = 0;
+      start();
     };
     addEventListener("pointermove", move, { passive: true });
+    document.documentElement.addEventListener("pointerleave", leave);
+    if (roams) addEventListener("scroll", start, { passive: true });
 
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();
       seen.disconnect();
       removeEventListener("pointermove", move);
+      document.documentElement.removeEventListener("pointerleave", leave);
+      removeEventListener("scroll", start);
       gl.deleteProgram(program);
     };
-  }, [core]);
+  }, [core, page]);
 
   return (
-    <div className={`pointer-events-none absolute inset-0 ${className}`} aria-hidden>
+    // Behind everything: no box of its own to be painted in, and below the page's content.
+    <div
+      className={`pointer-events-none absolute inset-0 -z-10 ${className}`}
+      aria-hidden
+    >
       {/* What people see without WebGL, and until the first frame. */}
       <div className="absolute inset-[14%] blob-a bg-accent-gradient transition-opacity duration-300" />
       <canvas

@@ -20,3 +20,17 @@ export function Logo({ size = "md", className = "" }: Props) {
     />
   );
 }
+
+/** The logo without its own splash of colour, to float on <MetaBalls>, which is the splash. */
+export function LogoInner({ className = "" }: { className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- already sized and compressed
+    <img
+      src="/icons/logo-inner.webp"
+      alt="BLOB"
+      width={680}
+      height={538}
+      className={`h-auto ${className}`}
+    />
+  );
+}

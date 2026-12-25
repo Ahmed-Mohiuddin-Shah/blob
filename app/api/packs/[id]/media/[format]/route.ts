@@ -49,8 +49,14 @@ export async function GET(request: Request, ctx: Ctx) {
   }
 
   const glass = getGlass();
-  const res = await glass.objects.download(objectId);
-  const bytes = Buffer.from(await res.arrayBuffer());
+  let bytes: Buffer<ArrayBuffer>;
+  try {
+    const res = await glass.objects.download(objectId);
+    bytes = Buffer.from(await res.arrayBuffer());
+  } catch (err) {
+    console.error("Print download failed:", err);
+    return NextResponse.json({ error: "Download failed" }, { status: 502 });
+  }
   const mime =
     format === PRINT_FORMAT.pdf ? "application/pdf" : "image/png";
   const ext = format === PRINT_FORMAT.pdf ? "pdf" : "png";
