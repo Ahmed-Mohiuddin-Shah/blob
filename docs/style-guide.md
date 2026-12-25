@@ -55,7 +55,7 @@ Every text and background pair is at least 4.5:1 in both themes (3:1 for titles)
 
 | Piece | Use |
 |---|---|
-| `Logo` | The full logo, 48px or more, never redrawn. The browser tab shows only the smiling sticker |
+| `Logo` | The full logo, 48px or more, never redrawn. The browser tab and the Stickers tab show only the smiling sticker |
 | `PageTitle`, `SectionHeading`, `BackLink` | Tops of pages and sections |
 | `.btn` with `.btn-accent`, `.btn-solid`, `.btn-quiet` | Buttons. One accent button per view |
 | `StickerWell`, `BlobWell` | A sticker or picture sitting on its blob |

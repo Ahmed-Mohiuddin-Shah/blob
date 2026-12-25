@@ -61,7 +61,7 @@ Register **two** apps in the same project:
 2. **API** — resource server audience (`ZITADEL_API_CLIENT_ID`)
    - BLOB verifies access tokens via Zitadel JWKS (`iss` + `aud` = API client id)
 
-Website stores thin httpOnly cookies (access / refresh / id-for-logout only). External clients (Flutter, etc.) register their own PKCE app in the same project, request the project audience scope, call BLOB APIs with `Authorization: Bearer <access_token>`, and refresh against Zitadel themselves.
+Website stores thin httpOnly cookies (access / refresh / id-for-logout only). External clients (Flutter, etc.) register their own PKCE app in the same project, set **Token Settings > Auth Token Type** to **JWT** (BLOB answers 401 to opaque bearer tokens), request the project audience scope, call BLOB APIs with `Authorization: Bearer <access_token>`, and refresh against Zitadel themselves.
 
 - Project roles: `user`, `member`, `admin`, `superadmin` (BLOB creates them via PAT if missing)
 - Service account with PAT + org/project manager rights for Management API (`ZITADEL_SERVICE_PAT`, `ZITADEL_ORG_ID`, `ZITADEL_PROJECT_ID`)

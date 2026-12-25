@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Images,
   Library,
   Printer,
   Search,
@@ -12,9 +11,10 @@ import {
 } from "lucide-react";
 import { LiquidMarker } from "./liquid";
 
-const LINKS: { href: string; label: string; icon: LucideIcon; match: string }[] =
+const LINKS: { href: string; label: string; icon: LucideIcon | null; match: string }[] =
   [
-    { href: "/stickers", label: "Stickers", icon: Images, match: "/stickers" },
+    // No icon: the smiling sticker from the logo.
+    { href: "/stickers", label: "Stickers", icon: null, match: "/stickers" },
     { href: "/blobbers", label: "Blobbers", icon: Sparkles, match: "/blobbers" },
     { href: "/prints", label: "Prints", icon: Printer, match: "/prints" },
     {
@@ -55,11 +55,16 @@ export function MobileBrowseNav() {
                 aria-current={active ? "page" : undefined}
               >
                 <span data-liquid className="flex h-8 w-14 items-center justify-center">
-                  <Icon
-                    className={`h-5 w-5 transition-colors duration-200 ${active ? "text-on-accent" : ""}`}
-                    strokeWidth={1.75}
-                    aria-hidden
-                  />
+                  {Icon ? (
+                    <Icon
+                      className={`h-5 w-5 transition-colors duration-200 ${active ? "text-on-accent" : ""}`}
+                      strokeWidth={1.75}
+                      aria-hidden
+                    />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element -- 5 KB, already sized
+                    <img src="/icons/face-small.webp" alt="" width={28} height={28} />
+                  )}
                 </span>
                 {label}
               </Link>
