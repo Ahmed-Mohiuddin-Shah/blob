@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { canModerate } from "@/lib/capabilities";
 import { FAVORITE_SUBJECT } from "@/lib/favorites";
+import { findByIdOrSlug } from "@/lib/id-or-slug";
 import { runSheetEncode } from "@/lib/print-encode";
 import {
   PRINT_STATUS,
@@ -21,13 +22,8 @@ function parseId(raw: string): bigint | null {
 
 export async function GET(_request: Request, ctx: Ctx) {
   const { id } = await ctx.params;
-  const sheetId = parseId(id);
-  if (sheetId == null) {
-    return NextResponse.json({ error: "Invalid id" }, { status: 400 });
-  }
-
-  const sheet = await prisma.stickerSheet.findUnique({
-    where: { id: sheetId },
+  const sheet = await findByIdOrSlug(id, (where) => prisma.stickerSheet.findUnique({
+    where,
     include: {
       createdBy: { select: { username: true, displayName: true } },
       stickers: {
@@ -44,7 +40,7 @@ export async function GET(_request: Request, ctx: Ctx) {
         },
       },
     },
-  });
+  }));
   if (!sheet) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

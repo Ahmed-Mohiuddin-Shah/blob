@@ -4,6 +4,7 @@ import { FAVORITE_SUBJECT } from "@/lib/favorites";
 import { COLLECTION_ITEM } from "@/lib/collections";
 import { AttributionCredit } from "./attribution-credit";
 import { AddToCollectionButton } from "./add-to-collection-button";
+import { CardMoreActions } from "./card-more-actions";
 import { FavouriteButton } from "./favourite-button";
 import { RemoveFromCollectionButton } from "./remove-from-collection-button";
 import { StickerMedia } from "./sticker-media";
@@ -57,6 +58,7 @@ export function StickerCard({
   priority = false,
 }: StickerCardProps) {
   const actions = showActions && stickerId;
+  const hasMore = !!actions || !!remixHref;
   const showSound = type === "VIDEO" && hasAudio !== null && hasAudio !== undefined;
   const SoundIcon = hasAudio ? Volume2 : VolumeX;
 
@@ -120,19 +122,11 @@ export function StickerCard({
                 signedIn={signedIn}
                 signInHref={signInHref}
                 variant="icon"
+                className="max-sm:hidden"
               />
             </>
           ) : null}
-          {remixHref ? (
-            <Link
-              href={remixHref}
-              title="Remix"
-              aria-label="Remix"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-gradient text-white shadow-lg transition hover:scale-105"
-            >
-              <Blender className="h-5 w-5" strokeWidth={1.75} />
-            </Link>
-          ) : null}
+          {remixHref ? <RemixLink href={remixHref} className="max-sm:hidden" /> : null}
         </div>
 
         <Link
@@ -143,8 +137,13 @@ export function StickerCard({
         </Link>
       </div>
 
-      <div className="px-1 pt-3">
-        <Link href={href} className="block truncate text-sm font-semibold hover:text-accent-pink">
+      <div className="relative px-1 pt-3">
+        <Link
+          href={href}
+          className={`block truncate text-sm font-semibold hover:text-accent-pink ${
+            hasMore ? "max-sm:pr-10" : ""
+          }`}
+        >
           {title}
         </Link>
         <AttributionCredit
@@ -152,9 +151,37 @@ export function StickerCard({
           sourceUrl={sourceUrl}
           blobberHref={blobberHref}
           showInfo={!!sourceUrl}
-          className="mt-0.5"
+          className={hasMore ? "mt-0.5 max-sm:pr-10" : "mt-0.5"}
         />
+        {/* On a phone three buttons would cover most of the sticker. */}
+        {hasMore ? (
+          <CardMoreActions label={`More for ${title}`}>
+            {actions ? (
+              <AddToCollectionButton
+                stickerId={stickerId}
+                initialInCollection={inCollection}
+                signedIn={signedIn}
+                signInHref={signInHref}
+                variant="icon"
+              />
+            ) : null}
+            {remixHref ? <RemixLink href={remixHref} /> : null}
+          </CardMoreActions>
+        ) : null}
       </div>
     </div>
+  );
+}
+
+function RemixLink({ href, className = "" }: { href: string; className?: string }) {
+  return (
+    <Link
+      href={href}
+      title="Remix"
+      aria-label="Remix"
+      className={`flex h-11 w-11 items-center justify-center rounded-full bg-accent-gradient text-white shadow-lg transition hover:scale-105 ${className}`}
+    >
+      <Blender className="h-5 w-5" strokeWidth={1.75} />
+    </Link>
   );
 }

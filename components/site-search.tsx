@@ -63,7 +63,9 @@ function hrefFor(hit: Hit): string {
   if (hit.index === "stickers" && hit.slug) return `/stickers/${hit.slug}`;
   if (hit.index === "collections" && hit.slug) return `/collections/${hit.slug}`;
   if (hit.index === "prints" && hit.slug) {
-    return hit.kind === "pack" ? `/packs/${hit.slug}` : `/sheets/${hit.slug}`;
+    return hit.kind === "pack"
+      ? `/prints/packs/${hit.slug}`
+      : `/prints/sheets/${hit.slug}`;
   }
   if (hit.index === "blobbers") {
     return hit.slug ? `/blobbers/${hit.slug}` : `/blobbers/id/${hit.id}`;
