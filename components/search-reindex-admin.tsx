@@ -14,8 +14,8 @@ export function SearchReindexAdmin() {
   const [state, action, pending] = useActionState(reindexCatalogAction, initial);
 
   return (
-    <div className="rounded-[28px] border border-divider bg-surface p-5">
-      <h2 className="text-sm font-bold uppercase tracking-wider text-inactive">
+    <div className="rounded-card bg-surface p-5">
+      <h2 className="text-sm font-semibold text-secondary">
         Search reindex
       </h2>
       <p className="mt-2 text-sm text-secondary">
@@ -27,13 +27,13 @@ export function SearchReindexAdmin() {
         <BusyButton
           type="submit"
           busy={pending}
-          className="rounded-full bg-accent-gradient px-5 py-2 text-sm font-semibold text-white"
+          className="btn btn-accent"
         >
           Queue catalog reindex
         </BusyButton>
       </form>
       {state.error ? (
-        <p className="mt-3 text-sm text-red-500" role="alert">
+        <p className="mt-3 text-sm text-danger" role="alert">
           {state.error}
         </p>
       ) : null}

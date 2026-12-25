@@ -1,25 +1,36 @@
 type Props = {
   size?: "xs" | "sm" | "md" | "lg";
-  dot?: boolean;
   className?: string;
 };
 
-const sizes = {
-  xs: "h-7 w-7 text-[10px]",
-  sm: "h-10 w-10 text-lg",
-  md: "h-14 w-14 text-xl",
-  lg: "h-28 w-28 text-3xl",
-};
+/** Never below 48px: the lettering stops being readable. For smaller spots use /icons/face.png. */
+const sizes = { xs: 56, sm: 64, md: 112, lg: 260 };
 
-export function Logo({ size = "md", dot = false, className = "" }: Props) {
+export function Logo({ size = "md", className = "" }: Props) {
+  const px = sizes[size];
   return (
-    <div
-      className={`relative flex items-center justify-center rounded-[42%_58%_61%_39%/48%_41%_59%_52%] bg-accent-gradient font-bold text-white ${sizes[size]} ${className}`}
-    >
-      B
-      {dot ? (
-        <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-accent-orange ring-2 ring-background" />
-      ) : null}
-    </div>
+    // eslint-disable-next-line @next/next/no-img-element -- already sized and compressed
+    <img
+      src={px <= 112 ? "/icons/logo-small.webp" : "/icons/logo.webp"}
+      alt="BLOB"
+      width={px}
+      height={px}
+      className={`object-contain ${className}`}
+      style={{ width: px, height: px }}
+    />
+  );
+}
+
+/** The logo without its own splash of colour, to float on <MetaBalls>, which is the splash. */
+export function LogoInner({ className = "" }: { className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- already sized and compressed
+    <img
+      src="/icons/logo-inner.webp"
+      alt="BLOB"
+      width={680}
+      height={538}
+      className={`h-auto ${className}`}
+    />
   );
 }

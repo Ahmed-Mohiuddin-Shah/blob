@@ -38,7 +38,7 @@ export function LibrarySearch({
       showCamera
       hideSubmit={docked}
       placeholder="Search cats, reactions, memes..."
-      className={docked ? "w-full max-w-md" : "mx-auto max-w-2xl"}
+      className={docked ? "w-full max-w-md" : "max-w-2xl"}
     />
   );
 
@@ -52,7 +52,7 @@ export function LibrarySearch({
       <CategoryPills
         categories={categories}
         activeSlug={initialCategory}
-        className="mt-5 justify-center"
+        className="mt-4"
       />
     </div>
   );

@@ -25,10 +25,10 @@ export function BlobberEditRequestsList({ items }: { items: BlobberEditItem[] })
         <li key={item.id}>
           <Link
             href={`/profile/blobber-edits/${item.id}`}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-[1.5rem] border border-divider bg-surface px-4 py-4 transition hover:border-accent-pink/40"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-field bg-surface px-4 py-4 transition hover:bg-badge"
           >
             <div>
-              <p className="font-semibold text-accent-pink">
+              <p className="font-semibold text-pink-text">
                 {item.blobber.displayName}
               </p>
               <p className="text-xs text-secondary">
@@ -36,11 +36,11 @@ export function BlobberEditRequestsList({ items }: { items: BlobberEditItem[] })
               </p>
             </div>
             <div className="text-right">
-              <time className="block text-[10px] text-inactive">
+              <time className="block text-xs text-inactive">
                 {new Date(item.createdAt).toLocaleString()}
               </time>
               <span className="text-xs font-semibold text-secondary">
-                Open preview →
+                Open preview
               </span>
             </div>
           </Link>

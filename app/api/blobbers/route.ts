@@ -99,6 +99,7 @@ export async function GET(request: Request) {
       id: b.id.toString(),
       displayName: b.displayName,
       description: b.description,
+      avatarGlassObjectId: b.avatarGlassObjectId,
       href: blobberPublicHref(b),
       linked: b.userId != null,
       stickers: stickersByBlobber[i]!.map((s) => ({

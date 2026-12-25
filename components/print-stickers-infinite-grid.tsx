@@ -90,12 +90,9 @@ export function PrintStickersInfiniteGrid({
 
   return (
     <section className="mt-16 border-t border-divider pt-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-pink">
-        Stickers
-      </p>
-      <h2 className="mt-2 text-2xl font-semibold tracking-tight">{title}</h2>
+      <h2 className="mt-2 text-3xl font-light tracking-tight">{title}</h2>
       {error ? (
-        <p className="mt-4 text-sm text-accent-orange" role="alert">
+        <p className="mt-4 text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}

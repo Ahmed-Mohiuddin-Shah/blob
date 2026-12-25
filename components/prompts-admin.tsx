@@ -26,7 +26,7 @@ const initialSearchTest: SearchTestState = {};
 
 function Chip({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-divider bg-badge px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-secondary">
+    <span className="inline-flex items-center rounded-full bg-badge px-2.5 py-0.5 text-xs font-semibold text-secondary">
       {label}
     </span>
   );
@@ -47,7 +47,7 @@ function TextArea({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-bold uppercase tracking-wider text-inactive">
+      <span className="text-sm font-semibold text-secondary">
         {label}
       </span>
       {hint ? <p className="mt-0.5 text-xs text-secondary">{hint}</p> : null}
@@ -55,7 +55,7 @@ function TextArea({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         rows={rows}
-        className="mt-2 w-full rounded-2xl border border-divider bg-background px-4 py-3 font-mono text-sm leading-relaxed text-foreground outline-none focus:border-accent-pink/50"
+        className="mt-2 w-full rounded-field bg-background px-4 py-3 font-mono text-sm leading-relaxed text-foreground outline-none"
       />
     </label>
   );
@@ -65,14 +65,14 @@ function ProcessedPreview({ b64 }: { b64?: string }) {
   if (!b64) return null;
   return (
     <div className="mb-3">
-      <p className="text-xs font-bold uppercase tracking-wider text-inactive">
+      <p className="text-sm font-semibold text-secondary">
         Processed for vision
       </p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={`data:image/jpeg;base64,${b64}`}
         alt="Storyboard / processed media"
-        className="mt-2 max-h-64 w-auto rounded-2xl border border-divider object-contain"
+        className="mt-2 max-h-64 w-auto rounded-field object-contain bg-badge"
       />
     </div>
   );
@@ -204,11 +204,8 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-[28px] border border-divider bg-surface p-6 sm:p-8">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-pink">
-          Search metadata
-        </p>
-        <h2 className="mt-1 text-xl font-semibold tracking-tight">
+      <section className="rounded-card bg-surface p-6 sm:p-8">
+        <h2 className="mt-1 text-3xl font-light tracking-tight">
           Enrich prompts
         </h2>
         <p className="mt-1 text-sm text-secondary">
@@ -261,7 +258,7 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end">
           <label className="block flex-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-inactive">
+            <span className="text-sm font-semibold text-secondary">
               Test media
             </span>
             <p className="mt-0.5 text-xs text-secondary">
@@ -283,7 +280,7 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
             busy={metaTestBusy}
             disabled={metaTestBusy || !photoFile}
             onClick={() => void runMetaTest()}
-            className="rounded-full border border-divider bg-background px-5 py-2.5 text-sm font-semibold hover:border-accent-pink/40"
+            className="btn bg-background"
           >
             Test prompt
           </BusyButton>
@@ -294,7 +291,7 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
           <BusyButton
             type="submit"
             busy={metaApplyPending}
-            className="rounded-full bg-accent-gradient px-5 py-2.5 text-sm font-semibold text-white"
+            className="btn btn-accent"
           >
             Apply prompt
           </BusyButton>
@@ -302,19 +299,19 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
             <span className="ml-3 text-sm text-secondary">Saved.</span>
           ) : null}
           {metaApply.error ? (
-            <p className="mt-2 text-sm text-metro-pink">{metaApply.error}</p>
+            <p className="mt-2 text-sm text-danger">{metaApply.error}</p>
           ) : null}
         </form>
 
         {(metaTest.ok || metaTest.error) && (
-          <div className="mt-6 rounded-2xl border border-divider bg-background p-4 text-sm">
+          <div className="mt-6 rounded-field bg-background p-4 text-sm">
             {metaTest.error ? (
-              <p className="text-metro-pink">{metaTest.error}</p>
+              <p className="text-danger">{metaTest.error}</p>
             ) : null}
             <ProcessedPreview b64={metaTest.processedImage} />
             {metaTest.prose ? (
               <div className="mb-3">
-                <p className="text-xs font-bold uppercase tracking-wider text-inactive">
+                <p className="text-sm font-semibold text-secondary">
                   Vision prose
                 </p>
                 <p className="mt-1 text-secondary">{metaTest.prose}</p>
@@ -322,7 +319,7 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
             ) : null}
             {metaTest.result ? (
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-inactive">
+                <p className="text-sm font-semibold text-secondary">
                   Parsed result
                 </p>
                 <pre className="mt-1 overflow-x-auto whitespace-pre-wrap font-mono text-xs text-foreground">
@@ -332,7 +329,7 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
             ) : null}
             {metaTest.raw ? (
               <details className="mt-3">
-                <summary className="cursor-pointer text-xs font-bold uppercase tracking-wider text-inactive">
+                <summary className="cursor-pointer text-sm font-semibold text-secondary">
                   Raw model
                 </summary>
                 <pre className="mt-1 overflow-x-auto whitespace-pre-wrap font-mono text-xs text-secondary">
@@ -344,11 +341,8 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
         )}
       </section>
 
-      <section className="rounded-[28px] border border-divider bg-surface p-6 sm:p-8">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-orange">
-          Search agent
-        </p>
-        <h2 className="mt-1 text-xl font-semibold tracking-tight">
+      <section className="rounded-card bg-surface p-6 sm:p-8">
+        <h2 className="mt-1 text-3xl font-light tracking-tight">
           Query planner
         </h2>
         <p className="mt-1 text-sm text-secondary">
@@ -385,7 +379,7 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
         </div>
 
         <div className="mt-6">
-          <p className="text-xs font-bold uppercase tracking-wider text-inactive">
+          <p className="text-sm font-semibold text-secondary">
             Test search
           </p>
           <p className="mt-0.5 text-xs text-secondary">
@@ -429,7 +423,7 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
             busy={searchTestBusy}
             disabled={searchTestBusy || (!searchQ.trim() && !searchMedia)}
             onClick={() => void runSearchTest()}
-            className="mt-3 rounded-full border border-divider bg-background px-5 py-2.5 text-sm font-semibold hover:border-accent-pink/40"
+            className="btn bg-background mt-3"
           >
             Test prompt
           </BusyButton>
@@ -442,7 +436,7 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
           <BusyButton
             type="submit"
             busy={searchApplyPending}
-            className="rounded-full bg-accent-gradient px-5 py-2.5 text-sm font-semibold text-white"
+            className="btn btn-accent"
           >
             Apply prompt
           </BusyButton>
@@ -450,14 +444,14 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
             <span className="ml-3 text-sm text-secondary">Saved.</span>
           ) : null}
           {searchApply.error ? (
-            <p className="mt-2 text-sm text-metro-pink">{searchApply.error}</p>
+            <p className="mt-2 text-sm text-danger">{searchApply.error}</p>
           ) : null}
         </form>
 
         {(searchTest.ok || searchTest.error) && (
-          <div className="mt-6 rounded-2xl border border-divider bg-background p-4 text-sm">
+          <div className="mt-6 rounded-field bg-background p-4 text-sm">
             {searchTest.error ? (
-              <p className="text-metro-pink">{searchTest.error}</p>
+              <p className="text-danger">{searchTest.error}</p>
             ) : null}
             <ProcessedPreview b64={searchTest.processedImage} />
             {searchTest.agentSkipped ? (
@@ -467,7 +461,7 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
             ) : null}
             {searchTest.plan ? (
               <div className="mb-3">
-                <p className="text-xs font-bold uppercase tracking-wider text-inactive">
+                <p className="text-sm font-semibold text-secondary">
                   Plan
                 </p>
                 <pre className="mt-1 overflow-x-auto whitespace-pre-wrap font-mono text-xs">
@@ -477,7 +471,7 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
             ) : null}
             {searchTest.hits?.length ? (
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-inactive">
+                <p className="text-sm font-semibold text-secondary">
                   Hits ({searchTest.hits.length})
                 </p>
                 <ul className="mt-1 list-inside list-disc text-secondary">

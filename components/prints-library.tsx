@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SearchBar } from "@/components/search-bar";
+import { LiquidTabs } from "./liquid-tabs";
+import { MorphSource } from "./morph";
+import { PrintPaper } from "./print-paper";
 import { AddToCollectionButton } from "./add-to-collection-button";
 import { FavouriteButton } from "./favourite-button";
 import { LibrarySearchSentinel, useSearchDock } from "./library-search";
@@ -168,7 +171,7 @@ export function PrintsLibrary({
   return (
     <div>
       {searchable && docked ? (
-        <div className="sticky top-20 z-30 -mx-5 mb-4 border-b border-divider bg-background/90 px-5 py-2 backdrop-blur-md sm:-mx-8 sm:px-8">
+        <div className="sticky top-20 z-30 -mx-5 mb-4 border-b border-divider bg-background px-5 py-2 sm:-mx-8 sm:px-8">
           <div className="flex w-full justify-center">{searchForm(true)}</div>
         </div>
       ) : null}
@@ -180,22 +183,16 @@ export function PrintsLibrary({
         </div>
       ) : null}
 
-      <div className="flex gap-2">
-        {(["sheets", "packs"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(t)}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wide ${
-              tab === t
-                ? "bg-accent-gradient text-white"
-                : "bg-badge text-secondary"
-            }`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      <LiquidTabs
+        id="prints"
+        label="Kind of print"
+        active={tab}
+        onSelect={(t) => setTab(t as typeof tab)}
+        tabs={[
+          { key: "sheets", label: "Sheets" },
+          { key: "packs", label: "Packs" },
+        ]}
+      />
 
       {loading ? (
         <PrintGridSkeleton />
@@ -204,7 +201,7 @@ export function PrintsLibrary({
           No {tab} yet.
         </p>
       ) : (
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4">
           {tab === "sheets"
             ? sheets.map((s) => (
                 <PrintCard
@@ -287,56 +284,50 @@ function PrintCard({
   signInHref: string;
 }) {
   return (
-    <article className="group relative overflow-hidden rounded-[1.5rem] border border-divider bg-surface">
-      <Link href={href} className="block">
-        <div className="aspect-[3/4] bg-badge">
-          {previewUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+    <article className="group">
+      <div className="relative">
+        <MorphSource
+          name={`print-${subjectType}-${subjectId}`}
+          src={previewUrl}
+          title={title}
+          shape="blob-a"
+        >
+          <Link href={href} className="block" aria-label={title}>
+            <PrintPaper
               src={previewUrl}
-              alt=""
-              className="h-full w-full object-contain p-2"
+              note={status && status !== "ready" ? status : undefined}
             />
-          ) : status && status !== "ready" ? (
-            <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
-              <div className="h-16 w-12 animate-pulse rounded-xl bg-surface" />
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-secondary">
-                {status.replaceAll("_", " ")}
-              </p>
-            </div>
+          </Link>
+        </MorphSource>
+        <div className="absolute bottom-2 right-2 z-10 flex flex-col gap-1.5">
+          {!status || status === "ready" ? (
+            <AddToCollectionButton
+              subjectType={collectionType}
+              subjectId={subjectId}
+              initialInCollection={inCollection}
+              signedIn={signedIn}
+              signInHref={signInHref}
+              variant="icon"
+            />
           ) : null}
-        </div>
-        <div className="p-3">
-          <h3 className="truncate font-semibold">{title}</h3>
-          {meta ? (
-            <p className="mt-0.5 text-xs text-secondary">{meta}</p>
-          ) : null}
-        </div>
-      </Link>
-      {status && status !== "ready" ? (
-        <div className="pointer-events-none absolute left-2 top-2 rounded-full bg-badge px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-secondary">
-          {status.replaceAll("_", " ")}
-        </div>
-      ) : null}
-      <div className="absolute bottom-3 right-3 z-10 flex flex-col gap-2">
-        <FavouriteButton
-          subjectType={subjectType}
-          subjectId={subjectId}
-          initialFavourited={favourited}
-          signedIn={signedIn}
-          signInHref={signInHref}
-          variant="icon"
-        />
-        {!status || status === "ready" ? (
-          <AddToCollectionButton
-            subjectType={collectionType}
+          <FavouriteButton
+            subjectType={subjectType}
             subjectId={subjectId}
-            initialInCollection={inCollection}
+            initialFavourited={favourited}
             signedIn={signedIn}
             signInHref={signInHref}
             variant="icon"
           />
-        ) : null}
+        </div>
+      </div>
+      <div className="px-1 pt-4">
+        <Link
+          href={href}
+          className="block truncate text-sm font-semibold hover:text-pink-text"
+        >
+          {title}
+        </Link>
+        {meta ? <p className="mt-0.5 text-xs text-secondary">{meta}</p> : null}
       </div>
     </article>
   );

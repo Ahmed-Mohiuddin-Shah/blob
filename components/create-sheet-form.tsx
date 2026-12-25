@@ -9,6 +9,7 @@ import { BusyButton } from "./busy-button";
 import {
   EditorShell,
   EditorStep,
+  EDITOR_COLORS,
   EditorTitle,
   PrintLayout,
   useBlobUrl,
@@ -140,7 +141,7 @@ export function CreateSheetForm({
             <BusyButton
               type="button"
               onClick={() => setPickerOpen(true)}
-              className="min-h-11 rounded-full bg-accent-gradient px-6 py-3 text-sm font-semibold text-white"
+              className="btn btn-accent"
             >
               Pick stickers
             </BusyButton>
@@ -159,6 +160,7 @@ export function CreateSheetForm({
     <EditorShell>
       <div className={payload ? "hidden" : "h-full"}>
         <PrintLayout
+          {...EDITOR_COLORS}
           themeMode={theme}
           title={<EditorTitle>New sticker sheet</EditorTitle>}
           exportLabel="Next"
@@ -211,7 +213,7 @@ export function CreateSheetForm({
               <img
                 src={preview}
                 alt="Your sheet"
-                className="mx-auto max-h-64 border border-divider md:max-h-[60vh]"
+                className="mx-auto max-h-64 md:max-h-[60vh] bg-badge"
               />
             ) : null}
             <form onSubmit={submit} className="space-y-5 text-sm">
@@ -225,11 +227,11 @@ export function CreateSheetForm({
                   onChange={(e) => setName(e.target.value)}
                   maxLength={200}
                   disabled={saving}
-                  className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none transition focus:border-accent-pink/50 disabled:opacity-50"
+                  className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none transition disabled:opacity-50"
                 />
               </label>
               {hasNonPublic ? (
-                <label className="flex items-start gap-3 rounded-2xl border border-divider bg-surface p-4">
+                <label className="flex items-start gap-3 rounded-field bg-surface p-4">
                   <input
                     type="checkbox"
                     required
@@ -259,7 +261,7 @@ export function CreateSheetForm({
               )}
               {error ? (
                 <p
-                  className="rounded-2xl border border-accent-orange px-4 py-3"
+                  className="rounded-field border border-accent-orange px-4 py-3"
                   role="alert"
                 >
                   {error}
@@ -268,7 +270,7 @@ export function CreateSheetForm({
               <BusyButton
                 type="submit"
                 busy={saving}
-                className="min-h-11 w-full rounded-full bg-accent-gradient px-6 py-3 text-sm font-semibold text-white"
+                className="btn btn-accent w-full"
               >
                 {saving ? "Making your sheet…" : "Save sheet"}
               </BusyButton>

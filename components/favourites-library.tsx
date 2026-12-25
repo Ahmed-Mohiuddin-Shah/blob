@@ -95,14 +95,14 @@ export function FavouritesLibrary({ initialQ }: { initialQ: string }) {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Favourites</h1>
+      <h1 className="section-title">Favourites</h1>
       <p className="mt-1 text-sm text-secondary">
         Private bookmarks — stickers, collections, sheets, and packs you want to
         find again.
       </p>
 
       <form onSubmit={submit} className="mt-6 max-w-md">
-        <div className="flex items-center rounded-full border border-divider bg-surface p-1">
+        <div className="flex items-center rounded-full bg-surface p-1">
           <div className="flex h-9 w-9 items-center justify-center text-inactive">
             <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden />
           </div>
@@ -118,7 +118,7 @@ export function FavouritesLibrary({ initialQ }: { initialQ: string }) {
       </form>
 
       {error ? (
-        <p className="mt-6 text-sm text-accent-orange" role="alert">
+        <p className="mt-6 text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
@@ -134,20 +134,20 @@ export function FavouritesLibrary({ initialQ }: { initialQ: string }) {
           {items.map((item) => (
             <li
               key={item.id}
-              className="flex items-center gap-4 rounded-[1.5rem] border border-divider bg-surface p-3"
+              className="flex items-center gap-4 rounded-field bg-surface p-3"
             >
               <Link
                 href={item.href}
-                className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-background"
+                className="relative h-16 w-16 shrink-0 overflow-hidden rounded-field bg-background"
               >
                 {item.thumbUrl ? (
                   <StickerMedia
                     src={item.thumbUrl}
-                    seed={item.title}
+                   
                     alt={item.title}
                   />
                 ) : (
-                  <span className="flex h-full items-center justify-center text-[10px] font-bold uppercase text-inactive">
+                  <span className="flex h-full items-center justify-center text-sm font-semibold text-secondary">
                     Col
                   </span>
                 )}
@@ -155,7 +155,7 @@ export function FavouritesLibrary({ initialQ }: { initialQ: string }) {
               <div className="min-w-0 flex-1">
                 <Link
                   href={item.href}
-                  className="block truncate text-sm font-semibold hover:text-accent-pink"
+                  className="block truncate text-sm font-semibold hover:text-pink-text"
                 >
                   {item.title}
                 </Link>

@@ -66,7 +66,7 @@ function UserRowForm({
             <select
               name="role"
               defaultValue={user.role}
-              className="mt-1 block rounded-xl border border-divider bg-surface px-3 py-2 text-sm"
+              className="mt-1 block min-h-11 rounded-field bg-surface px-3 py-2 text-sm"
             >
               {roles.map((r) => (
                 <option key={r} value={r}>
@@ -75,7 +75,7 @@ function UserRowForm({
               ))}
             </select>
           ) : (
-            <p className="mt-1 rounded-xl border border-divider bg-surface px-3 py-2 text-sm">
+            <p className="mt-1 min-h-11 rounded-field bg-surface px-3 py-2 text-sm">
               {user.role}
             </p>
           )}
@@ -86,7 +86,7 @@ function UserRowForm({
             <select
               name="accountStatus"
               defaultValue={user.accountStatus}
-              className="mt-1 block rounded-xl border border-divider bg-surface px-3 py-2 text-sm"
+              className="mt-1 block min-h-11 rounded-field bg-surface px-3 py-2 text-sm"
             >
               {ACCOUNT_STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -95,7 +95,7 @@ function UserRowForm({
               ))}
             </select>
           ) : (
-            <p className="mt-1 rounded-xl border border-divider bg-surface px-3 py-2 text-sm">
+            <p className="mt-1 min-h-11 rounded-field bg-surface px-3 py-2 text-sm">
               {user.accountStatus}
             </p>
           )}
@@ -103,13 +103,13 @@ function UserRowForm({
         <BusyButton
           type="submit"
           busy={pending}
-          className="rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background transition-transform hover:scale-105"
+          className="btn btn-solid"
         >
           Save
         </BusyButton>
       </div>
       {state.error ? (
-        <p className="w-full text-sm text-accent-orange" role="alert">
+        <p className="w-full text-sm text-danger" role="alert">
           {state.error}
         </p>
       ) : null}

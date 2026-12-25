@@ -65,16 +65,13 @@ export async function RelatedStickersSection({
   if (!relatedCards.length) return null;
 
   return (
-    <div className="mt-16">
-      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-accent-pink">
-        related
-      </p>
-      <h2 className="zune-header mt-1 text-3xl font-light lowercase tracking-tight">
+    <div className="mt-20">
+      <h2 className="section-title">
         more like this
       </h2>
-      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 sm:gap-5">
+      <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-5">
         {relatedCards.map((item) => (
-          <StickerCard key={item.stickerId ?? item.href} {...item} />
+          <StickerCard key={item.stickerId ?? item.href} {...item} place="related" />
         ))}
       </div>
     </div>
@@ -83,16 +80,13 @@ export async function RelatedStickersSection({
 
 export function RelatedStickersFallback() {
   return (
-    <div className="mt-16" aria-busy="true" aria-label="Loading related stickers">
-      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-accent-pink">
-        related
-      </p>
-      <h2 className="zune-header mt-1 text-3xl font-light lowercase tracking-tight">
+    <div className="mt-20" aria-busy="true" aria-label="Loading related stickers">
+      <h2 className="section-title">
         more like this
       </h2>
-      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 sm:gap-5">
+      <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-5">
         {Array.from({ length: 5 }, (_, i) => (
-          <StickerCardSkeleton key={i} />
+          <StickerCardSkeleton key={i} index={i} />
         ))}
       </div>
     </div>

@@ -69,11 +69,23 @@ function EditorSkeleton() {
       role="status"
       className="flex h-full flex-col items-center justify-center gap-5"
     >
-      <div className="h-48 w-48 animate-pulse rounded-[42%_58%_61%_39%/48%_41%_59%_52%] bg-badge motion-reduce:animate-none" />
+      <div className="liquid-ring" aria-hidden>
+        <span />
+        <span />
+        <span />
+      </div>
       <p className="text-sm">Opening the editor…</p>
     </div>
   );
 }
+
+/** The site's accents, in the editor's own terms. */
+export const EDITOR_COLORS = {
+  primary: "#ff2e7a",
+  onPrimary: "#250621",
+  secondary: "#fdaf26",
+  onSecondary: "#250621",
+};
 
 export const BlobEditor = dynamic(
   () => import("blob-editor/react").then((m) => m.BlobEditor),

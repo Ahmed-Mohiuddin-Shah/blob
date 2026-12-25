@@ -112,7 +112,7 @@ export function CollectionPrintActions({
         {canSheet ? (
           <Link
             href={sheetHref}
-            className="rounded-full border border-divider bg-surface px-4 py-2 text-sm font-semibold hover:border-accent-pink/40"
+            className="btn btn-quiet"
             title={`Uses up to ${MAX_SHEET_STICKERS} stickers from this collection`}
           >
             Make sticker sheet
@@ -124,14 +124,14 @@ export function CollectionPrintActions({
               type="button"
               busy={busy}
               onClick={() => void combine()}
-              className="rounded-full border border-divider bg-surface px-4 py-2 text-sm font-semibold hover:border-accent-pink/40"
+              className="btn btn-quiet"
             >
               Combine into pack
             </BusyButton>
           ) : (
             <Link
               href={signInHref}
-              className="rounded-full border border-divider bg-surface px-4 py-2 text-sm font-semibold hover:border-accent-pink/40"
+              className="btn btn-quiet"
             >
               Combine into pack
             </Link>
@@ -140,7 +140,7 @@ export function CollectionPrintActions({
         {linkedPackSlug ? (
           <Link
             href={`/prints/packs/${linkedPackSlug}`}
-            className="rounded-full border border-divider bg-surface px-4 py-2 text-sm font-semibold hover:border-accent-pink/40"
+            className="btn btn-quiet"
           >
             Go to Pack
           </Link>
@@ -153,7 +153,7 @@ export function CollectionPrintActions({
             : "Only the collection owner can create the pack."}
         </p>
       ) : null}
-      {error ? <p className="text-sm text-accent-orange">{error}</p> : null}
+      {error ? <p className="text-sm text-pink-text">{error}</p> : null}
 
       {mounted && existingPack
         ? createPortal(
@@ -166,16 +166,16 @@ export function CollectionPrintActions({
             >
               <div
                 ref={panelRef}
-                className="w-full max-w-md rounded-[1.5rem] border border-divider bg-surface p-6 shadow-2xl"
+                className="w-full max-w-md rounded-field border border-divider bg-surface p-6 shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 <p
                   id="pack-exists-title"
-                  className="text-xs font-bold uppercase tracking-[0.18em] text-accent-orange"
+                  className="text-sm font-semibold text-pink-text"
                 >
                   Pack already exists
                 </p>
-                <h2 className="mt-2 text-xl font-semibold tracking-tight">
+                <h2 className="mt-2 text-3xl font-light tracking-tight">
                   {existingPack.name}
                 </h2>
                 <p className="mt-2 text-sm text-secondary">
@@ -189,14 +189,14 @@ export function CollectionPrintActions({
                     onClick={() =>
                       router.push(`/prints/packs/${existingPack.slug}`)
                     }
-                    className="rounded-full bg-accent-gradient px-5 py-2.5 text-sm font-semibold text-white"
+                    className="btn btn-accent"
                   >
                     View pack
                   </BusyButton>
                   <button
                     type="button"
                     onClick={closeExisting}
-                    className="rounded-full border border-divider px-5 py-2.5 text-sm font-semibold text-secondary"
+                    className="btn bg-badge"
                   >
                     Stay here
                   </button>

@@ -34,7 +34,7 @@ export function AttributionClaimForm({
   if (!signedIn) {
     return (
       <p className="mt-6 text-sm">
-        <Link href={signInHref} className="font-semibold text-accent-pink hover:underline">
+        <Link href={signInHref} className="font-semibold text-pink-text hover:underline">
           Sign in to claim attribution
         </Link>
       </p>
@@ -63,7 +63,7 @@ export function AttributionClaimForm({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="text-sm font-semibold text-accent-pink hover:underline"
+          className="text-sm font-semibold text-pink-text hover:underline"
         >
           Claim attribution
         </button>
@@ -113,9 +113,9 @@ export function AttributionClaimForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="mt-6 space-y-4 rounded-[1.5rem] border border-divider bg-surface p-4 text-sm"
+      className="mt-6 space-y-4 rounded-field bg-surface p-4 text-sm"
     >
-      <p className="text-xs font-bold uppercase tracking-wider text-accent-pink">
+      <p className="text-sm font-semibold text-pink-text">
         Claim attribution
       </p>
       <p className="text-xs text-secondary">
@@ -129,7 +129,7 @@ export function AttributionClaimForm({
           name="reason"
           required
           defaultValue={CLAIM_REASON.missing}
-          className="mt-1 w-full rounded-2xl border border-divider bg-background px-4 py-2.5 outline-none"
+          className="mt-1 w-full rounded-field bg-background px-4 py-2.5 outline-none"
         >
           {CLAIM_REASONS.map((r) => (
             <option key={r} value={r}>
@@ -148,7 +148,7 @@ export function AttributionClaimForm({
           required
           maxLength={200}
           defaultValue={defaults?.contactName ?? ""}
-          className="mt-1 w-full rounded-2xl border border-divider bg-background px-4 py-2.5 outline-none"
+          className="mt-1 w-full rounded-field bg-background px-4 py-2.5 outline-none"
         />
       </label>
 
@@ -160,7 +160,7 @@ export function AttributionClaimForm({
           required
           maxLength={255}
           defaultValue={defaults?.contactEmail ?? ""}
-          className="mt-1 w-full rounded-2xl border border-divider bg-background px-4 py-2.5 outline-none"
+          className="mt-1 w-full rounded-field bg-background px-4 py-2.5 outline-none"
         />
       </label>
 
@@ -176,7 +176,7 @@ export function AttributionClaimForm({
           type="url"
           maxLength={2048}
           placeholder="https://"
-          className="mt-1 w-full rounded-2xl border border-divider bg-background px-4 py-2.5 outline-none"
+          className="mt-1 w-full rounded-field bg-background px-4 py-2.5 outline-none"
         />
       </label>
 
@@ -187,12 +187,12 @@ export function AttributionClaimForm({
           required
           rows={3}
           placeholder="This is mine and I want my attribution…"
-          className="mt-1 w-full rounded-2xl border border-divider bg-background px-4 py-2.5 outline-none"
+          className="mt-1 w-full rounded-field bg-background px-4 py-2.5 outline-none"
         />
       </label>
 
       {error ? (
-        <p className="text-sm text-accent-orange" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
@@ -201,14 +201,14 @@ export function AttributionClaimForm({
         <BusyButton
           type="submit"
           busy={busy}
-          className="rounded-full bg-accent-gradient px-6 py-2.5 text-sm font-semibold text-white"
+          className="btn btn-accent"
         >
           Submit claim
         </BusyButton>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="rounded-full border border-divider px-6 py-2.5 text-sm font-semibold text-secondary"
+          className="btn bg-badge"
         >
           Cancel
         </button>

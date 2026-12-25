@@ -132,14 +132,11 @@ export function StickerPickerDialog({
     >
       <div
         ref={panelRef}
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[2rem] border border-divider bg-surface shadow-xl"
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-card bg-surface"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-divider px-5 py-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-pink">
-              Stickers
-            </p>
             <h2 className="text-lg font-semibold">
               Pick up to {max} ({selected.size}/{max})
             </h2>
@@ -160,9 +157,9 @@ export function StickerPickerDialog({
               key={t}
               type="button"
               onClick={() => setTab(t)}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wide ${
+              className={`min-h-11 rounded-full px-5 text-sm font-semibold ${
                 tab === t
-                  ? "bg-accent-gradient text-white"
+                  ? "bg-accent-gradient text-on-accent"
                   : "bg-badge text-secondary"
               }`}
             >
@@ -172,7 +169,7 @@ export function StickerPickerDialog({
         </div>
 
         <div className="px-5 pt-3">
-          <div className="flex items-center rounded-full border border-divider bg-background p-1">
+          <div className="flex items-center rounded-full bg-background p-1">
             <Search className="ml-3 h-4 w-4 text-inactive" strokeWidth={1.75} />
             <input
               type="search"
@@ -180,13 +177,13 @@ export function StickerPickerDialog({
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search stickers…"
               aria-label="Search stickers"
-              className="w-full bg-transparent px-3 py-2 text-sm outline-none"
+              className="min-h-9 w-full bg-transparent px-3 text-base outline-none sm:text-sm"
             />
           </div>
           <p className="mt-2 text-xs text-secondary">
             Max {max} stickers per sheet.
             {hasNonPublic ? (
-              <span className="text-accent-orange">
+              <span className="text-pink-text">
                 {" "}
                 Selection includes private/unlisted stickers — their artwork
                 will appear on a public sheet.
@@ -197,7 +194,7 @@ export function StickerPickerDialog({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {error ? (
-            <p className="text-sm text-accent-orange" role="alert">
+            <p className="text-sm text-danger" role="alert">
               {error}
             </p>
           ) : null}
@@ -226,7 +223,7 @@ export function StickerPickerDialog({
                     key={s.id}
                     type="button"
                     onClick={() => toggle(s)}
-                    className={`relative overflow-hidden rounded-[1.25rem] border-2 transition ${
+                    className={`relative overflow-hidden rounded-media border-2 transition ${
                       on
                         ? "border-accent-pink"
                         : "border-transparent hover:border-divider"
@@ -234,11 +231,11 @@ export function StickerPickerDialog({
                   >
                     <StickerMedia
                       src={s.thumbUrl}
-                      seed={s.title}
+                     
                       alt=""
                       className="bg-badge"
                     />
-                    <span className="absolute inset-x-0 bottom-0 truncate bg-black/50 px-2 py-1 text-[10px] text-white">
+                    <span className="absolute inset-x-0 bottom-0 truncate bg-black/50 px-2 py-1 text-xs text-white">
                       {s.title}
                     </span>
                   </button>
@@ -252,7 +249,7 @@ export function StickerPickerDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full px-4 py-2 text-sm font-semibold text-secondary"
+            className="btn btn-quiet"
           >
             Cancel
           </button>
@@ -260,7 +257,7 @@ export function StickerPickerDialog({
             type="button"
             disabled={selected.size < 1}
             onClick={() => onConfirm(selectedList)}
-            className="rounded-full bg-accent-gradient px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
+            className="btn btn-accent"
           >
             Use {selected.size || ""} sticker{selected.size === 1 ? "" : "s"}
           </BusyButton>

@@ -76,11 +76,8 @@ export default async function StickerEditPage({
   });
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-      <p className="text-xs font-bold uppercase tracking-wider text-inactive">
-        Edit sticker
-      </p>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">
+    <section className="mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8 sm:pt-8">
+      <h1 className="name-title">
         {sticker.title}
       </h1>
       <p className="mt-2 text-sm text-secondary">

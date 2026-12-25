@@ -22,7 +22,7 @@ function TypeaheadHits({ onPick }: { onPick: (title: string) => void }) {
           <li key={hit.objectID}>
             <button
               type="button"
-              className="rounded-full border border-divider bg-surface px-3 py-1.5 text-xs text-secondary hover:border-accent-pink/40 hover:text-accent-pink"
+              className="rounded-full bg-surface px-3 py-1.5 text-xs text-secondary hover:bg-badge hover:text-pink-text"
               onClick={() => onPick(label)}
             >
               {label}

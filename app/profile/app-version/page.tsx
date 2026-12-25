@@ -17,7 +17,7 @@ export default async function ProfileAppVersionPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">App version</h1>
+      <h1 className="section-title">App version</h1>
       <p className="mt-1 text-sm text-secondary">
         Cohorts, public APK/IPA, gate copy, GitHub source link, and deep-link
         association files.

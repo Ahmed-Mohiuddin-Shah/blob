@@ -8,7 +8,7 @@ export default async function ProfilePromptsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Prompts</h1>
+      <h1 className="section-title">Prompts</h1>
       <p className="mt-1 text-sm text-secondary">
         Fine-tune search metadata enrich and search-agent wording. Test with a
         photo or query before applying — workers pick up applied prompts on the

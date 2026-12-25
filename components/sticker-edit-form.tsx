@@ -80,10 +80,10 @@ export function StickerEditForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-lg space-y-5 text-sm">
+    <form onSubmit={onSubmit} className="mt-8 max-w-lg space-y-5 text-sm">
       {initial.moderationNote ? (
-        <div className="rounded-[1.5rem] border border-accent-orange/40 bg-surface px-4 py-3 text-sm">
-          <p className="text-xs font-bold uppercase tracking-wider text-accent-orange">
+        <div className="rounded-field border border-accent-orange/40 bg-surface px-4 py-3 text-sm">
+          <p className="text-sm font-semibold text-pink-text">
             Edit requested
           </p>
           <p className="mt-1 text-secondary">{initial.moderationNote}</p>
@@ -97,7 +97,7 @@ export function StickerEditForm({
           required
           maxLength={200}
           defaultValue={initial.title}
-          className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none transition focus:border-accent-pink/50"
+          className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none transition"
         />
       </label>
 
@@ -107,7 +107,7 @@ export function StickerEditForm({
           name="description"
           rows={3}
           defaultValue={initial.description}
-          className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none transition focus:border-accent-pink/50"
+          className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none transition"
         />
       </label>
 
@@ -124,7 +124,7 @@ export function StickerEditForm({
               setSourceUrl("");
             }
           }}
-          className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none"
+          className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none"
         >
           <option value="self">Me (my Blobber)</option>
           <option value="none">Unknown / no credit</option>
@@ -146,7 +146,7 @@ export function StickerEditForm({
               value={sourceUrl}
               onChange={(e) => setSourceUrl(e.target.value)}
               placeholder="https://"
-              className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none transition focus:border-accent-pink/50"
+              className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none transition"
             />
           </label>
         </>
@@ -157,7 +157,7 @@ export function StickerEditForm({
         <select
           name="visibility"
           defaultValue={initial.visibility}
-          className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none"
+          className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none"
         >
           {VISIBILITIES.map((v) => (
             <option key={v} value={v}>
@@ -175,7 +175,7 @@ export function StickerEditForm({
           name="categoryId"
           required
           defaultValue={initial.categoryId}
-          className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none"
+          className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none"
         >
           <option value="">Select a category</option>
           {categories.map((c) => (
@@ -194,7 +194,7 @@ export function StickerEditForm({
       </label>
 
       {error ? (
-        <p className="text-sm text-accent-orange" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
@@ -202,7 +202,7 @@ export function StickerEditForm({
       <BusyButton
         type="submit"
         busy={busy}
-        className="rounded-full bg-accent-gradient px-8 py-3 text-sm font-semibold text-white transition-transform duration-200 hover:scale-105"
+        className="btn btn-accent"
       >
         {initial.moderationStatus === MODERATION_STATUS.needsEdit
           ? "Save & resubmit"

@@ -22,7 +22,7 @@ export function ProfileEditForm({ username }: { username: string }) {
           required
           pattern="[a-zA-Z0-9_]+"
           maxLength={50}
-          className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none transition focus:border-accent-pink/50"
+          className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none transition"
         />
         <span className="mt-1 block text-xs text-secondary">
           Local handle for your blobatar. Letters, numbers, underscore. Display
@@ -32,7 +32,7 @@ export function ProfileEditForm({ username }: { username: string }) {
       </label>
 
       {state.error ? (
-        <p className="text-sm text-accent-orange" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {state.error}
         </p>
       ) : null}
@@ -45,7 +45,7 @@ export function ProfileEditForm({ username }: { username: string }) {
       <BusyButton
         type="submit"
         busy={pending}
-        className="rounded-full bg-accent-gradient px-6 py-2.5 text-sm font-semibold text-white transition-transform duration-200 hover:scale-105"
+        className="btn btn-accent"
       >
         Save username
       </BusyButton>

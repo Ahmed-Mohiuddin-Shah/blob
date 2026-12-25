@@ -95,7 +95,7 @@ export function BlobberCmsForm({
         Public profile:{" "}
         <Link
           href={blobberPublicHref({ slug })}
-          className="font-semibold text-accent-pink hover:underline"
+          className="font-semibold text-pink-text hover:underline"
         >
           /blobbers/{slug}
         </Link>
@@ -103,8 +103,8 @@ export function BlobberCmsForm({
       </p>
 
       {pendingStatus ? (
-        <div className="rounded-[1.5rem] border border-accent-orange/40 bg-surface px-4 py-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-accent-orange">
+        <div className="rounded-field border border-accent-orange/40 bg-surface px-4 py-3">
+          <p className="text-sm font-semibold text-pink-text">
             {pendingStatus === "pending"
               ? "Edit pending review"
               : pendingStatus === "needs_edit"
@@ -125,7 +125,7 @@ export function BlobberCmsForm({
           disabled={locked}
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none disabled:opacity-60"
+          className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none disabled:opacity-60"
         />
       </label>
 
@@ -136,7 +136,7 @@ export function BlobberCmsForm({
           disabled={locked}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none disabled:opacity-60"
+          className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none disabled:opacity-60"
         />
       </label>
 
@@ -195,7 +195,7 @@ export function BlobberCmsForm({
                 { linkType: "internet" as SocialLinkType, handle: "", url: "" },
               ])
             }
-            className="text-xs font-semibold text-accent-pink"
+            className="text-xs font-semibold text-pink-text"
           >
             + Add
           </button>
@@ -203,7 +203,7 @@ export function BlobberCmsForm({
         {socialLinks.map((s, i) => (
           <div
             key={i}
-            className="space-y-2 rounded-[1.5rem] border border-divider bg-surface p-3"
+            className="space-y-2 rounded-field bg-surface p-3"
           >
             <select
               disabled={locked}
@@ -213,7 +213,7 @@ export function BlobberCmsForm({
                   linkType: e.target.value as SocialLinkType,
                 })
               }
-              className="w-full rounded-2xl border border-divider bg-background px-3 py-2"
+              className="w-full rounded-field bg-background px-3 py-2"
             >
               {SOCIAL_LINK_TYPES.map((t) => (
                 <option key={t} value={t}>
@@ -226,14 +226,14 @@ export function BlobberCmsForm({
               placeholder="Handle"
               value={s.handle}
               onChange={(e) => updateSocial(i, { handle: e.target.value })}
-              className="w-full rounded-2xl border border-divider bg-background px-3 py-2"
+              className="w-full rounded-field bg-background px-3 py-2"
             />
             <input
               disabled={locked}
               placeholder="https://"
               value={s.url}
               onChange={(e) => updateSocial(i, { url: e.target.value })}
-              className="w-full rounded-2xl border border-divider bg-background px-3 py-2"
+              className="w-full rounded-field bg-background px-3 py-2"
             />
             <button
               type="button"
@@ -241,7 +241,7 @@ export function BlobberCmsForm({
               onClick={() =>
                 setSocialLinks((prev) => prev.filter((_, idx) => idx !== i))
               }
-              className="text-xs text-accent-orange"
+              className="text-xs text-pink-text"
             >
               Remove
             </button>
@@ -250,7 +250,7 @@ export function BlobberCmsForm({
       </div>
 
       {error ? (
-        <p className="text-sm text-accent-orange" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
@@ -259,7 +259,7 @@ export function BlobberCmsForm({
         type="submit"
         busy={busy}
         disabled={locked}
-        className="rounded-full bg-accent-gradient px-8 py-3 text-sm font-semibold text-white disabled:opacity-50"
+        className="btn btn-accent"
       >
         {pendingStatus === "needs_edit" ? "Resubmit for review" : "Submit for review"}
       </BusyButton>

@@ -73,19 +73,19 @@ export function BlobberAssociateForm() {
           rows={3}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none"
+          className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none"
           placeholder="Why this Blobber is you…"
         />
       </label>
       {error ? (
-        <p className="text-sm text-accent-orange" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
       <BusyButton
         type="submit"
         busy={busy}
-        className="rounded-full bg-accent-gradient px-8 py-3 text-sm font-semibold text-white"
+        className="btn btn-accent"
       >
         Submit request
       </BusyButton>

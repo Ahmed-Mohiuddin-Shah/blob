@@ -251,6 +251,7 @@ model LandingConfig {
   key                String   @unique @default("default") @db.VarChar(32)
   featuredStickerIds BigInt[] @default([]) @map("featured_sticker_ids")
   categoryIds        BigInt[] @default([]) @map("category_ids")
+  featuredSheetIds   BigInt[] @default([]) @map("featured_sheet_ids")
   updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
   updatedById        BigInt?  @map("updated_by_id")
 

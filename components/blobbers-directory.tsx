@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Skeleton } from "./skeleton";
-import { StickerMedia } from "./sticker-media";
+import { blobShape } from "@/lib/blob-shape";
+import { StickerWell } from "./blob-well";
+import { MorphSource } from "./morph";
 
 type PreviewSticker = {
   id: string;
@@ -77,12 +79,12 @@ export function BlobbersDirectory({ initialQ }: { initialQ: string }) {
           name="q"
           defaultValue={initialQ}
           placeholder="Search Blobbers…"
-          className="w-full max-w-md rounded-full border border-divider bg-surface px-5 py-3 text-sm outline-none focus:border-accent-pink/50"
+          className="w-full max-w-md rounded-full bg-surface px-5 py-3 text-sm outline-none"
         />
       </form>
 
       {loading ? (
-        <div className="space-y-12" aria-busy="true" aria-label="Loading">
+        <div className="space-y-14" aria-busy="true" aria-label="Loading">
           {Array.from({ length: 3 }, (_, i) => (
             <section key={i}>
               <Skeleton height={12} width={72} borderRadius="0.5rem" />
@@ -104,49 +106,37 @@ export function BlobbersDirectory({ initialQ }: { initialQ: string }) {
       ) : items.length === 0 ? (
         <p className="text-sm text-secondary">No Blobbers found.</p>
       ) : (
-        <div className="space-y-12">
+        <div className="space-y-14">
           {items.map((b) => (
             <section key={b.id}>
-              <div className="mb-3 flex items-end justify-between gap-4">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-inactive">
-                    Blobber
-                  </p>
-                  <h2 className="text-2xl font-light lowercase tracking-tight text-foreground sm:text-3xl">
-                    {b.displayName}
-                  </h2>
-                  {b.description ? (
-                    <p className="mt-1 line-clamp-2 text-sm text-secondary">
-                      {b.description}
-                    </p>
-                  ) : null}
-                </div>
-                <Link
-                  href={b.href}
-                  className="shrink-0 text-sm font-semibold text-accent-pink hover:underline"
-                >
-                  View more →
-                </Link>
-              </div>
-              <div className="flex gap-3 overflow-x-auto pb-2">
+              <Link href={b.href} className="block w-fit max-w-full hover:text-pink-text">
+                <h2 className="truncate pb-[0.1em] text-[clamp(2.25rem,5vw,4rem)] font-light leading-none tracking-[-0.035em]">
+                  {b.displayName}
+                </h2>
+              </Link>
+              {b.description ? (
+                <p className="mt-1 line-clamp-2 max-w-2xl text-sm leading-6 text-secondary">
+                  {b.description}
+                </p>
+              ) : null}
+              <div className="-mx-5 mt-4 flex items-center gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:-mx-8 sm:gap-5 sm:px-8">
                 {b.stickers.map((s) => (
-                  <Link
+                  <MorphSource
                     key={s.id}
-                    href={s.href}
-                    className="relative h-28 w-28 shrink-0 overflow-hidden rounded-[1.5rem] border border-divider bg-surface"
+                    name={`sticker-${s.href.split("/").pop()}`}
+                    place={`blobber-${b.id}`}
+                    src={s.thumbUrl}
+                    title={s.title}
+                    shape={blobShape(s.id)}
+                    className="group w-32 shrink-0 sm:w-40"
                   >
-                    <StickerMedia
-                      src={s.thumbUrl}
-                      seed={s.title}
-                      alt={s.title}
-                    />
-                  </Link>
+                    <Link href={s.href} aria-label={s.title} className="block">
+                      <StickerWell id={s.id} src={s.thumbUrl} alt="" />
+                    </Link>
+                  </MorphSource>
                 ))}
-                <Link
-                  href={b.href}
-                  className="flex h-28 w-28 shrink-0 items-center justify-center rounded-[1.5rem] border border-dashed border-divider bg-surface text-center text-xs font-semibold text-accent-pink"
-                >
-                  View more
+                <Link href={b.href} className="btn btn-quiet shrink-0">
+                  View all
                 </Link>
               </div>
             </section>

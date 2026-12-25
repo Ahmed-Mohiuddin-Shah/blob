@@ -112,10 +112,11 @@ Table landing_config {
   key varchar(32) [unique, not null, default: 'default', note: 'Singleton sentinel — only one row (key=default)']
   featured_sticker_ids bigint[] [not null, default: '[]', note: 'Ordered public sticker ids for home Featured; empty = auto latest']
   category_ids bigint[] [not null, default: '[]', note: 'Ordered category ids for home Categories; empty = first 6 roots']
+  featured_sheet_ids bigint[] [not null, default: '[]', note: 'Up to 2 ordered sheet ids for the home prints section; free places = latest']
   updated_at timestamptz [not null]
   updated_by_id bigint [null, note: 'Superadmin who last saved']
 
-  Note: 'Superadmin CMS for home page featured stickers + categories. Empty arrays keep auto behavior.'
+  Note: 'Superadmin CMS for home page featured stickers, categories and sheets. Empty arrays keep auto behavior.'
 }
 
 Table deep_link_config {

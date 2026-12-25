@@ -1,103 +1,90 @@
 # BLOB UI style guide (canonical)
 
-**Source of truth for all UI work.** Demo: `demo/blob/`. Tokens: `demo/blob/tokens.css` + `app/globals.css`. Agents must follow this file and `.cursor/rules/blob-ui.mdc`.
+**Source of truth for all UI work on the website.** Tokens live in `app/globals.css`. The app follows the same design; its version is `DESIGN.md` in the app repo.
 
-## Principles (non-negotiable)
+## The idea
 
-1. **Bloby** — pills, soft cards (24–32px), organic blob radii for brand marks. Round over sharp.
-2. **Zune overflow** — oversized light lowercase headers sit on the content margin along their **baseline**. Ascenders/descenders may hang past that margin but must stay **fully visible** (never top- or bottom-clipped; no `overflow: hidden` on heading boxes). Colored uppercase eyebrows sit tight above titles; active = solid, idle = inactive gray.
-3. **Lucide** — all UI icons from Lucide (`lucide-react`), stroke ≈ 1.75. Decorative icons sit in circular pink→orange gradient wells.
-4. **Busy feedback** — every clickable control that runs async work, hits an API, submits a form, or otherwise waits must show loading feedback. Use the flowing pink→orange gradient (`BusyButton` + `.btn-busy` in `app/globals.css`). Disable the control, set `aria-busy`, keep the label (optional “…”). Never leave the user with a dead click and no motion.
+Two voices.
+
+- **Zune:** enormous, light, lowercase titles on the content margin.
+- **Bloby:** soft organic shapes you want to press.
+
+Stickers are the only decoration. Everything around them is ink on paper.
+
+## Rules
+
+1. **Liquid.** When two coloured blobs meet, split or change place, they stretch and merge like liquid. Only plain coloured blobs do this. Pictures and text stay sharp and sit on top.
+2. **One shape per item.** `lib/blob-shape.ts` picks the blob from the item's id, so it never changes between visits. Hover and press morph it.
+3. **The gradient means something.** It marks the main action, the current tab, a favourite and loading. The home page has one panel in it. Nothing else.
+4. **Busy feedback.** Every control that waits must show it: `.btn-busy` or `BusyButton`. Disable the control and keep its label.
+5. **Lucide icons** (`lucide-react`), 20px, stroke 1.75.
 
 ## Fonts
 
-- Family: **Segoe UI** (self-hosted TTFs in `public/fonts/`)
-- Weights: 300 (Light, oversized Zune titles), 400, 600, 700 (+ italics available as TTF)
-- Body: `font-sans`; headlines `font-semibold` + tight tracking
-- Eyebrows: `uppercase tracking-[0.18em] text-lg font-bold` + accent color (large/bold for AA on pink/orange)
-- Overflow display: ~72px, weight 300, lowercase; baseline flush to content margin; `overflow: visible` so descenders (e.g. “p”) and dots stay intact
+- **Selawik**, self-hosted in `public/fonts/` with its licence. It replaced Segoe UI, whose licence doesn't allow public hosting.
+- `.zune-title`: page titles. Light, lowercase.
+- `.name-title`: names that people typed. Keeps their capitals.
+- `.section-title`: headings inside a page.
+- Body `font-sans`. Labels `font-semibold`. Nothing smaller than 12px.
+- Never clip titles: descenders must stay visible.
 
-## Colors (CSS tokens)
-
-Surfaces (`:root` / `html.dark`):
+## Colours
 
 | Token | Light | Dark |
-|-------|-------|------|
-| `--background` | `#ffffff` | `#000000` |
-| `--surface` | `#f5f5f5` | `#1a1a1a` |
-| `--foreground` | `#000000` | `#ffffff` |
-| `--secondary` | `#595959` | `white/70` |
-| `--inactive` | `#6b6b6b` | `white/55` |
-| `--divider` | `black/20` | `white/20` |
-| `--badge` | `#e8e8e8` | `#383838` |
+|---|---|---|
+| `background` | `#ffffff` | `#000000` |
+| `surface` | see `globals.css` | see `globals.css` |
+| `pink-text` | `#c81458` | `#ff6fa3` |
 
-Fixed accents (both themes):
+Both themes, taken from the logo:
 
-- `accent-pink` `#f10ea0`, `accent-orange` `#e95214`
-- `metro-pink` `#e8117f`, `metro-pink-deep` `#e41b58`, `metro-orange` `#f26d21`
-- `quickplay` `#11090f`, `quickplay-faded` `#3b373a`
-- Signature: `bg-accent-gradient` = pink → orange diagonal
+- `accent-pink` `#ff2e7a`, `accent-coral` `#ff5f52`, `accent-orange` `#fdaf26` (gold)
+- `bg-accent-gradient` runs through all three. Text on it is `on-accent` (`#250621`), never white: white fails contrast.
+- Small pink text uses `pink-text`, never `accent-pink`.
+- Errors use `danger`. Orange is brand, never a warning.
 
-Theme: `html.dark` from localStorage / system (`light` | `dark` | `system`).
+Every text and background pair is at least 4.5:1 in both themes (3:1 for titles).
 
-## Layout
+## Shapes
 
-- Shell: `max-w-7xl` + `px-5 sm:px-8`
-- Header height: `h-20`
-- Section padding: `pb-20`–`pb-28`
-- Hero: centered `max-w-4xl`
-- Profile: `max-w-lg` centered
+- Buttons and pills: fully round. Cards: `rounded-card`. Fields: `rounded-field`. Pictures: `rounded-media`.
+- Blobs: `.blob-a` to `.blob-d`, with `.blob-morph` for hover and `.blob-breathe` for the slow idle motion.
+- Prints look like paper (`PrintPaper`): square corners and a paper edge.
 
-## Radii
+## Shared pieces
 
-- Pills / CTAs: `rounded-full`
-- Cards: `rounded-3xl` / `rounded-[2rem]`
-- Big panels: `rounded-[3rem]`
-- Blob motif: organic e.g. `rounded-[42%_58%_61%_39%/48%_41%_59%_52%]`
+| Piece | Use |
+|---|---|
+| `Logo` | The full logo, 48px or more, never redrawn. The browser tab and the Stickers tab show only the smiling sticker |
+| `PageTitle`, `SectionHeading`, `BackLink` | Tops of pages and sections |
+| `.btn` with `.btn-accent`, `.btn-solid`, `.btn-quiet` | Buttons. One accent button per view |
+| `StickerWell`, `BlobWell` | A sticker or picture sitting on its blob |
+| `LiquidTabs`, `LiquidMarker` | One choice out of a few; the blob pours to the new one |
+| `LiquidSpinner`, `LiquidBurst` | Loading; a favourite throwing drops |
+| `MetaBalls` | Large flowing blobs. One per page at most: home and sign-in. Stops when off screen |
+| `EditorShell` | Frame and colours around the editor package |
 
-## Motion
+Avatars are always [blobatar](https://blobatar.dev/) from `username`, never the Zitadel picture.
 
-Hover/focus only (no noise), plus required busy state:
+## Page changes
 
-- CTAs: `hover:scale-105` / `hover:scale-[1.03]`, `duration-200`
-- Logo: `group-hover:rotate-6 group-hover:scale-105`
-- Cards: `-translate-y-1`, slight rotate, pink-tinted shadow
-- Category icons: `rotate-12 scale-110`
-- Search: focus-within pink border + pink shadow
-- **Busy / pending**: `.btn-busy` — animated accent gradient sweep (`blob-busy` keyframes). Required on Log in, Save, Upload, Approve, Sign out, and any other async control. Demo: `demo/blob/components.html` → Buttons → Busy.
+- `PageTransition` wraps every page. Going deeper slides forward, going back slides back, tabs crossfade. 400ms at most.
+- `MorphSource` on a card and `MorphTarget` on its page make the picture grow into place. Use the same name on both.
+- The card's picture is remembered, so `loading.tsx` can show it at once. A new detail page needs a loading page that does this.
+- React doesn't animate the browser's own Back and Forward, so `page-transition.tsx` does.
+- Browsers without view transitions change page at once.
 
-## Components
+## Layout and access
 
-| Pattern | Look |
-|---------|------|
-| Shell | `bg-background`, fixed blurred accent orbs |
-| Header | Logo + wordmark, muted nav, theme toggle (single Lucide icon cycles light/system/dark), inverted Login pill |
-| Hero | Eyebrow pill, huge tight headline, gradient word, search |
-| Search | Soft surface capsule + gradient Search btn + chip tags |
-| Section heading | Colored uppercase eyebrow + tight h2 (+ optional Zune overflow on metro pages) + “→” link |
-| Category card | Surface tile, Lucide in gradient circle well, lift on hover |
-| Sticker card | Soft gradient tile, organic blob mark, type chip, hover overlay |
-| Prints CTA | Dark `quickplay` panel, floating gradient blob, white pill |
-| Member CTA | Large surface rounded panel, logo, CTA |
-| Profile | Centered **blobatar** (never Zitadel picture), name/@, divider dl |
-| Logo | Gradient organic square with “B” (+ optional orange dot) |
-| Busy button | `BusyButton` / `.btn-busy` — flowing pink→orange while pending |
+- `max-w-7xl` with `px-5 sm:px-8`. Phones get the tab bar at the bottom.
+- Touch targets are at least 44px. Focus is always visible.
+- Reduced motion turns every animation off.
+- The current tab must be readable before JavaScript runs: `.liquid:not([data-on])` in `globals.css` handles it.
 
-## Icons
+## Don't
 
-- Package: `lucide-react`
-- Default size 20px; strokeWidth `{1.75}`
-- Do not invent custom SVG icons for UI chrome
-
-## Avatars
-
-Always [blobatar](https://blobatar.dev/) from `username` (`animate="hover"`). Never render Zitadel `picture` / profile image URLs.
-
-## Do not
-
-- shadcn / generic dashboard kits unless explicitly requested
-- Hard corners on interactive surfaces
-- Non-Lucide icon packs for UI
-- Ignore Zune eyebrow + baseline-overflow hierarchy on section headers
-- Clip heading ascenders/descenders (`overflow: hidden` on title boxes)
-- Async / API buttons without `.btn-busy` (or equivalent gradient loading feedback)
+- Small uppercase labels above titles, gradient text, glass or blur, glows, cards inside cards, side stripes
+- White text on the gradient
+- White or grey boxes around stickers
+- Icon packs other than Lucide, or emoji as icons
+- Async buttons without busy feedback

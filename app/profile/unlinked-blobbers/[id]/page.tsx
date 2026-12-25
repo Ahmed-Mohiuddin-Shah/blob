@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { UnlinkedBlobberEditForm } from "@/components/unlinked-blobber-edit-form";
 import { liveCmsSnapshot } from "@/lib/blobbers";
@@ -27,15 +27,8 @@ export default async function UnlinkedBlobberEditPage({
 
   return (
     <div>
-      <p className="text-sm">
-        <Link
-          href="/profile/unlinked-blobbers"
-          className="text-accent-pink hover:underline"
-        >
-          ← Unlinked Blobbers
-        </Link>
-      </p>
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight">
+      <BackLink href="/profile/unlinked-blobbers" label="Unlinked Blobbers" />
+      <h1 className="mt-4 section-title">
         Edit {blobber.displayName}
       </h1>
       <div className="mt-8">

@@ -139,14 +139,14 @@ export function CreatePackForm({
   return (
     <div className="space-y-8">
       <label className="block max-w-md">
-        <span className="text-xs font-semibold uppercase tracking-[0.14em] text-secondary">
+        <span className="text-sm font-semibold text-secondary">
           Pack name
         </span>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={200}
-          className="mt-1 w-full rounded-full border border-divider bg-surface px-4 py-2.5 text-sm outline-none focus:border-accent-pink"
+          className="mt-1 w-full rounded-full bg-surface px-4 py-2.5 text-sm outline-none"
           placeholder="My sticker pack"
         />
       </label>
@@ -170,7 +170,7 @@ export function CreatePackForm({
                     key={s.id}
                     type="button"
                     onClick={() => toggleSheet(s.id)}
-                    className={`overflow-hidden rounded-[1.5rem] border-2 text-left transition ${
+                    className={`overflow-hidden rounded-field border-2 text-left transition ${
                       on ? "border-accent-pink" : "border-divider"
                     }`}
                   >
@@ -194,7 +194,7 @@ export function CreatePackForm({
             {!sheets.length ? (
               <p className="mt-2 text-sm text-secondary">
                 No ready sheets yet.{" "}
-                <a href="/prints/sheets/new" className="text-accent-pink hover:underline">
+                <a href="/prints/sheets/new" className="text-pink-text hover:underline">
                   Create one
                 </a>
                 .
@@ -215,8 +215,8 @@ export function CreatePackForm({
                       onClick={() => togglePack(p.id)}
                       className={`rounded-full px-4 py-2 text-sm font-semibold ${
                         on
-                          ? "bg-accent-gradient text-white"
-                          : "border border-divider bg-surface"
+                          ? "bg-accent-gradient text-on-accent"
+                          : "bg-surface"
                       }`}
                     >
                       {p.name}
@@ -231,7 +231,7 @@ export function CreatePackForm({
       )}
 
       {error ? (
-        <p className="text-sm text-accent-orange" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
@@ -241,7 +241,7 @@ export function CreatePackForm({
         busy={busy}
         disabled={!canSubmit}
         onClick={() => void submit()}
-        className="rounded-full bg-accent-gradient px-6 py-3 text-sm font-semibold text-white disabled:opacity-40"
+        className="btn btn-accent"
       >
         Create pack
       </BusyButton>
@@ -257,16 +257,16 @@ export function CreatePackForm({
             >
               <div
                 ref={panelRef}
-                className="w-full max-w-md rounded-[1.5rem] border border-divider bg-surface p-6 shadow-2xl"
+                className="w-full max-w-md rounded-field border border-divider bg-surface p-6 shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 <p
                   id="pack-exists-title"
-                  className="text-xs font-bold uppercase tracking-[0.18em] text-accent-orange"
+                  className="text-sm font-semibold text-pink-text"
                 >
                   Pack already exists
                 </p>
-                <h2 className="mt-2 text-xl font-semibold tracking-tight">
+                <h2 className="mt-2 text-3xl font-light tracking-tight">
                   {existingPack.name}
                 </h2>
                 <p className="mt-2 text-sm text-secondary">
@@ -280,14 +280,14 @@ export function CreatePackForm({
                     onClick={() =>
                       router.push(`/prints/packs/${existingPack.slug}`)
                     }
-                    className="rounded-full bg-accent-gradient px-5 py-2.5 text-sm font-semibold text-white"
+                    className="btn btn-accent"
                   >
                     View pack
                   </BusyButton>
                   <button
                     type="button"
                     onClick={closeExisting}
-                    className="rounded-full border border-divider px-5 py-2.5 text-sm font-semibold text-secondary"
+                    className="btn bg-badge"
                   >
                     Stay here
                   </button>

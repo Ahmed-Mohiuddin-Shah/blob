@@ -87,7 +87,7 @@ export const aboutApp: AboutDoc = {
   description:
     "BLOB Flutter app — sticker library, editor, prints, and on-device WhatsApp pack export.",
   lead:
-    "BLOB is a shared sticker library: proper 1024×1024 compositions, search, favourites, collections, remix, and printable sheets. This app is the member client. Admin moderation and fleet tools stay on the website.",
+    "BLOB is a shared sticker library: proper 1024×1024 compositions, search, favourites, collections, remix, and printable sheets. Admin tools stay on the website.",
   features: [
     {
       title: "Browse & create",
@@ -245,7 +245,7 @@ export const termsApp: LegalDoc = {
       heading: "The service",
       paragraphs: [
         "These terms cover your use of the BLOB Flutter app and the same BLOB sticker library APIs used by the website. You use it **as-is**. We may change or interrupt features without notice.",
-        "Admin tools (moderation of others, fleet, CMS) are not part of this app — use the website.",
+        "Admin tools are not part of this app. Use the website for those.",
       ],
     },
     ...termsWeb.sections.filter((s) => s.heading !== "The service"),

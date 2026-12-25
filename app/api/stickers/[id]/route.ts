@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { getSession } from "@/lib/auth";
 import { blobberPublicHref } from "@/lib/blobbers";
 import { canManageAdmins, canModerate } from "@/lib/capabilities";
+import { FAVORITE_SUBJECT } from "@/lib/favorites";
+import { findByIdOrSlug } from "@/lib/id-or-slug";
 import {
   MODERATION_ACTION,
   MODERATION_STATUS,
@@ -33,7 +35,7 @@ async function sessionUser() {
   return prisma.user.findUnique({ where: { id: BigInt(session.user.id) } });
 }
 
-/** Sticker detail for non-Next clients (Flutter). */
+/** Sticker detail for non-Next clients (Flutter). `id` may be a slug. */
 export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> },
@@ -45,8 +47,8 @@ export async function GET(
     canModerate({ role: user.role, accountStatus: user.accountStatus })
   );
 
-  const sticker = await prisma.sticker.findUnique({
-    where: { id: BigInt(id) },
+  const sticker = await findByIdOrSlug(id, (where) => prisma.sticker.findUnique({
+    where,
     include: {
       createdBy: { select: { username: true, displayName: true } },
       blobber: { select: { id: true, displayName: true, slug: true, userId: true } },
@@ -62,8 +64,20 @@ export async function GET(
           hasAudio: true,
         },
       },
+      remixedFrom: {
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          visibility: true,
+          moderationStatus: true,
+          processingStatus: true,
+          uploadedById: true,
+          createdById: true,
+        },
+      },
     },
-  });
+  }));
   if (!sticker) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -77,8 +91,33 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  const viewer = { viewerId: user?.id ?? null, isAdmin };
+  const isEditor =
+    !!user &&
+    isStickerEditor(sticker, user.id, sticker.blobber?.userId ?? null);
+  const favourite = user
+    ? await prisma.favorite.findUnique({
+        where: {
+          userId_subjectType_subjectId: {
+            userId: user.id,
+            subjectType: FAVORITE_SUBJECT.sticker,
+            subjectId: sticker.id,
+          },
+        },
+      })
+    : null;
+  const parent = sticker.remixedFrom;
+
   return NextResponse.json({
     id: String(sticker.id),
+    favourited: !!favourite,
+    /** Who may edit. Saving still needs a status that allows it. */
+    canEdit: isEditor || isAdmin,
+    /** Hidden when the viewer can't open the original. */
+    remixedFrom:
+      parent && canAccessSticker(parent, viewer)
+        ? { id: String(parent.id), slug: parent.slug, title: parent.title }
+        : null,
     title: sticker.title,
     slug: sticker.slug,
     description: sticker.description,
@@ -134,10 +173,12 @@ export async function PATCH(
     accountStatus: user.accountStatus,
   });
 
-  const sticker = await prisma.sticker.findUnique({
-    where: { id: BigInt(id) },
-    include: { blobber: { select: { userId: true } } },
-  });
+  const sticker = await findByIdOrSlug(id, (where) =>
+    prisma.sticker.findUnique({
+      where,
+      include: { blobber: { select: { userId: true } } },
+    }),
+  );
   if (!sticker) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -313,10 +354,9 @@ export async function DELETE(
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const sticker = await prisma.sticker.findUnique({
-    where: { id: BigInt(id) },
-    select: { id: true, title: true },
-  });
+  const sticker = await findByIdOrSlug(id, (where) =>
+    prisma.sticker.findUnique({ where, select: { id: true, title: true } }),
+  );
   if (!sticker) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

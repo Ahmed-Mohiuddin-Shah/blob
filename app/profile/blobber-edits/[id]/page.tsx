@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { BlobberEditReviewActions } from "@/components/blobber-edit-review-actions";
 import {
@@ -40,21 +41,14 @@ export default async function BlobberEditReviewPage({
 
   return (
     <div>
-      <p className="text-sm">
-        <Link
-          href="/profile/blobber-edits"
-          className="text-accent-pink hover:underline"
-        >
-          ← Blobber edits
-        </Link>
-      </p>
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight">
+      <BackLink href="/profile/blobber-edits" label="Blobber edits" />
+      <h1 className="mt-4 section-title">
         Review profile update
       </h1>
       <p className="mt-1 text-sm text-secondary">
         <Link
           href={liveSrc}
-          className="font-semibold text-accent-pink hover:underline"
+          className="font-semibold text-pink-text hover:underline"
         >
           {editReq.blobber.displayName}
         </Link>
@@ -66,10 +60,10 @@ export default async function BlobberEditReviewPage({
 
       <div className="mt-8 grid gap-4 lg:grid-cols-2">
         <div className="min-w-0">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-inactive">
+          <p className="mb-2 text-sm font-semibold text-secondary">
             Live (public)
           </p>
-          <div className="overflow-hidden rounded-[1.5rem] border border-divider bg-surface">
+          <div className="overflow-hidden rounded-field bg-surface">
             <iframe
               title="Live Blobber profile"
               src={liveSrc}
@@ -78,10 +72,10 @@ export default async function BlobberEditReviewPage({
           </div>
         </div>
         <div className="min-w-0">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-accent-orange">
+          <p className="mb-2 text-sm font-semibold text-pink-text">
             Proposed
           </p>
-          <div className="overflow-hidden rounded-[1.5rem] border border-accent-orange/40 bg-surface">
+          <div className="overflow-hidden rounded-field border border-accent-orange/40 bg-surface">
             <iframe
               title="Proposed Blobber profile"
               src={proposedSrc}

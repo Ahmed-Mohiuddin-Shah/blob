@@ -1,5 +1,6 @@
 import { LandingCmsForm } from "@/components/landing-cms-form";
 import { MODERATION_STATUS } from "@/lib/moderation";
+import { PRINT_STATUS } from "@/lib/prints";
 import { prisma } from "@/lib/prisma";
 import { requireSuperadmin } from "@/lib/require-user";
 import { PROCESSING_STATUS, VISIBILITY } from "@/lib/stickers";
@@ -7,7 +8,7 @@ import { PROCESSING_STATUS, VISIBILITY } from "@/lib/stickers";
 export default async function ProfileLandingPage() {
   await requireSuperadmin();
 
-  const [config, categories, stickers] = await Promise.all([
+  const [config, categories, stickers, sheets] = await Promise.all([
     prisma.landingConfig.findUnique({ where: { key: "default" } }),
     prisma.category.findMany({
       where: { parentId: null },
@@ -24,19 +25,31 @@ export default async function ProfileLandingPage() {
       take: 200,
       select: { id: true, title: true, slug: true },
     }),
+    prisma.stickerSheet.findMany({
+      where: { status: PRINT_STATUS.ready },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      select: { id: true, name: true, slug: true },
+    }),
   ]);
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Landing</h1>
+      <h1 className="section-title">Landing</h1>
       <p className="mt-1 text-sm text-secondary">
-        Curate featured stickers and home category cards. Leave lists empty to
-        keep the automatic latest / first-six behavior.
+        Curate the home page&apos;s stickers, categories and sheets. Leave a
+        list empty to keep the automatic choice.
       </p>
       <div className="mt-8">
         <LandingCmsForm
           initialFeaturedIds={(config?.featuredStickerIds ?? []).map(String)}
           initialCategoryIds={(config?.categoryIds ?? []).map(String)}
+          initialSheetIds={(config?.featuredSheetIds ?? []).map(String)}
+          sheets={sheets.map((s) => ({
+            id: s.id.toString(),
+            name: s.name,
+            slug: s.slug,
+          }))}
           categories={categories.map((c) => ({
             id: c.id.toString(),
             name: c.name,

@@ -145,7 +145,7 @@ export default async function ProfileWorkersPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Workers</h1>
+      <h1 className="section-title">Workers</h1>
       <p className="mt-1 text-sm text-secondary">
         Control plane, remote encode fleet
         {isSuperadmin ? ", and API keys" : ""}.

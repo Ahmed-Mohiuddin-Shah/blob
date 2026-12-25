@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { canModerate } from "@/lib/capabilities";
 import { FAVORITE_SUBJECT } from "@/lib/favorites";
+import { findByIdOrSlug } from "@/lib/id-or-slug";
 import { runPackEncode } from "@/lib/print-encode";
 import { PRINT_STATUS, serializePack, serializeSheet } from "@/lib/prints";
 import { prisma } from "@/lib/prisma";
@@ -18,13 +19,8 @@ function parseId(raw: string): bigint | null {
 
 export async function GET(_request: Request, ctx: Ctx) {
   const { id } = await ctx.params;
-  const packId = parseId(id);
-  if (packId == null) {
-    return NextResponse.json({ error: "Invalid id" }, { status: 400 });
-  }
-
-  const pack = await prisma.stickerPack.findUnique({
-    where: { id: packId },
+  const pack = await findByIdOrSlug(id, (where) => prisma.stickerPack.findUnique({
+    where,
     include: {
       createdBy: { select: { username: true, displayName: true } },
       sheets: {
@@ -39,7 +35,7 @@ export async function GET(_request: Request, ctx: Ctx) {
         },
       },
     },
-  });
+  }));
   if (!pack) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

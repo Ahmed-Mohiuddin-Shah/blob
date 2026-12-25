@@ -19,7 +19,7 @@ type BlobberRow = {
 export function BlobberProfileView({ blobber }: { blobber: BlobberRow }) {
   const live = liveCmsSnapshot(blobber);
   return (
-    <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
+    <section className="mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8 sm:pt-8">
       <BlobberProfile
         profile={{
           id: blobber.id.toString(),

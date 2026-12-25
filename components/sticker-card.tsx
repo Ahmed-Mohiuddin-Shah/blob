@@ -1,12 +1,15 @@
 import Link from "next/link";
-import { Blender, Volume2, VolumeX } from "lucide-react";
+import { Blender, Volume2 } from "lucide-react";
 import { FAVORITE_SUBJECT } from "@/lib/favorites";
+import { blobShape } from "@/lib/blob-shape";
 import { COLLECTION_ITEM } from "@/lib/collections";
 import { AttributionCredit } from "./attribution-credit";
 import { AddToCollectionButton } from "./add-to-collection-button";
+import { CardMoreActions } from "./card-more-actions";
 import { FavouriteButton } from "./favourite-button";
 import { RemoveFromCollectionButton } from "./remove-from-collection-button";
-import { StickerMedia } from "./sticker-media";
+import { MorphSource } from "./morph";
+import { StickerWell } from "./blob-well";
 
 export type StickerCardProps = {
   title: string;
@@ -33,6 +36,8 @@ export type StickerCardProps = {
   canRemoveFromCollection?: boolean;
   /** Above-fold media priority for LCP. */
   priority?: boolean;
+  /** Names the row when one page shows the same sticker twice. */
+  place?: string;
 };
 
 export function StickerCard({
@@ -55,44 +60,69 @@ export function StickerCard({
   collectionSlug,
   canRemoveFromCollection = false,
   priority = false,
+  place,
 }: StickerCardProps) {
   const actions = showActions && stickerId;
-  const showSound = type === "VIDEO" && hasAudio !== null && hasAudio !== undefined;
-  const SoundIcon = hasAudio ? Volume2 : VolumeX;
+  const hasMore = !!actions || !!remixHref;
+  const id = stickerId ?? href;
+  const sound = type === "VIDEO" && hasAudio;
+  const badge = type === "GIF" ? "GIF" : type === "VIDEO" ? "Video" : null;
+
+  const more = (
+    <>
+      {actions ? (
+        <AddToCollectionButton
+          stickerId={stickerId}
+          initialInCollection={inCollection}
+          signedIn={signedIn}
+          signInHref={signInHref}
+          variant="icon"
+        />
+      ) : null}
+      {remixHref ? <RemixLink href={remixHref} /> : null}
+    </>
+  );
 
   return (
     <div className="group">
-      <div className="relative aspect-square overflow-hidden rounded-[2rem] border border-divider bg-surface transition-all duration-300 group-hover:-translate-y-1 group-hover:rotate-[1deg] group-hover:shadow-2xl group-hover:shadow-accent-pink/10">
-        <Link href={href} className="absolute inset-0 block">
-          <StickerMedia
-            src={thumbUrl ?? null}
-            seed={title}
-            alt={title}
-            priority={priority}
-          />
-        </Link>
+      <div className="relative">
+        <MorphSource
+          name={`sticker-${href.split("/").pop()}`}
+          place={place}
+          src={thumbUrl ?? null}
+          title={title}
+          shape={blobShape(id)}
+        >
+          <Link href={href} className="block" aria-label={title}>
+            <StickerWell
+              id={id}
+              src={thumbUrl ?? null}
+              alt=""
+              priority={priority}
+            />
+          </Link>
+        </MorphSource>
 
-        {/* z-20: StickerMedia paints at z-10 once loaded — without this the type pill vanishes. */}
-        <div className="pointer-events-none absolute right-3 top-3 z-20 flex items-center gap-1.5">
-          {showSound ? (
+        <div className="pointer-events-none absolute left-1 top-1 z-20 flex flex-wrap items-center gap-1.5">
+          {sound ? (
             <span
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-badge text-foreground"
-              title={hasAudio ? "Sound" : "No sound"}
-              aria-label={hasAudio ? "Sound" : "No sound"}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-foreground text-background"
+              title="Has sound"
             >
-              <SoundIcon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+              <Volume2 className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+              <span className="sr-only">Has sound</span>
+            </span>
+          ) : badge ? (
+            <span className="rounded-full bg-foreground px-2.5 py-1 text-xs font-semibold text-background">
+              {badge}
             </span>
           ) : null}
-          <div className="rounded-full bg-badge px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-foreground">
-            {type}
-          </div>
+          {status ? (
+            <span className="rounded-full bg-badge px-2.5 py-1 text-xs font-semibold text-foreground first-letter:uppercase">
+              {status.replaceAll("_", " ")}
+            </span>
+          ) : null}
         </div>
-
-        {status ? (
-          <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-full bg-badge px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-secondary">
-            {status.replaceAll("_", " ")}
-          </div>
-        ) : null}
 
         {collectionSlug && stickerId ? (
           <RemoveFromCollectionButton
@@ -103,9 +133,12 @@ export function StickerCard({
           />
         ) : null}
 
-        <div className="absolute bottom-3 right-3 z-20 flex flex-col gap-2">
-          {actions ? (
-            <>
+        {hasMore ? (
+          <div className="absolute bottom-0 right-0 z-20 flex flex-col gap-1.5">
+            <div className="hidden flex-col gap-1.5 opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:flex">
+              {more}
+            </div>
+            {actions ? (
               <FavouriteButton
                 subjectType={FAVORITE_SUBJECT.sticker}
                 subjectId={stickerId}
@@ -114,47 +147,44 @@ export function StickerCard({
                 signInHref={signInHref}
                 variant="icon"
               />
-              <AddToCollectionButton
-                stickerId={stickerId}
-                initialInCollection={inCollection}
-                signedIn={signedIn}
-                signInHref={signInHref}
-                variant="icon"
-              />
-            </>
-          ) : null}
-          {remixHref ? (
-            <Link
-              href={remixHref}
-              title="Remix"
-              aria-label="Remix"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-gradient text-white shadow-lg transition hover:scale-105"
-            >
-              <Blender className="h-5 w-5" strokeWidth={1.75} />
-            </Link>
-          ) : null}
-        </div>
-
-        <Link
-          href={href}
-          className="pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        >
-          <span className="p-4 text-xs font-semibold text-white">View sticker →</span>
-        </Link>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
-      <div className="px-1 pt-3">
-        <Link href={href} className="block truncate text-sm font-semibold hover:text-accent-pink">
+      <div className="relative px-1 pt-3">
+        <Link
+          href={href}
+          className={`block truncate text-sm font-semibold hover:text-pink-text ${
+            hasMore ? "[@media(hover:none)]:pr-10" : ""
+          }`}
+        >
           {title}
         </Link>
         <AttributionCredit
           label={author}
           sourceUrl={sourceUrl}
           blobberHref={blobberHref}
-          showInfo={!!sourceUrl}
-          className="mt-0.5"
+          className={hasMore ? "mt-0.5 [@media(hover:none)]:pr-10" : "mt-0.5"}
         />
+        {/* On a phone three buttons would cover most of the sticker. */}
+        {hasMore ? (
+          <CardMoreActions label={`More for ${title}`}>{more}</CardMoreActions>
+        ) : null}
       </div>
     </div>
+  );
+}
+
+function RemixLink({ href }: { href: string }) {
+  return (
+    <Link
+      href={href}
+      title="Remix"
+      aria-label="Remix"
+      className="flex h-11 w-11 items-center justify-center rounded-full bg-badge text-foreground transition-transform hover:scale-105"
+    >
+      <Blender className="h-5 w-5" strokeWidth={1.75} />
+    </Link>
   );
 }

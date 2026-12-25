@@ -9,13 +9,13 @@ export default async function LogoutErrorPage({
 
   return (
     <div className="mx-auto flex min-h-[40vh] max-w-md flex-col items-center justify-center px-5 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight">Logout error</h1>
+      <h1 className="section-title">Logout error</h1>
       <p className="mt-2 text-sm text-secondary">
         {reason ?? "Something went wrong while signing out."}
       </p>
       <Link
         href="/"
-        className="mt-8 rounded-full bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition-transform duration-200 hover:scale-105"
+        className="btn btn-solid mt-8"
       >
         Back to home
       </Link>

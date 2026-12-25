@@ -53,7 +53,7 @@ export function UnlinkedBlobbersAdmin() {
           name="q"
           defaultValue={q}
           placeholder="Search unlinked Blobbers…"
-          className="w-full max-w-md rounded-full border border-divider bg-surface px-5 py-3 text-sm outline-none focus:border-accent-pink/50"
+          className="w-full max-w-md rounded-full bg-surface px-5 py-3 text-sm outline-none"
         />
       </form>
 
@@ -67,18 +67,18 @@ export function UnlinkedBlobbersAdmin() {
             <li key={item.id}>
               <Link
                 href={item.href}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-[1.5rem] border border-divider bg-surface px-4 py-3 transition hover:border-accent-pink/40"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-field bg-surface px-4 py-3 transition hover:bg-badge"
               >
                 <div>
                   <p className="font-semibold">{item.displayName}</p>
-                  <p className="text-[10px] text-inactive">
+                  <p className="text-xs text-inactive">
                     {item.hasAvatar ? "avatar" : "no avatar"}
                     {" · "}
                     {item.hasBanner ? "banner" : "no banner"}
                   </p>
                 </div>
-                <span className="text-xs font-semibold text-accent-pink">
-                  Edit →
+                <span className="text-xs font-semibold text-pink-text">
+                  Edit
                 </span>
               </Link>
             </li>

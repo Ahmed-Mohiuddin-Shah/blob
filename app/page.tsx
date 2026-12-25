@@ -1,16 +1,4 @@
 import { headers } from "next/headers";
-import {
-  Cat,
-  Clapperboard,
-  Dices,
-  Gamepad2,
-  Globe,
-  Laugh,
-  Sparkles,
-  Users,
-  Smile,
-  type LucideIcon,
-} from "lucide-react";
 import { AppDownloads } from "@/components/home/app-downloads";
 import { Categories } from "@/components/home/categories";
 import { Featured } from "@/components/home/featured";
@@ -24,8 +12,10 @@ import {
   defaultSearchMode,
   type CapabilityUser,
 } from "@/lib/capabilities";
+import { HOME_SHEETS, homeSheetIds } from "@/lib/landing";
 import { MODERATION_STATUS } from "@/lib/moderation";
 import { prisma } from "@/lib/prisma";
+import { PRINT_STATUS } from "@/lib/prints";
 import { blobberPublicHref } from "@/lib/blobbers";
 import {
   PROCESSING_STATUS,
@@ -36,18 +26,6 @@ import {
 } from "@/lib/stickers";
 import { DEFAULT_APP_GROUP_KEY } from "@/modules/app-version";
 
-const CATEGORY_ICONS: Record<string, { icon: LucideIcon; className: string }> = {
-  reactions: { icon: Smile, className: "bg-accent-gradient" },
-  animals: { icon: Cat, className: "bg-accent-orange" },
-  memes: { icon: Laugh, className: "bg-metro-pink" },
-  gaming: { icon: Gamepad2, className: "bg-metro-orange" },
-  anime: { icon: Sparkles, className: "bg-accent-pink" },
-  people: { icon: Users, className: "bg-accent-orange" },
-  movies: { icon: Clapperboard, className: "bg-metro-pink" },
-  internet: { icon: Globe, className: "bg-accent-pink" },
-  miscellaneous: { icon: Dices, className: "bg-accent-orange" },
-};
-
 const stickerCardSelect = {
   createdBy: { select: { displayName: true, username: true } },
   blobber: { select: { id: true, displayName: true, slug: true } },
@@ -56,7 +34,7 @@ const stickerCardSelect = {
 
 export default async function HomePage() {
   const reqHeaders = await headers();
-  const [session, landing, autoCategories, autoStickers, publicAppGroup] =
+  const [session, landing, autoCategories, autoStickers, publicAppGroup, latestSheets] =
     await Promise.all([
       getSession(new Request("http://localhost", { headers: reqHeaders })),
       prisma.landingConfig.findUnique({ where: { key: "default" } }),
@@ -72,7 +50,7 @@ export default async function HomePage() {
           processingStatus: PROCESSING_STATUS.ready,
         },
         orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-        take: 6,
+        take: 7,
         include: stickerCardSelect,
       }),
       prisma.appGroup.findUnique({
@@ -84,6 +62,12 @@ export default async function HomePage() {
           androidApkObjectId: true,
           iosIpaObjectId: true,
         },
+      }),
+      prisma.stickerSheet.findMany({
+        where: { status: PRINT_STATUS.ready },
+        orderBy: { createdAt: "desc" },
+        take: HOME_SHEETS,
+        select: { id: true },
       }),
     ]);
 
@@ -122,6 +106,15 @@ export default async function HomePage() {
       .filter((s): s is (typeof curated)[number] => !!s);
   }
 
+  const chosenSheetIds = landing?.featuredSheetIds ?? [];
+  const chosenSheets = chosenSheetIds.length
+    ? await prisma.stickerSheet.findMany({
+        where: { id: { in: chosenSheetIds }, status: PRINT_STATUS.ready },
+        select: { id: true },
+      })
+    : [];
+  const sheetIds = homeSheetIds(chosenSheetIds, chosenSheets, latestSheets);
+
   const user = session?.user
     ? {
         name: session.user.name,
@@ -141,29 +134,9 @@ export default async function HomePage() {
         searchMode={searchMode}
         showCamera={showCamera}
       />
-      <AppDownloads
-        androidStoreUrl={publicAppGroup?.androidStoreUrl ?? null}
-        iosStoreUrl={publicAppGroup?.iosStoreUrl ?? null}
-        hasAndroidApk={!!publicAppGroup?.androidApkObjectId}
-        hasIosIpa={!!publicAppGroup?.iosIpaObjectId}
-        githubUrl={publicAppGroup?.githubUrl ?? null}
-      />
-      <Categories
-        categories={categories.map((c) => {
-          const meta = CATEGORY_ICONS[c.slug] ?? {
-            icon: Dices,
-            className: "bg-accent-gradient",
-          };
-          return {
-            name: c.name,
-            slug: c.slug,
-            icon: meta.icon,
-            className: meta.className,
-          };
-        })}
-      />
       <Featured
         stickers={stickers.map((s) => ({
+          stickerId: s.id.toString(),
           title: s.title,
           author: s.blobber?.displayName ?? "",
           sourceUrl: s.sourceUrl,
@@ -174,8 +147,18 @@ export default async function HomePage() {
           hasAudio: videoHasAudio(s.media),
         }))}
       />
+      <Categories
+        categories={categories.map((c) => ({ name: c.name, slug: c.slug }))}
+      />
+      <PrintsCta previews={sheetIds.map((id) => `/api/sheets/${id}/media/png`)} />
       <SearchUpsell user={user} />
-      <PrintsCta />
+      <AppDownloads
+        androidStoreUrl={publicAppGroup?.androidStoreUrl ?? null}
+        iosStoreUrl={publicAppGroup?.iosStoreUrl ?? null}
+        hasAndroidApk={!!publicAppGroup?.androidApkObjectId}
+        hasIosIpa={!!publicAppGroup?.iosIpaObjectId}
+        githubUrl={publicAppGroup?.githubUrl ?? null}
+      />
       <MemberCta user={user} />
     </>
   );

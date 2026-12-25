@@ -6,7 +6,7 @@ export function WhatsAppShareButton({ pageUrl }: { pageUrl: string }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-2 rounded-full border border-divider bg-surface px-5 py-2.5 text-sm font-semibold hover:border-accent-pink/40"
+      className="btn btn-quiet"
     >
       {/* Inline SVG + brand green — black-fill SVG was invisible on dark pills */}
       <svg

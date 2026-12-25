@@ -25,7 +25,7 @@ export default async function ProfileUploadsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Your uploads</h1>
+      <h1 className="section-title">Your uploads</h1>
       <p className="mt-1 text-sm text-secondary">
         Everything you&apos;ve uploaded — all statuses.
       </p>

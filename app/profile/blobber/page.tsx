@@ -39,16 +39,16 @@ export default async function ProfileBlobberPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Blobber profile</h1>
+          <h1 className="section-title">Blobber profile</h1>
           <p className="mt-1 text-sm text-secondary">
             Public CMS for your credit identity. Private BLOB account stays separate.
           </p>
         </div>
         <Link
           href="/profile/blobber/associate"
-          className="text-sm font-semibold text-accent-pink hover:underline"
+          className="text-sm font-semibold text-pink-text hover:underline"
         >
-          Request association →
+          Request association
         </Link>
       </div>
       <div className="mt-8">

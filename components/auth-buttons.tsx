@@ -27,7 +27,7 @@ export function SignOutButton({ className = "" }: { className?: string }) {
     <form action="/api/auth/logout" method="POST">
       <BusyButton
         type="submit"
-        className={`rounded-full px-4 py-2 text-sm font-semibold text-accent-pink transition-colors hover:text-accent-orange ${className}`}
+        className={`min-h-11 rounded-full px-4 text-sm font-semibold text-pink-text transition-colors hover:text-pink-text ${className}`}
       >
         Log out
       </BusyButton>
@@ -40,7 +40,7 @@ export function SignOutTextButton() {
     <form action="/api/auth/logout" method="POST">
       <BusyButton
         type="submit"
-        className="rounded-full px-5 py-2.5 text-sm font-semibold text-accent-pink transition-colors hover:text-accent-orange"
+        className="min-h-11 rounded-full px-5 text-sm font-semibold text-pink-text transition-colors hover:text-pink-text"
       >
         Log out
       </BusyButton>

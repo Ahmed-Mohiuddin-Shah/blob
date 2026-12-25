@@ -25,16 +25,14 @@ export function Header({
   const username = user?.username || "user";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-transparent bg-background/80 backdrop-blur-md">
+    <header className="vt-header sticky top-0 z-40 border-b border-transparent bg-background">
       <div className="relative mx-auto w-full max-w-7xl px-5 sm:px-8">
         <nav className="flex h-20 items-center justify-between gap-3">
-          <Link href="/" className="group flex items-center gap-3" aria-label="BLOB home">
+          <Link href="/" className="group -ml-1 shrink-0" aria-label="BLOB home">
             <Logo
               size="sm"
-              dot
-              className="shadow-lg shadow-accent-pink/20 transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105"
+              className="transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105"
             />
-            <span className="text-xl font-semibold tracking-tight">BLOB</span>
           </Link>
 
           <HeaderNavLinks />
@@ -46,7 +44,7 @@ export function Header({
               <Link
                 href="/upload"
                 aria-label="Upload"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-accent-gradient px-3 py-2 text-xs font-semibold text-white shadow-md shadow-accent-pink/20 transition-transform hover:scale-105 sm:min-h-0 sm:min-w-0 sm:px-4 sm:text-sm"
+                className="btn btn-accent min-w-11 max-sm:px-3"
               >
                 <Upload className="h-4 w-4" strokeWidth={1.75} aria-hidden />
                 <span className="hidden sm:inline">Upload</span>
@@ -57,24 +55,24 @@ export function Header({
               <div className="flex items-center gap-2 sm:gap-3">
                 <Link
                   href="/profile"
-                  className="relative flex items-center gap-3"
+                  className="relative flex min-h-11 items-center gap-3"
                   aria-label="Your profile"
                 >
                   <span className="relative">
                     <UserBlobatar
                       username={username}
                       size={36}
-                      className="overflow-hidden rounded-full ring-1 ring-divider"
+                      className="blob-a overflow-hidden bg-surface"
                     />
                     {pendingApprovalCount > 0 ? (
                       <span
-                        className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-red-500 ring-2 ring-background"
+                        className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-accent-pink ring-2 ring-background"
                         title={`${pendingApprovalCount} items need attention`}
                         aria-label={`${pendingApprovalCount} items need attention`}
                       />
                     ) : null}
                   </span>
-                  <span className="hidden max-w-[10rem] truncate text-sm font-semibold sm:block">
+                  <span className="hidden max-w-[10rem] truncate text-sm font-semibold lg:block">
                     {displayName}
                   </span>
                 </Link>

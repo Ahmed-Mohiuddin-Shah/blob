@@ -1,4 +1,9 @@
 import Link from "next/link";
+import { MessageCircle } from "lucide-react";
+import { CollectionCollage } from "@/components/collection-collage";
+import { MorphTarget } from "@/components/morph";
+import { PrintPaper } from "@/components/print-paper";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { FavouriteButton } from "@/components/favourite-button";
@@ -180,92 +185,103 @@ export default async function CollectionDetailPage({
   );
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-      <p className="text-sm">
-        <Link href="/collections" className="text-accent-pink hover:underline">
-          ← Collections
-        </Link>
-      </p>
+    <section className="mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8 sm:pt-8">
+      <BackLink href="/collections" label="Collections" />
 
-      <p className="mt-8 text-xs font-bold uppercase tracking-[0.2em] text-accent-pink">
-        Collection · {collection.items.length}/60
-      </p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-        {collection.name}
-      </h1>
-      <p className="mt-2 text-sm text-secondary">
-        by {collection.user.displayName || collection.user.username}
-      </p>
-
-      {collection.description ? (
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-secondary">
-          {collection.description}
-        </p>
-      ) : null}
-
-      {collection.tags.length > 0 ? (
-        <ul className="mt-6 flex flex-wrap gap-2">
-          {collection.tags.map(({ tag }) => (
-            <li
-              key={tag.id.toString()}
-              className="rounded-full border border-divider bg-surface px-3 py-1 text-xs text-secondary"
-            >
-              {tag.name}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      <div className="mt-6 flex flex-wrap gap-3">
-        <FavouriteButton
-          subjectType={FAVORITE_SUBJECT.collection}
-          subjectId={collection.id.toString()}
-          initialFavourited={favourited}
-          initialLikesCount={Number(collection.likesCount)}
-          signedIn={signedIn}
-          signInHref={signInHref}
-          variant="pill"
-        />
-        {isOwner ? (
-          <CollectionDetailActions
-            slug={collection.slug}
-            name={collection.name}
-            description={collection.description ?? ""}
-            tags={collection.tags.map(({ tag }) => tag.name).join(", ")}
+      <div className="mt-6 flex flex-col gap-8 sm:flex-row sm:items-center sm:gap-12">
+        <MorphTarget
+          name={`collection-${collection.slug}`}
+          className="w-44 shrink-0 sm:w-56 lg:w-72"
+        >
+          <CollectionCollage
+            urls={stickerCards
+              .map((s) => s.thumbUrl)
+              .filter((u): u is string => !!u)
+              .slice(0, 5)}
+            seed={collection.id.toString()}
+            alt=""
           />
-        ) : null}
-        <CollectionPrintActions
-          collectionSlug={collection.slug}
-          stickerIds={stickerIds.map((id) => id.toString())}
-          sheetIds={readySheets.map((s) => s.id.toString())}
-          packIds={combinePacks.map((p) => p.id.toString())}
-          packSheetIds={combinePacks.flatMap((p) =>
-            p.sheets.map((ps) => ps.sheetId.toString()),
-          )}
-          linkedPackSlug={collection.linkedPack?.slug ?? null}
-          canManagePack={isOwner}
-          signedIn={signedIn}
-          signInHref={signInHref}
-        />
+        </MorphTarget>
+        <div className="min-w-0 flex-1">
+          <h1 className="name-title">
+            {collection.name}
+          </h1>
+          <p className="mt-2 text-sm text-secondary">
+            by {collection.user.displayName || collection.user.username} ·{" "}
+            {collection.items.length}/60
+          </p>
+
+          {collection.description ? (
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-secondary">
+              {collection.description}
+            </p>
+          ) : null}
+
+          {collection.tags.length > 0 ? (
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {collection.tags.map(({ tag }) => (
+                <li
+                  key={tag.id.toString()}
+                  className="rounded-full bg-surface px-3 py-1 text-xs text-secondary"
+                >
+                  {tag.name}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <FavouriteButton
+              subjectType={FAVORITE_SUBJECT.collection}
+              subjectId={collection.id.toString()}
+              initialFavourited={favourited}
+              initialLikesCount={Number(collection.likesCount)}
+              signedIn={signedIn}
+              signInHref={signInHref}
+              variant="pill"
+            />
+            <Link
+              href={`/collections/${collection.slug}/whatsapp`}
+              className="btn btn-quiet"
+            >
+              <MessageCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+              WhatsApp pack
+            </Link>
+            {isOwner ? (
+              <CollectionDetailActions
+                slug={collection.slug}
+                name={collection.name}
+                description={collection.description ?? ""}
+                tags={collection.tags.map(({ tag }) => tag.name).join(", ")}
+              />
+            ) : null}
+            <CollectionPrintActions
+              collectionSlug={collection.slug}
+              stickerIds={stickerIds.map((id) => id.toString())}
+              sheetIds={readySheets.map((s) => s.id.toString())}
+              packIds={combinePacks.map((p) => p.id.toString())}
+              packSheetIds={combinePacks.flatMap((p) =>
+                p.sheets.map((ps) => ps.sheetId.toString()),
+              )}
+              linkedPackSlug={collection.linkedPack?.slug ?? null}
+              canManagePack={isOwner}
+              signedIn={signedIn}
+              signInHref={signInHref}
+            />
+          </div>
+        </div>
       </div>
 
       {readySheets.length > 0 || readyPacks.length > 0 ? (
-        <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-14 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-5">
           {readySheets.map((s) => (
             <div
               key={s.id.toString()}
-              className="relative overflow-hidden rounded-[1.5rem] border border-divider bg-surface"
+              className="group relative"
             >
               <Link href={`/prints/sheets/${s.slug}`} className="block">
-                <div className="aspect-[3/4] bg-badge">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/api/sheets/${s.id}/media/png`}
-                    alt=""
-                    className="h-full w-full object-contain p-2"
-                  />
-                </div>
-                <p className="truncate px-3 py-2 text-sm font-semibold">
+                <PrintPaper src={`/api/sheets/${s.id}/media/png`} />
+                <p className="truncate px-1 pt-4 text-sm font-semibold">
                   {s.name}
                 </p>
               </Link>
@@ -282,18 +298,11 @@ export default async function CollectionDetailPage({
           {readyPacks.map((p) => (
             <div
               key={p.id.toString()}
-              className="relative overflow-hidden rounded-[1.5rem] border border-divider bg-surface"
+              className="group relative"
             >
               <Link href={`/prints/packs/${p.slug}`} className="block">
-                <div className="aspect-square bg-badge">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/api/packs/${p.id}/media/png`}
-                    alt=""
-                    className="h-full w-full object-contain p-2"
-                  />
-                </div>
-                <p className="truncate px-3 py-2 text-sm font-semibold">
+                <PrintPaper src={`/api/packs/${p.id}/media/png`} />
+                <p className="truncate px-1 pt-4 text-sm font-semibold">
                   {p.name}
                 </p>
               </Link>
@@ -310,7 +319,7 @@ export default async function CollectionDetailPage({
         </div>
       ) : null}
 
-      <div className="mt-10">
+      <div className="mt-14">
         <StickerGrid items={stickerCards} />
       </div>
     </section>

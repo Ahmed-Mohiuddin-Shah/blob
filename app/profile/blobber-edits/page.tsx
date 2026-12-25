@@ -17,7 +17,7 @@ export default async function ProfileBlobberEditsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Blobber profile edits</h1>
+      <h1 className="section-title">Blobber profile edits</h1>
       <p className="mt-1 text-sm text-secondary">
         Open a request to compare live vs proposed embedded profile previews.
       </p>

@@ -3,11 +3,11 @@
  * Corner digits are sequence markers for prompts — not sticker content.
  */
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { spawn } from "node:child_process";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
+import { probeDurationSec, resolveFfmpeg, run } from "../ffmpeg";
 
 const FRAME_COUNT = 6;
 const TILE = 170;
@@ -21,39 +21,6 @@ export function isMotionMime(mime: string | null | undefined): boolean {
     m === "image/webp" ||
     m.startsWith("video/")
   );
-}
-
-async function resolveFfmpeg(): Promise<string> {
-  try {
-    const mod = await import("ffmpeg-static");
-    const p = (mod as { default?: string }).default ?? (mod as unknown as string);
-    if (p) return p;
-  } catch {
-    /* PATH */
-  }
-  return "ffmpeg";
-}
-
-function run(
-  bin: string,
-  args: string[],
-): Promise<{ code: number; stderr: string }> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { stdio: ["ignore", "ignore", "pipe"] });
-    let stderr = "";
-    child.stderr?.on("data", (d: Buffer) => {
-      stderr += d.toString();
-    });
-    child.on("error", reject);
-    child.on("close", (code) => resolve({ code: code ?? 1, stderr }));
-  });
-}
-
-async function probeDurationSec(path: string, ffmpeg: string): Promise<number> {
-  const { stderr } = await run(ffmpeg, ["-i", path]);
-  const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(stderr);
-  if (!m) return 1;
-  return Math.max(0.1, Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]));
 }
 
 /** Dump all GIF frames then pick 6 evenly — avoids sharp disposal/black-frame bugs. */

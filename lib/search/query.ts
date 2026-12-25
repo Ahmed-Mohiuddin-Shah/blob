@@ -182,7 +182,7 @@ export async function meiliFederatedSearch(opts: {
   }
 
   if (!isMeiliConfigured() || !(await ensureMeiliIndexes())) {
-    return { engine: "prisma", hits: await prismaFallback(q, limit) };
+    return { engine: "prisma", hits: await hydratePreviewUrls(await prismaFallback(q, limit)) };
   }
 
   const meili = getMeili()!;

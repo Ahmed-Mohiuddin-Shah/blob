@@ -64,7 +64,7 @@ function SimilarInLibrary({ stickerId }: { stickerId: string }) {
 
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-secondary">
+      <p className="text-sm font-semibold text-secondary">
         Similar in library
       </p>
       <div className="mt-2 grid grid-cols-5 gap-2">
@@ -73,9 +73,9 @@ function SimilarInLibrary({ stickerId }: { stickerId: string }) {
             key={s.id}
             href={`/stickers/${s.slug}`}
             title={s.title}
-            className="aspect-square overflow-hidden rounded-2xl border border-divider bg-background"
+            className="aspect-square overflow-hidden rounded-field bg-background"
           >
-            <StickerMedia src={s.thumbUrl} seed={s.title} alt={s.title} />
+            <StickerMedia src={s.thumbUrl} alt={s.title} />
           </Link>
         ))}
       </div>
@@ -170,38 +170,37 @@ export function StickerModerationList({
   return (
     <div className="space-y-4">
       {error ? (
-        <p className="text-sm text-accent-orange" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
       {items.map((item) => (
         <div
           key={item.id}
-          className="flex flex-col gap-4 rounded-[1.5rem] border border-divider bg-surface p-4"
+          className="flex flex-col gap-4 rounded-field bg-surface p-4"
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <div className="flex shrink-0 gap-2">
               {item.prevThumbUrl ? (
                 <a
                   href={`/stickers/${item.slug}`}
-                  className="h-24 w-24 overflow-hidden rounded-2xl opacity-70"
+                  className="h-24 w-24 overflow-hidden rounded-field opacity-70"
                   title="Previous revision"
                 >
                   <StickerMedia
                     src={item.prevThumbUrl}
-                    seed={`${item.title}-prev`}
                     alt={`${item.title} previous`}
                   />
                 </a>
               ) : null}
               <a
                 href={`/stickers/${item.slug}`}
-                className="h-24 w-24 overflow-hidden rounded-2xl"
+                className="h-24 w-24 overflow-hidden rounded-field"
                 title={item.prevThumbUrl ? "Current revision" : undefined}
               >
                 <StickerMedia
                   src={item.thumbUrl}
-                  seed={item.title}
+                 
                   alt={item.title}
                 />
               </a>
@@ -220,12 +219,12 @@ export function StickerModerationList({
               </p>
               {item.processingStatus === PROCESSING_STATUS.failed &&
               item.processingError ? (
-                <p className="mt-2 text-xs text-accent-orange" role="alert">
+                <p className="mt-2 text-xs text-danger" role="alert">
                   {item.processingError}
                 </p>
               ) : null}
               {item.moderationNote ? (
-                <p className="mt-2 text-xs text-accent-orange">
+                <p className="mt-2 text-xs text-pink-text">
                   Note: {item.moderationNote}
                 </p>
               ) : null}
@@ -236,14 +235,14 @@ export function StickerModerationList({
                     onChange={(e) => setNote(e.target.value)}
                     rows={3}
                     placeholder="What should they change?"
-                    className="w-full rounded-2xl border border-divider bg-background px-3 py-2 text-sm outline-none focus:border-accent-pink/50"
+                    className="w-full rounded-field bg-background px-3 py-2 text-sm outline-none"
                   />
                   <div className="flex flex-wrap gap-2">
                     <BusyButton
                       type="button"
                       busy={busyId === item.id}
                       onClick={() => requestEdit(item.id)}
-                      className="rounded-full bg-accent-gradient px-4 py-2 text-xs font-semibold text-white"
+                      className="btn btn-accent"
                     >
                       Send edit request
                     </BusyButton>
@@ -253,7 +252,7 @@ export function StickerModerationList({
                         setNoteFor(null);
                         setNote("");
                       }}
-                      className="rounded-full border border-divider px-4 py-2 text-xs font-semibold text-secondary"
+                      className="btn bg-badge"
                     >
                       Cancel
                     </button>
@@ -268,7 +267,7 @@ export function StickerModerationList({
                     type="button"
                     busy={busyId === item.id}
                     onClick={() => void reprocess(item.id)}
-                    className="rounded-full bg-accent-gradient px-4 py-2 text-xs font-semibold text-white"
+                    className="btn btn-accent"
                   >
                     Retry
                   </BusyButton>
@@ -278,7 +277,7 @@ export function StickerModerationList({
                   busy={busyId === item.id}
                   disabled={item.processingStatus !== PROCESSING_STATUS.ready}
                   onClick={() => act(item.id, "approve")}
-                  className="rounded-full bg-accent-gradient px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                  className="btn btn-accent"
                 >
                   Approve
                 </BusyButton>
@@ -290,19 +289,19 @@ export function StickerModerationList({
                     setNote("");
                     setError(null);
                   }}
-                  className="rounded-full border border-divider bg-background px-4 py-2 text-xs font-semibold text-secondary"
+                  className="btn bg-background"
                 >
                   Request edit
                 </BusyButton>
                 <Link
                   href={`/stickers/${item.slug}/compose`}
-                  className="rounded-full border border-divider bg-background px-4 py-2 text-xs font-semibold text-secondary"
+                  className="btn bg-background"
                 >
                   Composition
                 </Link>
                 <Link
                   href={`/stickers/${item.slug}/edit`}
-                  className="rounded-full border border-divider bg-background px-4 py-2 text-xs font-semibold text-secondary"
+                  className="btn bg-background"
                 >
                   Edit
                 </Link>
@@ -318,7 +317,7 @@ export function StickerModerationList({
                     }
                     void act(item.id, "reject");
                   }}
-                  className="rounded-full border border-divider bg-background px-4 py-2 text-xs font-semibold text-accent-orange"
+                  className="btn bg-background text-pink-text"
                 >
                   Reject
                 </BusyButton>
@@ -328,7 +327,7 @@ export function StickerModerationList({
                 type="button"
                 busy={busyId === item.id}
                 onClick={() => void reprocess(item.id)}
-                className="rounded-full bg-accent-gradient px-4 py-2 text-xs font-semibold text-white"
+                className="btn btn-accent"
               >
                 Retry
               </BusyButton>

@@ -80,7 +80,7 @@ export function ProcessingLogsList({ initialQ }: { initialQ: string }) {
   return (
     <div>
       <form onSubmit={submit} className="max-w-md">
-        <div className="flex items-center rounded-full border border-divider bg-surface p-1">
+        <div className="flex items-center rounded-full bg-surface p-1">
           <div className="flex h-9 w-9 items-center justify-center text-inactive">
             <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden />
           </div>
@@ -93,7 +93,7 @@ export function ProcessingLogsList({ initialQ }: { initialQ: string }) {
           />
           <button
             type="submit"
-            className="rounded-full bg-accent-gradient px-4 py-1.5 text-xs font-semibold text-white"
+            className="rounded-full bg-accent-gradient px-4 py-1.5 text-xs font-semibold text-on-accent"
           >
             Search
           </button>
@@ -101,7 +101,7 @@ export function ProcessingLogsList({ initialQ }: { initialQ: string }) {
       </form>
 
       {error ? (
-        <p className="mt-4 text-sm text-accent-orange" role="alert">
+        <p className="mt-4 text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
@@ -117,11 +117,11 @@ export function ProcessingLogsList({ initialQ }: { initialQ: string }) {
           {items.map((e) => (
             <li
               key={e.id}
-              className="rounded-[1.5rem] border border-divider bg-surface px-4 py-3 text-sm"
+              className="rounded-field bg-surface px-4 py-3 text-sm"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-semibold">
-                  <span className="text-accent-orange">{e.subjectType}</span>
+                  <span className="text-pink-text">{e.subjectType}</span>
                   {" · "}
                   {e.subjectTitle}
                 </p>
@@ -130,7 +130,7 @@ export function ProcessingLogsList({ initialQ }: { initialQ: string }) {
                 </time>
               </div>
               <p className="mt-1 text-xs text-secondary">#{e.subjectId}</p>
-              <p className="mt-2 whitespace-pre-wrap text-xs text-accent-orange">
+              <p className="mt-2 whitespace-pre-wrap text-xs text-pink-text">
                 {e.message}
               </p>
             </li>

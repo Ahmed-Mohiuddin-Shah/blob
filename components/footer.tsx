@@ -7,29 +7,28 @@ export function Footer() {
       <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 text-sm text-secondary sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div className="flex items-center gap-2">
           <Logo size="xs" />
-          <span>BLOB</span>
         </div>
 
-        <div className="flex flex-wrap gap-5">
-          <Link href="/about" className="transition-colors hover:text-foreground">
+        <div className="flex flex-wrap gap-x-5 gap-y-1">
+          <Link href="/about" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
             About
           </Link>
-          <Link href="/stickers" className="transition-colors hover:text-foreground">
+          <Link href="/stickers" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
             Stickers
           </Link>
-          <Link href="/blobbers" className="transition-colors hover:text-foreground">
+          <Link href="/blobbers" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
             Blobbers
           </Link>
-          <Link href="/prints" className="transition-colors hover:text-foreground">
+          <Link href="/prints" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
             Prints
           </Link>
-          <Link href="/collections" className="transition-colors hover:text-foreground">
+          <Link href="/collections" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
             Collections
           </Link>
-          <Link href="/terms" className="transition-colors hover:text-foreground">
+          <Link href="/terms" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
             Terms
           </Link>
-          <Link href="/privacy" className="transition-colors hover:text-foreground">
+          <Link href="/privacy" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
             Privacy
           </Link>
         </div>

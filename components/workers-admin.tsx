@@ -84,8 +84,8 @@ function CreateKeyForm() {
   );
 
   return (
-    <div className="rounded-[28px] bg-surface p-5 ring-1 ring-divider">
-      <h2 className="text-sm font-bold uppercase tracking-wider text-inactive">
+    <div className="rounded-card bg-surface p-5">
+      <h2 className="text-sm font-semibold text-secondary">
         Create worker key
       </h2>
       <form action={action} className="mt-3 flex flex-wrap items-end gap-2">
@@ -95,23 +95,23 @@ function CreateKeyForm() {
             name="name"
             required
             placeholder="studio-gpu-1"
-            className="mt-1 block w-56 rounded-xl border border-divider bg-background px-3 py-2 text-sm"
+            className="mt-1 block w-56 rounded-xl bg-background px-3 py-2 text-sm"
           />
         </label>
         <BusyButton
           type="submit"
           busy={pending}
-          className="rounded-full bg-accent-gradient px-4 py-2 text-sm font-semibold text-white"
+          className="btn btn-accent"
         >
           Create
         </BusyButton>
       </form>
       {state.error ? (
-        <p className="mt-2 text-sm text-red-500">{state.error}</p>
+        <p className="mt-2 text-sm text-danger">{state.error}</p>
       ) : null}
       {state.secret ? (
-        <div className="mt-4 rounded-2xl bg-background p-4 ring-1 ring-accent-pink/30">
-          <p className="text-xs font-bold uppercase tracking-wider text-inactive">
+        <div className="mt-4 rounded-field bg-background p-4 ring-1 ring-accent-pink/30">
+          <p className="text-sm font-semibold text-secondary">
             Copy now — shown once
           </p>
           <code className="mt-2 block break-all text-sm text-foreground">
@@ -137,12 +137,12 @@ function RevokeKeyForm({ keyId }: { keyId: string }) {
       <BusyButton
         type="submit"
         busy={pending}
-        className="rounded-full px-3 py-1.5 text-xs font-semibold text-red-500 ring-1 ring-red-500/40"
+        className="rounded-full px-3 py-1.5 text-xs font-semibold text-danger ring-1 ring-red-500/40"
       >
         Revoke
       </BusyButton>
       {state.error ? (
-        <span className="ml-2 text-xs text-red-500">{state.error}</span>
+        <span className="ml-2 text-xs text-danger">{state.error}</span>
       ) : null}
     </form>
   );
@@ -165,13 +165,13 @@ function PingForm({ workerId }: { workerId: string }) {
       </BusyButton>
       {state.ok ? (
         <span
-          className={`text-xs font-semibold ${state.alive ? "text-emerald-500" : "text-red-500"}`}
+          className={`text-xs font-semibold ${state.alive ? "text-emerald-500" : "text-danger"}`}
         >
           {state.alive ? "pong" : "no reply"}
         </span>
       ) : null}
       {state.error ? (
-        <span className="text-xs text-red-500">{state.error}</span>
+        <span className="text-xs text-danger">{state.error}</span>
       ) : null}
     </form>
   );
@@ -199,10 +199,10 @@ export function WorkersAdmin({
   return (
     <div className="space-y-10">
       <section>
-        <h2 className="text-sm font-bold uppercase tracking-wider text-inactive">
+        <h2 className="text-sm font-semibold text-secondary">
           Search
         </h2>
-        <div className="mt-3 rounded-[28px] bg-surface px-5 py-4 ring-1 ring-divider">
+        <div className="mt-3 rounded-card bg-surface px-5 py-4">
           {!meili.configured ? (
             <p className="text-sm text-secondary">
               Meilisearch not configured — Prisma text fallback only.
@@ -230,10 +230,10 @@ export function WorkersAdmin({
       </section>
 
       <section>
-        <h2 className="text-sm font-bold uppercase tracking-wider text-inactive">
+        <h2 className="text-sm font-semibold text-secondary">
           Catalog reindex
         </h2>
-        <div className="mt-3 rounded-[28px] bg-surface px-5 py-4 ring-1 ring-divider">
+        <div className="mt-3 rounded-card bg-surface px-5 py-4">
           {!reindex ? (
             <p className="text-sm text-secondary">No catalog_reindex job yet.</p>
           ) : (
@@ -241,10 +241,10 @@ export function WorkersAdmin({
               <p className="font-semibold">
                 {reindex.status.replace(/_/g, " ")}
                 {reindex.ownerAppInstanceId ? (
-                  <span className="ml-2 text-xs font-bold uppercase tracking-wider text-inactive">
+                  <span className="ml-2 text-sm font-semibold text-secondary">
                     owner {reindex.ownerAppInstanceId}
                     {reindex.ownerAppInstanceId === selfAppInstanceId ? (
-                      <span className="ml-1 text-accent-pink">this instance</span>
+                      <span className="ml-1 text-pink-text">this instance</span>
                     ) : null}
                   </span>
                 ) : null}
@@ -258,7 +258,7 @@ export function WorkersAdmin({
                 {new Date(reindex.updatedAt).toLocaleString()}
               </p>
               {reindex.lastError ? (
-                <p className="mt-2 text-xs text-red-500">{reindex.lastError}</p>
+                <p className="mt-2 text-xs text-danger">{reindex.lastError}</p>
               ) : null}
             </>
           )}
@@ -266,10 +266,10 @@ export function WorkersAdmin({
       </section>
 
       <section>
-        <h2 className="text-sm font-bold uppercase tracking-wider text-inactive">
+        <h2 className="text-sm font-semibold text-secondary">
           Job queue
         </h2>
-        <div className="mt-3 rounded-[28px] bg-surface px-5 py-4 ring-1 ring-divider">
+        <div className="mt-3 rounded-card bg-surface px-5 py-4">
           <p className="text-sm text-secondary">
             pending {jobs.pending} · leased {jobs.leased} · running{" "}
             {jobs.running}
@@ -289,7 +289,7 @@ export function WorkersAdmin({
       </section>
 
       <section>
-        <h2 className="text-sm font-bold uppercase tracking-wider text-inactive">
+        <h2 className="text-sm font-semibold text-secondary">
           Control plane
         </h2>
         {appInstances.length === 0 ? (
@@ -297,7 +297,7 @@ export function WorkersAdmin({
             No app instances heartbeating yet.
           </p>
         ) : (
-          <ul className="mt-3 divide-y divide-divider rounded-[28px] bg-surface ring-1 ring-divider">
+          <ul className="mt-3 divide-y divide-divider rounded-card bg-surface">
             {appInstances.map((a) => (
               <li key={a.id} className="px-5 py-4">
                 <p className="font-semibold">
@@ -308,7 +308,7 @@ export function WorkersAdmin({
                   />
                   {a.id}
                   {a.isSelf ? (
-                    <span className="ml-2 text-xs font-bold uppercase tracking-wider text-accent-pink">
+                    <span className="ml-2 text-sm font-semibold text-pink-text">
                       this instance
                     </span>
                   ) : null}
@@ -324,13 +324,13 @@ export function WorkersAdmin({
       </section>
 
       <section>
-        <h2 className="text-sm font-bold uppercase tracking-wider text-inactive">
+        <h2 className="text-sm font-semibold text-secondary">
           Fleet
         </h2>
         {workers.length === 0 ? (
           <p className="mt-3 text-sm text-secondary">No workers registered yet.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-divider rounded-[28px] bg-surface ring-1 ring-divider">
+          <ul className="mt-3 divide-y divide-divider rounded-card bg-surface">
             {workers.map((w) => (
               <li
                 key={w.id}
@@ -367,7 +367,7 @@ export function WorkersAdmin({
                           key={j.jobId}
                           className="truncate text-xs font-semibold text-foreground"
                         >
-                          <span className="text-accent-pink">processing</span>
+                          <span className="text-pink-text">processing</span>
                           {" · "}
                           {j.type.replace(/_/g, " ")}
                           {" · "}
@@ -392,13 +392,13 @@ export function WorkersAdmin({
         <>
           <CreateKeyForm />
           <section>
-            <h2 className="text-sm font-bold uppercase tracking-wider text-inactive">
+            <h2 className="text-sm font-semibold text-secondary">
               API keys
             </h2>
             {keys.length === 0 ? (
               <p className="mt-3 text-sm text-secondary">No keys yet.</p>
             ) : (
-              <ul className="mt-3 divide-y divide-divider rounded-[28px] bg-surface ring-1 ring-divider">
+              <ul className="mt-3 divide-y divide-divider rounded-card bg-surface">
                 {keys.map((k) => (
                   <li
                     key={k.id}

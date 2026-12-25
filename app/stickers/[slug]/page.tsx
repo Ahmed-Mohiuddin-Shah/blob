@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -12,9 +13,11 @@ import {
   RelatedStickersFallback,
   RelatedStickersSection,
 } from "@/components/related-stickers-section";
+import { MorphTarget } from "@/components/morph";
+import { SendButton } from "@/components/send-button";
+import { StickerWell } from "@/components/blob-well";
 import { StickerDownloadButtons } from "@/components/sticker-download-buttons";
 import { StickerFailedActions } from "@/components/sticker-failed-actions";
-import { StickerMedia } from "@/components/sticker-media";
 import { StickerSuperadminPurge } from "@/components/sticker-superadmin-purge";
 import { WhatsAppShareButton } from "@/components/whatsapp-share-button";
 import { getSession, signInUrl } from "@/lib/auth";
@@ -33,7 +36,7 @@ import {
   isPublicBrowseable,
   isStickerEditor,
   previewMediaKind,
-  stickerTypeFromKinds,
+  stickerPreviewUrl,
   videoHasAudio,
   whatsappOgImageKind,
 } from "@/lib/stickers";
@@ -196,7 +199,6 @@ export default async function StickerDetailPage({
     };
   }
 
-  const type = stickerTypeFromKinds(sticker.media.map((m) => m.kind));
   const displayKind = previewMediaKind(sticker.media);
   const hasAudio = videoHasAudio(sticker.media);
 
@@ -206,76 +208,140 @@ export default async function StickerDetailPage({
     : null;
 
   const showRelated = isPublicBrowseable(sticker);
+  const mediaUrl = `/api/stickers/${sticker.id}/media/${displayKind}`;
+  const pageUrl = `${publicBase()}/stickers/${sticker.slug}`;
+  const shareable = canAccessSticker(sticker, { viewerId: null, isAdmin: false });
+  const signInHref = signInUrl({ redirectTo: `/stickers/${sticker.slug}` });
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-      <p className="text-sm">
-        <Link href="/stickers" className="text-accent-pink hover:underline">
-          ← Stickers
-        </Link>
-      </p>
+    <section className="mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8 sm:pt-8">
+      <BackLink href="/stickers" label="Stickers" />
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-2 lg:items-start">
-        <div className="overflow-hidden rounded-[2rem] border border-divider bg-surface">
-          <StickerMedia
-            src={`/api/stickers/${sticker.id}/media/${displayKind}`}
-            seed={sticker.title}
+      <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-16">
+        <MorphTarget
+          name={`sticker-${sticker.slug}`}
+          className="mx-auto w-full max-w-[34rem] lg:sticky lg:top-28 lg:self-start"
+        >
+          <StickerWell
+            id={sticker.id.toString()}
+            src={mediaUrl}
+            poster={stickerPreviewUrl(sticker.id, sticker.media)}
             alt={sticker.title}
             video={displayKind === "video"}
             soundToggle={!!hasAudio}
+            priority
           />
-        </div>
+        </MorphTarget>
 
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent-pink">
-              {type}
-              {sticker.category ? ` · ${sticker.category.name}` : ""}
-            </p>
-            {hasAudio === false ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-divider bg-surface px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-secondary">
-                <VolumeX className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
-                No sound
-              </span>
-            ) : null}
-          </div>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-            {sticker.title}
-          </h1>
-          <div className="mt-2">
+        <div className="min-w-0">
+          <h1 className="name-title">{sticker.title}</h1>
+          <div className="mt-3 text-base">
             <AttributionCredit
               label={creditLabel}
               sourceUrl={sticker.sourceUrl}
               blobberHref={blobberHref}
               showInfo={!!sticker.sourceUrl}
-              className="text-sm [&_span]:text-sm"
+              className="[&_span]:text-base"
             />
           </div>
+          {hasAudio === false ? (
+            <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-secondary">
+              <VolumeX className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+              No sound
+            </p>
+          ) : null}
+
+          <div className="mt-7 flex flex-wrap gap-2.5">
+            {shareable ? (
+              <SendButton
+                mediaUrl={mediaUrl}
+                pageUrl={pageUrl}
+                title={sticker.title}
+              />
+            ) : null}
+            <FavouriteButton
+              subjectType={FAVORITE_SUBJECT.sticker}
+              subjectId={sticker.id.toString()}
+              initialFavourited={favourited}
+              initialLikesCount={Number(sticker.likesCount)}
+              signedIn={!!viewerId}
+              signInHref={signInHref}
+              variant="pill"
+            />
+            <AddToCollectionButton
+              stickerId={sticker.id.toString()}
+              initialInCollection={inCollection}
+              signedIn={!!viewerId}
+              signInHref={signInHref}
+              variant="pill"
+            />
+            {canRemix ? (
+              <Link href={`/stickers/${sticker.slug}/remix`} className="btn btn-quiet">
+                <Blender className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                Remix
+              </Link>
+            ) : null}
+            {shareable ? <WhatsAppShareButton pageUrl={pageUrl} /> : null}
+            {(isOwner || isAdmin) &&
+            canOwnerEditSticker(sticker.moderationStatus) ? (
+              <>
+                <Link
+                  href={`/stickers/${sticker.slug}/compose`}
+                  className="btn btn-quiet"
+                >
+                  Edit composition
+                </Link>
+                <Link
+                  href={`/stickers/${sticker.slug}/edit`}
+                  className="btn btn-quiet"
+                >
+                  Edit metadata
+                </Link>
+              </>
+            ) : null}
+          </div>
+          {(isOwner || isAdmin) &&
+          !canOwnerEditSticker(sticker.moderationStatus) ? (
+            <p className="mt-3 text-sm text-secondary">
+              Waiting for review — editing unlocks after approval or when an
+              admin requests changes.
+            </p>
+          ) : null}
+
+          {sticker.description ? (
+            <p className="mt-8 max-w-prose text-base leading-relaxed">
+              {sticker.description}
+            </p>
+          ) : null}
 
           {sticker.remixedFrom ? (
-            <p className="mt-3 text-sm text-secondary">
+            <p className="mt-4 text-sm text-secondary">
               Remixed from{" "}
               <Link
                 href={`/stickers/${sticker.remixedFrom.slug}`}
-                className="font-semibold text-accent-pink hover:underline"
+                className="font-semibold text-pink-text hover:underline"
               >
                 {sticker.remixedFrom.title}
               </Link>
             </p>
           ) : null}
 
-          {sticker.description ? (
-            <p className="mt-6 text-sm leading-relaxed text-secondary">
-              {sticker.description}
-            </p>
-          ) : null}
-
-          {sticker.tags.length > 0 ? (
+          {sticker.category || sticker.tags.length > 0 ? (
             <ul className="mt-6 flex flex-wrap gap-2">
+              {sticker.category ? (
+                <li>
+                  <Link
+                    href={`/stickers?category=${encodeURIComponent(sticker.category.slug)}`}
+                    className="inline-flex min-h-9 items-center rounded-full bg-foreground px-4 text-sm font-semibold text-background"
+                  >
+                    {sticker.category.name}
+                  </Link>
+                </li>
+              ) : null}
               {sticker.tags.map(({ tag }) => (
                 <li
                   key={tag.id.toString()}
-                  className="rounded-full border border-divider bg-surface px-3 py-1 text-xs text-secondary"
+                  className="inline-flex min-h-9 items-center rounded-full bg-surface px-4 text-sm"
                 >
                   {tag.name}
                 </li>
@@ -299,7 +365,7 @@ export default async function StickerDetailPage({
           />
 
           {(isOwner || isAdmin) && !isPublicBrowseable(sticker) ? (
-            <p className="mt-6 text-xs text-inactive">
+            <p className="mt-6 text-sm text-secondary">
               Status: {sticker.moderationStatus.replaceAll("_", " ")} ·{" "}
               {sticker.processingStatus}
               {sticker.visibility !== VISIBILITY.public
@@ -320,73 +386,16 @@ export default async function StickerDetailPage({
             <StickerSuperadminPurge stickerId={sticker.id.toString()} />
           ) : null}
 
-          <div className="mt-6 flex flex-wrap gap-3">
-            <FavouriteButton
-              subjectType={FAVORITE_SUBJECT.sticker}
-              subjectId={sticker.id.toString()}
-              initialFavourited={favourited}
-              initialLikesCount={Number(sticker.likesCount)}
-              signedIn={!!viewerId}
-              signInHref={signInUrl({ redirectTo: `/stickers/${sticker.slug}` })}
-              variant="pill"
-            />
-            <AddToCollectionButton
-              stickerId={sticker.id.toString()}
-              initialInCollection={inCollection}
-              signedIn={!!viewerId}
-              signInHref={signInUrl({ redirectTo: `/stickers/${sticker.slug}` })}
-              variant="pill"
-            />
-            {canAccessSticker(sticker, { viewerId: null, isAdmin: false }) ? (
-              <WhatsAppShareButton
-                pageUrl={`${publicBase()}/stickers/${sticker.slug}`}
-              />
-            ) : null}
-            {canRemix ? (
-              <Link
-                href={`/stickers/${sticker.slug}/remix`}
-                className="inline-flex items-center gap-2 rounded-full bg-accent-gradient px-5 py-2.5 text-sm font-semibold text-white"
-              >
-                <Blender className="h-4 w-4" strokeWidth={1.75} />
-                Remix
-              </Link>
-            ) : null}
-            {(isOwner || isAdmin) &&
-            canOwnerEditSticker(sticker.moderationStatus) ? (
-              <>
-                <Link
-                  href={`/stickers/${sticker.slug}/compose`}
-                  className="inline-flex items-center rounded-full border border-divider bg-surface px-5 py-2.5 text-sm font-semibold hover:border-accent-pink/40"
-                >
-                  Edit composition
-                </Link>
-                <Link
-                  href={`/stickers/${sticker.slug}/edit`}
-                  className="inline-flex items-center rounded-full border border-divider bg-surface px-5 py-2.5 text-sm font-semibold hover:border-accent-pink/40"
-                >
-                  Edit metadata
-                </Link>
-              </>
-            ) : null}
-            {(isOwner || isAdmin) &&
-            !canOwnerEditSticker(sticker.moderationStatus) ? (
-              <p className="w-full text-xs text-secondary">
-                Waiting for review — editing unlocks after approval or when an
-                admin requests changes.
-              </p>
-            ) : null}
-          </div>
-
           <AttributionClaimForm
             stickerId={sticker.id.toString()}
             signedIn={viewerId != null}
-            signInHref={signInUrl({ redirectTo: `/stickers/${sticker.slug}` })}
+            signInHref={signInHref}
             defaults={contactDefaults}
             initialBlobber={claimBlobber}
             alreadyPending={!!pendingClaim}
           />
 
-          <p className="mt-4 text-xs text-inactive">
+          <p className="mt-6 text-sm text-secondary">
             Popularity {sticker.popularityScore.toString()} ·{" "}
             {sticker.likesCount.toString()} likes ·{" "}
             {sticker.collectionMembershipCount.toString()} collections ·{" "}

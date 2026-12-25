@@ -97,16 +97,13 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
         </p>
       ) : null}
       {error ? (
-        <p className="text-sm text-metro-pink" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
 
-      <section className="rounded-[2rem] bg-surface p-6 sm:p-8">
-        <p className="text-lg font-bold uppercase tracking-[0.18em] text-accent-pink">
-          Cohorts
-        </p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight">
+      <section className="rounded-card bg-surface p-6 sm:p-8">
+        <h2 className="mt-1 text-3xl font-light tracking-tight">
           App groups
         </h2>
         <p className="mt-2 max-w-2xl text-sm text-secondary">
@@ -122,15 +119,15 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
             return (
               <li
                 key={g.id}
-                className="rounded-3xl border border-divider/40 bg-background p-5"
+                className="rounded-card bg-background p-5"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-inactive">
+                    <p className="text-sm font-semibold text-secondary">
                       {g.key}
                     </p>
                     <input
-                      className="mt-1 w-full max-w-xs rounded-full border border-divider bg-surface px-4 py-2 text-sm"
+                      className="mt-1 w-full max-w-xs rounded-full bg-surface px-4 py-2 text-sm"
                       value={g.name}
                       onChange={(e) =>
                         updateLocalGroup(g.id, { name: e.target.value })
@@ -141,7 +138,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
                     <BusyButton
                       type="button"
                       busy={pending}
-                      className="rounded-full px-4 py-2 text-sm text-metro-pink"
+                      className="rounded-full px-4 py-2 text-sm text-danger"
                       onClick={() =>
                         run(async () => {
                           if (
@@ -176,7 +173,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
                   <label className="text-sm">
                     <span className="text-inactive">Min (force below)</span>
                     <input
-                      className="mt-1 w-full rounded-full border border-divider bg-surface px-4 py-2"
+                      className="mt-1 w-full rounded-full bg-surface px-4 py-2"
                       value={g.minVersion}
                       onChange={(e) =>
                         updateLocalGroup(g.id, { minVersion: e.target.value })
@@ -186,7 +183,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
                   <label className="text-sm">
                     <span className="text-inactive">Latest (suggest below)</span>
                     <input
-                      className="mt-1 w-full rounded-full border border-divider bg-surface px-4 py-2"
+                      className="mt-1 w-full rounded-full bg-surface px-4 py-2"
                       value={g.latestVersion}
                       onChange={(e) =>
                         updateLocalGroup(g.id, {
@@ -198,7 +195,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
                   <label className="text-sm">
                     <span className="text-inactive">Android store URL</span>
                     <input
-                      className="mt-1 w-full rounded-full border border-divider bg-surface px-4 py-2"
+                      className="mt-1 w-full rounded-full bg-surface px-4 py-2"
                       value={g.androidStoreUrl ?? ""}
                       onChange={(e) =>
                         updateLocalGroup(g.id, {
@@ -210,7 +207,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
                   <label className="text-sm">
                     <span className="text-inactive">iOS store URL</span>
                     <input
-                      className="mt-1 w-full rounded-full border border-divider bg-surface px-4 py-2"
+                      className="mt-1 w-full rounded-full bg-surface px-4 py-2"
                       value={g.iosStoreUrl ?? ""}
                       onChange={(e) =>
                         updateLocalGroup(g.id, {
@@ -222,7 +219,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
                   <label className="text-sm sm:col-span-2">
                     <span className="text-inactive">Heading</span>
                     <input
-                      className="mt-1 w-full rounded-full border border-divider bg-surface px-4 py-2"
+                      className="mt-1 w-full rounded-full bg-surface px-4 py-2"
                       value={g.heading ?? ""}
                       onChange={(e) =>
                         updateLocalGroup(g.id, {
@@ -234,7 +231,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
                   <label className="text-sm sm:col-span-2">
                     <span className="text-inactive">Message</span>
                     <input
-                      className="mt-1 w-full rounded-full border border-divider bg-surface px-4 py-2"
+                      className="mt-1 w-full rounded-full bg-surface px-4 py-2"
                       value={g.message ?? ""}
                       onChange={(e) =>
                         updateLocalGroup(g.id, {
@@ -248,7 +245,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
                       GitHub / source repo (no guarantees for self-builds)
                     </span>
                     <input
-                      className="mt-1 w-full rounded-full border border-divider bg-surface px-4 py-2"
+                      className="mt-1 w-full rounded-full bg-surface px-4 py-2"
                       value={g.githubUrl ?? ""}
                       placeholder="https://github.com/…"
                       onChange={(e) =>
@@ -341,7 +338,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
                 <BusyButton
                   type="button"
                   busy={pending}
-                  className="mt-4 rounded-full bg-accent-gradient px-5 py-2 text-sm font-semibold text-white"
+                  className="btn btn-accent mt-4"
                   onClick={() =>
                     run(async () => {
                       const res = await fetch(
@@ -382,30 +379,30 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
           })}
         </ul>
 
-        <div className="mt-8 rounded-3xl border border-dashed border-divider p-5">
+        <div className="mt-8 rounded-card border-dashed p-5 bg-badge">
           <p className="text-sm font-semibold">New group</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <input
               placeholder="key (e.g. beta)"
-              className="rounded-full border border-divider bg-surface px-4 py-2 text-sm"
+              className="rounded-full bg-surface px-4 py-2 text-sm"
               value={newKey}
               onChange={(e) => setNewKey(e.target.value)}
             />
             <input
               placeholder="Display name"
-              className="rounded-full border border-divider bg-surface px-4 py-2 text-sm"
+              className="rounded-full bg-surface px-4 py-2 text-sm"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
             />
             <input
               placeholder="min 0.0.0+0"
-              className="rounded-full border border-divider bg-surface px-4 py-2 text-sm"
+              className="rounded-full bg-surface px-4 py-2 text-sm"
               value={newMin}
               onChange={(e) => setNewMin(e.target.value)}
             />
             <input
               placeholder="latest 0.0.0+0"
-              className="rounded-full border border-divider bg-surface px-4 py-2 text-sm"
+              className="rounded-full bg-surface px-4 py-2 text-sm"
               value={newLatest}
               onChange={(e) => setNewLatest(e.target.value)}
             />
@@ -413,7 +410,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
           <BusyButton
             type="button"
             busy={pending}
-            className="mt-4 rounded-full bg-foreground px-5 py-2 text-sm font-semibold text-background"
+            className="btn btn-solid mt-4"
             onClick={() =>
               run(async () => {
                 const res = await fetch("/api/admin/app-version/groups", {
@@ -443,11 +440,8 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
         </div>
       </section>
 
-      <section className="rounded-[2rem] bg-surface p-6 sm:p-8">
-        <p className="text-lg font-bold uppercase tracking-[0.18em] text-accent-orange">
-          Public binaries
-        </p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight">
+      <section className="rounded-card bg-surface p-6 sm:p-8">
+        <h2 className="mt-1 text-3xl font-light tracking-tight">
           APK / IPA uploads
         </h2>
         <p className="mt-2 max-w-2xl text-sm text-secondary">
@@ -457,8 +451,8 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
         </p>
         {publicGroup ? (
           <div className="mt-6 grid gap-6 sm:grid-cols-2">
-            <div className="rounded-3xl border border-divider/40 bg-background p-5">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-inactive">
+            <div className="rounded-card bg-background p-5">
+              <p className="text-sm font-semibold text-secondary">
                 Android APK
               </p>
               <p className="mt-2 text-sm text-secondary">
@@ -467,7 +461,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
                   : "No APK uploaded"}
               </p>
               <input
-                className="mt-3 w-full rounded-full border border-divider bg-surface px-4 py-2 text-sm"
+                className="mt-3 w-full rounded-full bg-surface px-4 py-2 text-sm"
                 placeholder="version e.g. 1.4.2+90"
                 value={apkVersion}
                 onChange={(e) => setApkVersion(e.target.value)}
@@ -498,8 +492,8 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
                 }}
               />
             </div>
-            <div className="rounded-3xl border border-divider/40 bg-background p-5">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-inactive">
+            <div className="rounded-card bg-background p-5">
+              <p className="text-sm font-semibold text-secondary">
                 iOS IPA
               </p>
               <p className="mt-2 text-sm text-secondary">
@@ -508,7 +502,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
                   : "No IPA uploaded"}
               </p>
               <input
-                className="mt-3 w-full rounded-full border border-divider bg-surface px-4 py-2 text-sm"
+                className="mt-3 w-full rounded-full bg-surface px-4 py-2 text-sm"
                 placeholder="version e.g. 1.4.2+90"
                 value={ipaVersion}
                 onChange={(e) => setIpaVersion(e.target.value)}
@@ -541,15 +535,12 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
             </div>
           </div>
         ) : (
-          <p className="mt-4 text-sm text-metro-pink">Public group missing.</p>
+          <p className="mt-4 text-sm text-danger">Public group missing.</p>
         )}
       </section>
 
-      <section className="rounded-[2rem] bg-surface p-6 sm:p-8">
-        <p className="text-lg font-bold uppercase tracking-[0.18em] text-accent-pink">
-          Deep links
-        </p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight">
+      <section className="rounded-card bg-surface p-6 sm:p-8">
+        <h2 className="mt-1 text-3xl font-light tracking-tight">
           App Links / Universal Links
         </h2>
         <p className="mt-2 max-w-2xl text-sm text-secondary">
@@ -565,7 +556,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
           <label className="text-sm">
             <span className="text-inactive">Android package name</span>
             <input
-              className="mt-1 w-full rounded-full border border-divider bg-background px-4 py-2"
+              className="mt-1 w-full rounded-full bg-background px-4 py-2"
               value={deep.androidPackageName ?? ""}
               onChange={(e) =>
                 setDeep((d) => ({
@@ -578,7 +569,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
           <label className="text-sm">
             <span className="text-inactive">iOS team ID</span>
             <input
-              className="mt-1 w-full rounded-full border border-divider bg-background px-4 py-2"
+              className="mt-1 w-full rounded-full bg-background px-4 py-2"
               value={deep.iosTeamId ?? ""}
               onChange={(e) =>
                 setDeep((d) => ({ ...d, iosTeamId: e.target.value || null }))
@@ -588,7 +579,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
           <label className="text-sm sm:col-span-2">
             <span className="text-inactive">iOS bundle ID</span>
             <input
-              className="mt-1 w-full rounded-full border border-divider bg-background px-4 py-2"
+              className="mt-1 w-full rounded-full bg-background px-4 py-2"
               value={deep.iosBundleId ?? ""}
               onChange={(e) =>
                 setDeep((d) => ({ ...d, iosBundleId: e.target.value || null }))
@@ -600,7 +591,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
               Android SHA-256 fingerprints (one per line)
             </span>
             <textarea
-              className="mt-1 w-full rounded-3xl border border-divider bg-background px-4 py-3 font-mono text-xs"
+              className="mt-1 w-full rounded-card bg-background px-4 py-3 font-mono text-xs"
               rows={4}
               value={fingerprintsText}
               onChange={(e) => setFingerprintsText(e.target.value)}
@@ -611,7 +602,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
               Path prefixes (one per line; default *)
             </span>
             <textarea
-              className="mt-1 w-full rounded-3xl border border-divider bg-background px-4 py-3 font-mono text-xs"
+              className="mt-1 w-full rounded-card bg-background px-4 py-3 font-mono text-xs"
               rows={3}
               value={pathsText}
               onChange={(e) => setPathsText(e.target.value)}
@@ -621,7 +612,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
         <BusyButton
           type="button"
           busy={pending}
-          className="mt-4 rounded-full bg-accent-gradient px-5 py-2 text-sm font-semibold text-white"
+          className="btn btn-accent mt-4"
           onClick={() =>
             run(async () => {
               const fingerprints = fingerprintsText
@@ -658,11 +649,8 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
         </BusyButton>
       </section>
 
-      <section className="rounded-[2rem] bg-surface p-6 sm:p-8">
-        <p className="text-lg font-bold uppercase tracking-[0.18em] text-accent-orange">
-          Members
-        </p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight">
+      <section className="rounded-card bg-surface p-6 sm:p-8">
+        <h2 className="mt-1 text-3xl font-light tracking-tight">
           Assign users
         </h2>
         <p className="mt-2 text-sm text-secondary">
@@ -670,7 +658,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
           current membership.
         </p>
         <input
-          className="mt-4 w-full max-w-md rounded-full border border-divider bg-background px-4 py-2 text-sm"
+          className="mt-4 w-full max-w-md rounded-full bg-background px-4 py-2 text-sm"
           placeholder="Search username, name, email…"
           value={userQ}
           onChange={(e) => setUserQ(e.target.value)}
@@ -691,7 +679,7 @@ export function AppVersionCms({ initialGroups, initialDeepLinks }: Props) {
                 </p>
               </div>
               <select
-                className="rounded-full border border-divider bg-background px-3 py-2 text-sm"
+                className="rounded-full bg-background px-3 py-2 text-sm"
                 value={u.groupId}
                 disabled={pending}
                 onChange={(e) => {

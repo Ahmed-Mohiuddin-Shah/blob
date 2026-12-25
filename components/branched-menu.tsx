@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import type { LucideIcon } from "lucide-react";
@@ -36,7 +37,8 @@ type Props = {
 
 const PAD = 6;
 const MARK = 16;
-const ROW = 36;
+/** Also the height of each row in the stylesheet, through --bm-row. */
+const ROW = 44;
 const INDENT = 40;
 const TRUNK = 14;
 const RADIUS = 10;
@@ -146,6 +148,7 @@ export function BranchedMenu({
     <nav
       ref={navRef}
       className={`branched-menu${className ? ` ${className}` : ""}`}
+      style={{ "--bm-row": `${ROW}px` } as CSSProperties}
     >
       <span ref={markerRef} className="branched-menu__marker" aria-hidden />
       {items.map((item, i) => {

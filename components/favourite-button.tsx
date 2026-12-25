@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FavoriteUiType } from "@/lib/favorites";
 import { BusyButton } from "./busy-button";
+import { LiquidBurst } from "./liquid";
 
 type Props = {
   subjectType: FavoriteUiType;
@@ -33,6 +34,7 @@ export function FavouriteButton({
   const [favourited, setFavourited] = useState(initialFavourited);
   const [likesCount, setLikesCount] = useState(initialLikesCount);
   const [busy, setBusy] = useState(false);
+  const [bursts, setBursts] = useState(0);
   const showLikes = initialLikesCount != null;
 
   async function toggle() {
@@ -43,6 +45,7 @@ export function FavouriteButton({
     setBusy(true);
     const next = !favourited;
     setFavourited(next);
+    if (next) setBursts((n) => n + 1);
     if (showLikes) {
       setLikesCount((c) =>
         c == null ? c : Math.max(0, c + (next ? 1 : -1)),
@@ -87,7 +90,7 @@ export function FavouriteButton({
         type="button"
         busy={busy}
         onClick={() => void toggle()}
-        className={`inline-flex items-center gap-2 rounded-full border border-divider bg-surface px-5 py-2.5 text-sm font-semibold hover:border-accent-pink/40 ${className}`}
+        className={`btn btn-quiet ${className}`}
         aria-pressed={favourited}
         title={favourited ? "Remove favourite" : "Add to favourites"}
       >
@@ -110,17 +113,21 @@ export function FavouriteButton({
   return (
     <BusyButton
       type="button"
-      busy={busy}
-      onClick={() => void toggle()}
-      className={`flex h-11 w-11 items-center justify-center rounded-full bg-badge text-foreground shadow-lg transition hover:scale-105 ${
-        favourited ? "text-accent-pink" : ""
+      busy={false}
+      aria-busy={busy || undefined}
+      onClick={() => {
+        if (!busy) void toggle();
+      }}
+      className={`relative flex h-11 w-11 items-center justify-center rounded-full bg-badge text-foreground transition-transform hover:scale-105 ${
+        favourited ? "text-pink-text" : ""
       } ${className}`}
       aria-pressed={favourited}
       aria-label={favourited ? "Remove favourite" : "Add to favourites"}
       title={favourited ? "Remove favourite" : "Favourite"}
     >
+      {bursts ? <LiquidBurst key={bursts} /> : null}
       <Heart
-        className="h-5 w-5"
+        className="relative h-5 w-5"
         strokeWidth={1.75}
         fill={favourited ? "currentColor" : "none"}
         aria-hidden

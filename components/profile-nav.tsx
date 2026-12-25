@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo } from "react";
 import {
+  ChevronDown,
   Clock,
   Flag,
   Heart,
@@ -35,7 +36,6 @@ type Props = {
   claimsCount: number;
   blobberEditsCount: number;
   blobberAssocCount: number;
-  username: string;
 };
 
 type NavItem = {
@@ -62,7 +62,6 @@ export function ProfileNav({
   claimsCount,
   blobberEditsCount,
   blobberAssocCount,
-  username,
 }: Props) {
   const pathname = usePathname();
 
@@ -265,27 +264,59 @@ export function ProfileNav({
     .map((s, i) => (s.items.some((item) => item.active(pathname)) ? i : -1))
     .filter((i) => i >= 0);
 
+  const here = visibleSections
+    .flatMap((s) => s.items)
+    .find((item) => item.href === activeValue);
+  const waiting = visibleSections
+    .flatMap((s) => s.items)
+    .reduce((n, item) => n + (item.badge ?? 0), 0);
+
+  const menu = (
+    <BranchedMenu
+      items={branchedItems}
+      defaultOpen={defaultOpen.length ? defaultOpen : 0}
+      activeValue={activeValue}
+    />
+  );
+
   return (
     <aside className="w-full shrink-0 sm:w-56">
-      <p className="mb-3 truncate px-3 text-xs font-bold uppercase tracking-wider text-inactive">
-        @{username}
-      </p>
+      {/* On a phone the page comes first: the menu folds into one row, and closes on every move. */}
+      <details key={pathname} className="group sm:hidden">
+        <summary className="btn btn-quiet w-full cursor-pointer list-none justify-between [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2">
+            {here ? (
+              <here.icon className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+            ) : null}
+            {here?.label ?? "Profile menu"}
+          </span>
+          <span className="flex items-center gap-2">
+            {waiting ? (
+              <span className="rounded-full bg-foreground px-2 py-0.5 text-xs text-background">
+                {waiting} waiting
+              </span>
+            ) : null}
+            <ChevronDown
+              className="h-4 w-4 transition-transform duration-200 group-open:rotate-180"
+              strokeWidth={1.75}
+              aria-hidden
+            />
+          </span>
+        </summary>
+        <nav aria-label="Profile" className="pt-4">
+          {menu}
+        </nav>
+      </details>
 
-      <BranchedMenu
-        items={branchedItems}
-        defaultOpen={defaultOpen.length ? defaultOpen : 0}
-        activeValue={activeValue}
-      />
-
-      {canUpload ? (
-        <Link
-          href="/upload"
-          className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent-gradient px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-accent-pink/20 transition-transform hover:scale-[1.02]"
-        >
-          <Upload className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-          Upload sticker
-        </Link>
-      ) : null}
+      <nav aria-label="Profile" className="hidden sm:block">
+        {menu}
+        {canUpload ? (
+          <Link href="/upload" className="btn btn-quiet mt-4">
+            <Upload className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+            Upload sticker
+          </Link>
+        ) : null}
+      </nav>
     </aside>
   );
 }

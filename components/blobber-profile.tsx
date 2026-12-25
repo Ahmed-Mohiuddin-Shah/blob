@@ -1,5 +1,6 @@
 "use client";
 
+import { LiquidTabs } from "@/components/liquid-tabs";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Gift, Link2, MessageCircleHeart } from "lucide-react";
@@ -82,7 +83,7 @@ function PermalinkCopyButton({ blobberId }: { blobberId: string }) {
       onClick={() => void copy()}
       title="Permanent profile link — still works if the display name changes. Click to copy."
       aria-label="Copy permanent profile link"
-      className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-divider bg-background text-secondary transition hover:border-accent-pink/40 hover:text-accent-pink"
+      className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-background text-secondary transition hover:text-pink-text"
     >
       <Link2 className="h-4 w-4" strokeWidth={1.75} aria-hidden />
       <span className="sr-only">
@@ -91,7 +92,7 @@ function PermalinkCopyButton({ blobberId }: { blobberId: string }) {
           : "Copy permanent profile link"}
       </span>
       {copied ? (
-        <span className="pointer-events-none absolute mt-14 rounded-full bg-foreground px-2 py-1 text-[10px] font-semibold text-background">
+        <span className="pointer-events-none absolute mt-14 rounded-full bg-foreground px-2 py-1 text-xs font-semibold text-background">
           Copied
         </span>
       ) : null}
@@ -191,9 +192,9 @@ export function BlobberProfile({ profile }: { profile: Profile }) {
 
   return (
     <div>
-      <div className="relative rounded-[2rem] border border-divider bg-surface">
+      <div className="relative">
         <div
-          className="h-36 overflow-hidden rounded-t-[2rem] bg-accent-gradient sm:h-48"
+          className="h-36 overflow-hidden rounded-card bg-accent-gradient sm:h-56"
           style={
             bannerUrl
               ? {
@@ -205,8 +206,8 @@ export function BlobberProfile({ profile }: { profile: Profile }) {
           }
         />
         <div className="relative px-5 pb-6 pt-0 sm:px-8">
-          <div className="-mt-12 flex flex-wrap items-end gap-4">
-            <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-surface bg-badge shadow-md">
+          <div className="-mt-14 flex flex-wrap items-end gap-x-6 gap-y-3 sm:-mt-16">
+            <div className="blob-a flex h-28 w-28 items-center justify-center overflow-hidden border-4 border-background bg-badge sm:h-36 sm:w-36">
               {avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -217,17 +218,13 @@ export function BlobberProfile({ profile }: { profile: Profile }) {
               ) : (
                 <UserBlobatar
                   username={profile.username || profile.displayName}
-                  size={96}
+                  size={144}
                 />
               )}
             </div>
             <div className="min-w-0 flex-1 overflow-visible pb-1">
-              <p className="text-xs font-bold uppercase tracking-wider text-inactive">
-                Blobber
-              </p>
               <div className="flex flex-wrap items-center gap-2">
-                {/* Zune: oversized title sits on margin; overflow visible so descenders aren't clipped */}
-                <h1 className="overflow-visible break-words py-0.5 text-3xl font-light lowercase leading-tight tracking-tight sm:text-4xl">
+                <h1 className="name-title">
                   {profile.displayName}
                 </h1>
                 <PermalinkCopyButton blobberId={profile.id} />
@@ -235,7 +232,7 @@ export function BlobberProfile({ profile }: { profile: Profile }) {
             </div>
           </div>
           {profile.description ? (
-            <p className="mt-4 max-w-2xl text-sm text-secondary">
+            <p className="mt-4 max-w-2xl text-base leading-7 text-secondary">
               {profile.description}
             </p>
           ) : null}
@@ -247,12 +244,10 @@ export function BlobberProfile({ profile }: { profile: Profile }) {
                     href={s.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full bg-badge px-3 py-1.5 text-xs font-semibold text-foreground transition hover:text-accent-pink"
+                    className="btn btn-quiet"
                   >
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-gradient text-white">
-                      <SocialLinkIcon linkType={s.linkType} url={s.url} />
-                    </span>
-                    <span className="uppercase text-[10px] text-inactive">
+                    <SocialLinkIcon linkType={s.linkType} url={s.url} />
+                    <span className="text-sm text-secondary">
                       {s.linkType}
                     </span>
                     {s.handle}
@@ -265,24 +260,20 @@ export function BlobberProfile({ profile }: { profile: Profile }) {
       </div>
 
       {sections.length ? (
-        <div className="sticky top-0 z-10 mt-8 border-b border-divider bg-background/95 py-3 backdrop-blur-md">
-          <div className="flex gap-2 overflow-x-auto">
-            {sections.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSection(s)}
-                className={`rounded-full px-4 py-2 text-sm font-semibold capitalize ${
-                  section === s
-                    ? "bg-accent-gradient text-white"
-                    : "bg-badge text-secondary hover:text-foreground"
-                }`}
-              >
-                {s === "sheets" ? "Sticker sheets" : s}
-              </button>
-            ))}
-          </div>
-        </div>
+        <LiquidTabs
+          id="blobber"
+          label="What this Blobber shares"
+          className="mt-10"
+          active={section}
+          onSelect={(key) => setSection(key as typeof section)}
+          tabs={sections.map((s) => ({
+            key: s,
+            label:
+              s === "sheets"
+                ? "Sticker sheets"
+                : s.charAt(0).toUpperCase() + s.slice(1),
+          }))}
+        />
       ) : null}
 
       <div className="mt-8">
@@ -290,7 +281,7 @@ export function BlobberProfile({ profile }: { profile: Profile }) {
           <StickerGridSkeleton count={8} />
         ) : section === "stickers" ? (
           items.length ? (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-9 lg:grid-cols-5">
               {items.map((item) => (
                 <StickerCard key={item.href} {...item} />
               ))}
@@ -304,10 +295,10 @@ export function BlobberProfile({ profile }: { profile: Profile }) {
               <li key={item.id}>
                 <Link
                   href={item.href}
-                  className="flex items-center gap-3 rounded-[1.5rem] border border-divider bg-surface p-3 transition hover:border-accent-pink/40"
+                  className="flex items-center gap-3 rounded-field bg-surface p-3 transition hover:bg-badge"
                 >
                   {item.thumbUrl ? (
-                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-badge">
+                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-field bg-badge">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={item.thumbUrl}

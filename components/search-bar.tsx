@@ -203,14 +203,14 @@ export function SearchBar({
       }}
     >
       <div
-        className={`group relative flex items-center rounded-full border bg-surface shadow-xl shadow-black/5 transition-all duration-300 focus-within:border-accent-pink/50 focus-within:shadow-2xl focus-within:shadow-accent-pink/10 ${
+        className={`group relative flex items-center rounded-full border bg-surface transition-all duration-300 ${
           dragging
             ? "border-accent-pink ring-2 ring-accent-pink/30"
-            : "border-divider"
+            : "border-transparent"
         } ${compact ? "p-1" : "p-2"}`}
       >
         <div
-          className={`flex shrink-0 items-center justify-center text-inactive ${
+          className={`flex shrink-0 items-center justify-center text-secondary ${
             compact ? "h-9 w-9" : "h-12 w-12"
           }`}
         >
@@ -246,7 +246,7 @@ export function SearchBar({
               onClick={clearPreview}
               className="absolute -right-2 -top-2 flex h-11 w-11 items-center justify-center"
             >
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-background shadow">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-background">
                 <X className="h-2.5 w-2.5" strokeWidth={2.5} aria-hidden />
               </span>
             </button>
@@ -266,7 +266,7 @@ export function SearchBar({
           aria-label={
             preview ? "Refine visual search" : placeholder || "Search stickers"
           }
-          className={`min-w-0 flex-1 appearance-none bg-transparent outline-none ring-0 placeholder:text-inactive [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden [&::-webkit-search-results-button]:hidden ${
+          className={`min-w-0 flex-1 appearance-none bg-transparent outline-none ring-0 placeholder:text-secondary [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden [&::-webkit-search-results-button]:hidden ${
             compact ? "px-1 text-sm" : "px-2 text-base"
           }`}
           autoComplete="off"
@@ -278,7 +278,7 @@ export function SearchBar({
                 type="button"
                 aria-label="Search with visual"
                 title="Search with image, GIF, or video (or paste)"
-                className="flex h-11 w-11 items-center justify-center rounded-full text-inactive transition-colors hover:bg-black/5 hover:text-accent-pink sm:h-9 sm:w-9"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-secondary transition-colors hover:bg-badge hover:text-pink-text"
                 onClick={() => fileRef.current?.click()}
               >
                 <Camera className="h-4 w-4" strokeWidth={1.75} aria-hidden />
@@ -300,7 +300,7 @@ export function SearchBar({
               type="button"
               aria-label="Agent search"
               title="Agent search"
-              className="flex h-11 w-11 items-center justify-center rounded-full text-inactive transition-colors hover:bg-black/5 hover:text-accent-pink sm:h-9 sm:w-9"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-secondary transition-colors hover:bg-badge hover:text-pink-text"
               onClick={() => onAgentSearch?.(q.trim())}
             >
               <Sparkles className="h-4 w-4" strokeWidth={1.75} aria-hidden />
@@ -310,8 +310,8 @@ export function SearchBar({
             <BusyButton
               type="submit"
               busy={isBusy}
-              className={`inline-flex rounded-full bg-accent-gradient text-sm font-semibold text-white shadow-md shadow-accent-pink/20 transition-transform duration-200 hover:scale-[1.03] ${
-                compact ? "px-3 py-1.5 text-xs" : "px-5 py-3 sm:px-6"
+              className={`btn btn-accent ${
+                compact ? "" : "sm:!px-6 !min-h-12"
               }`}
             >
               {submitLabel}

@@ -11,6 +11,8 @@ import {
   type SetStateAction,
 } from "react";
 import { MeiliTypeahead } from "@/components/meili-typeahead";
+import { BlobWell } from "@/components/blob-well";
+import { LiquidTabs } from "@/components/liquid-tabs";
 import { SearchBar } from "@/components/search-bar";
 import {
   ThoughtLine,
@@ -63,7 +65,9 @@ function hrefFor(hit: Hit): string {
   if (hit.index === "stickers" && hit.slug) return `/stickers/${hit.slug}`;
   if (hit.index === "collections" && hit.slug) return `/collections/${hit.slug}`;
   if (hit.index === "prints" && hit.slug) {
-    return hit.kind === "pack" ? `/packs/${hit.slug}` : `/sheets/${hit.slug}`;
+    return hit.kind === "pack"
+      ? `/prints/packs/${hit.slug}`
+      : `/prints/sheets/${hit.slug}`;
   }
   if (hit.index === "blobbers") {
     return hit.slug ? `/blobbers/${hit.slug}` : `/blobbers/id/${hit.id}`;
@@ -478,11 +482,8 @@ export function SiteSearch({
       : null;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-accent-pink">
-        search
-      </p>
-      <h1 className="zune-header mt-1 text-4xl font-light lowercase tracking-tight text-primary sm:text-5xl">
+    <div className="mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8 sm:pt-8">
+      <h1 className="zune-title">
         find anything
       </h1>
 
@@ -557,7 +558,7 @@ export function SiteSearch({
       />
 
       {(showThought || pending) && steps.length > 0 ? (
-        <div className="mt-4 rounded-[24px] border border-divider bg-surface/80 px-4 py-3">
+        <div className="mt-4 rounded-[24px] bg-surface px-4 py-3">
           <ThoughtLine
             working={pending}
             failed={thoughtFailed}
@@ -589,7 +590,7 @@ export function SiteSearch({
             <li key={s.id}>
               <button
                 type="button"
-                className="rounded-full border border-divider bg-surface px-3 py-1.5 text-xs text-secondary hover:border-accent-pink/40 hover:text-accent-pink"
+                className="rounded-full bg-surface px-3 py-1.5 text-xs text-secondary hover:bg-badge hover:text-pink-text"
                 onClick={() => {
                   setQ(s.title || "");
                   if (imageMedia && canVisual) {
@@ -606,58 +607,48 @@ export function SiteSearch({
         </ul>
       ) : null}
 
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        {MODES.map((m) => {
-          const ok = allowed.has(m.id);
-          return (
-            <button
-              key={m.id}
-              type="button"
-              disabled={!ok}
-              title={ok ? undefined : "Requires a higher account tier"}
-              onClick={() => {
-                if (!ok) return;
-                setMode(m.id);
-                if (m.id === "agent") {
-                  if (imageMedia && !q.trim()) {
-                    runVisualSearch(imageMedia, "");
-                    return;
-                  }
-                  runSearch(q, "agent");
-                  return;
-                }
-                if (m.id === "visual") {
-                  if (imageMedia) runVisualSearch(imageMedia, q);
-                  return;
-                }
-                if (imageMedia && canVisual) {
-                  setMode("visual");
-                  runVisualSearch(imageMedia, q);
-                  return;
-                }
-                runSearch(q, m.id);
-              }}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-wide ${
-                mode === m.id && ok
-                  ? "bg-accent-gradient text-white"
-                  : ok
-                    ? "border border-divider text-inactive"
-                    : "cursor-not-allowed border border-divider text-inactive/40 line-through"
-              }`}
-            >
-              {m.label}
-            </button>
-          );
-        })}
-      </div>
+      {allowed.size > 1 ? (
+        <LiquidTabs
+          id="search-modes"
+          label="Kind of search"
+          className="mt-4"
+          active={mode}
+          tabs={MODES.filter((m) => allowed.has(m.id)).map((m) => ({
+            key: m.id,
+            label: m.label,
+          }))}
+          onSelect={(key) => {
+            const next = key as (typeof MODES)[number]["id"];
+            setMode(next);
+            if (next === "agent") {
+              if (imageMedia && !q.trim()) {
+                runVisualSearch(imageMedia, "");
+                return;
+              }
+              runSearch(q, "agent");
+              return;
+            }
+            if (next === "visual") {
+              if (imageMedia) runVisualSearch(imageMedia, q);
+              return;
+            }
+            if (imageMedia && canVisual) {
+              setMode("visual");
+              runVisualSearch(imageMedia, q);
+              return;
+            }
+            runSearch(q, next);
+          }}
+        />
+      ) : null}
 
       {upsellText ? (
-        <p className="mt-3 text-xs text-secondary">
+        <p className="mt-4 text-sm text-secondary">
           {upsellText}{" "}
           {!capUser ? (
             <button
               type="button"
-              className="font-semibold text-accent-pink hover:underline"
+              className="font-semibold text-pink-text hover:underline"
               onClick={() => {
                 window.location.assign(signInUrl());
               }}
@@ -668,13 +659,13 @@ export function SiteSearch({
         </p>
       ) : null}
 
-      {error ? <p className="mt-3 text-sm text-red-500">{error}</p> : null}
+      {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
 
       {Object.keys(facets).length > 0 ? (
         <div className="mt-6 flex flex-wrap gap-4 text-xs">
           {Object.entries(facets).map(([facet, values]) => (
             <div key={facet}>
-              <p className="mb-1 font-semibold uppercase tracking-wide text-inactive">
+              <p className="mb-1 font-semibold text-secondary">
                 {facet}
               </p>
               <div className="flex flex-wrap gap-1">
@@ -683,7 +674,7 @@ export function SiteSearch({
                   .map(([v, n]) => (
                     <span
                       key={v}
-                      className="rounded-full border border-divider px-2 py-0.5 text-secondary"
+                      className="rounded-full px-2 py-0.5 text-secondary bg-badge"
                     >
                       {v} ({n})
                     </span>
@@ -704,9 +695,7 @@ export function SiteSearch({
       ).map(([section, list]) =>
         list.length ? (
           <section key={section} className="mt-10">
-            <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-inactive">
-              {section}
-            </h2>
+            <h2 className="section-title">{section}</h2>
             <ul className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {list.slice(0, 5).map((hit) => (
                 <li
@@ -715,22 +704,28 @@ export function SiteSearch({
                 >
                   <Link
                     href={hrefFor(hit)}
-                    className="flex h-full flex-col gap-2 rounded-[28px] border border-divider bg-surface p-3 transition hover:border-accent-pink/40"
+                    className="group flex h-full flex-col gap-3"
                   >
-                    {hit.previewUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={hit.previewUrl}
-                        alt=""
-                        className="aspect-square w-full rounded-2xl object-cover"
-                      />
-                    ) : (
-                      <div className="flex aspect-square w-full items-center justify-center rounded-2xl bg-accent-gradient/20 text-sm text-accent-pink">
-                        {section.slice(0, 1).toUpperCase()}
-                      </div>
-                    )}
+                    <BlobWell id={hit.id}>
+                      {hit.previewUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={hit.previewUrl}
+                          alt=""
+                          loading="lazy"
+                          className="h-full w-full rounded-media object-contain"
+                        />
+                      ) : (
+                        <span
+                          className="flex h-full items-center justify-center text-5xl font-light lowercase text-secondary"
+                          aria-hidden
+                        >
+                          {labelFor(hit).slice(0, 1)}
+                        </span>
+                      )}
+                    </BlobWell>
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-primary">
+                      <p className="truncate font-medium text-foreground">
                         {labelFor(hit)}
                       </p>
                       <p className="text-xs text-inactive">{hit.kind || section}</p>

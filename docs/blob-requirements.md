@@ -149,7 +149,7 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 | Assign `superadmin`                              | No††      | No††                | No††   | No††  | No††        |
 | Moderate any sticker                             | No        | No                  | No     | Yes   | Yes         |
 | Manage packs / sheets                            | No        | No                  | Yes    | Yes   | Yes         |
-| Curate landing (featured / categories)           | No        | No                  | No     | No    | Yes         |
+| Curate landing (featured / categories / sheets)  | No        | No                  | No     | No    | Yes         |
 | App version / cohort CMS                         | No        | No                  | No     | No    | Yes         |
 | Upload public APK/IPA + deep-link CMS            | No        | No                  | No     | No    | Yes         |
 | Flutter version check API                        | Yes       | Yes                 | Yes    | Yes   | Yes         |

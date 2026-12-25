@@ -2,6 +2,7 @@
 
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { blobShape } from "@/lib/blob-shape";
 
 /** Brand-tinted skeleton theme using --badge / surface tokens. */
 export function BlobSkeletonTheme({ children }: { children: React.ReactNode }) {
@@ -19,15 +20,10 @@ export function BlobSkeletonTheme({ children }: { children: React.ReactNode }) {
 export { Skeleton };
 
 /** One sticker/collection card placeholder (square media + title lines). */
-export function StickerCardSkeleton() {
+export function StickerCardSkeleton({ index = 0 }: { index?: number }) {
   return (
     <div aria-hidden>
-      <Skeleton
-        className="!rounded-[2rem]"
-        containerClassName="block aspect-square leading-none"
-        height="100%"
-        width="100%"
-      />
+      <div className={`aspect-square animate-pulse bg-surface ${blobShape(String(index))}`} />
       <div className="px-1 pt-3">
         <Skeleton height={14} width="80%" borderRadius="0.5rem" />
         <Skeleton
@@ -45,12 +41,12 @@ export function StickerCardSkeleton() {
 export function StickerGridSkeleton({ count = 12 }: { count?: number }) {
   return (
     <div
-      className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 sm:gap-5"
+      className="grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-6 sm:gap-y-9 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
       aria-busy="true"
       aria-label="Loading"
     >
       {Array.from({ length: count }, (_, i) => (
-        <StickerCardSkeleton key={i} />
+        <StickerCardSkeleton key={i} index={i} />
       ))}
     </div>
   );
@@ -60,7 +56,7 @@ export function StickerGridSkeleton({ count = 12 }: { count?: number }) {
 export function FavouriteRowSkeleton() {
   return (
     <div
-      className="flex items-center gap-4 rounded-[1.5rem] border border-divider bg-surface p-3"
+      className="flex items-center gap-4 rounded-field bg-surface p-3"
       aria-hidden
     >
       <Skeleton

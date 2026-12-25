@@ -23,10 +23,7 @@ export function LegalDocView({
 }) {
   return (
     <section className="mx-auto max-w-2xl px-5 py-12 sm:px-8 sm:py-16">
-      <p className="text-xs font-bold uppercase tracking-wider text-inactive">
-        Legal
-      </p>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">
+      <h1 className="section-title">
         {doc.title}
       </h1>
       <p className="mt-2 text-sm text-secondary">
@@ -63,7 +60,7 @@ function linkifyRelated(
       <LegalRichText text={text.slice(0, idx)} />
       <Link
         href={related.href}
-        className="font-semibold text-accent-pink hover:underline"
+        className="font-semibold text-pink-text hover:underline"
       >
         {related.label}
       </Link>

@@ -47,7 +47,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
         window.__theme?.set(next);
         setActive(next);
       }}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-divider bg-surface/70 text-foreground transition-colors hover:border-accent-pink/40 sm:min-h-0 sm:min-w-0 sm:h-9 sm:w-9 ${className}`}
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-surface text-foreground transition-colors sm:min-h-0 sm:min-w-0 sm:h-9 sm:w-9 ${className}`}
       aria-label={`Theme: ${active}. Click for ${upcoming}.`}
       title={`Theme: ${active}`}
     >

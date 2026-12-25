@@ -6,7 +6,7 @@ export default async function ProfilePrintsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Your prints</h1>
+      <h1 className="section-title">Your prints</h1>
       <p className="mt-1 text-sm text-secondary">
         Sticker sheets and packs you&apos;ve created — including ones still
         generating.
