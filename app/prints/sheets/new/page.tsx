@@ -1,13 +1,14 @@
-import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { CreateSheetForm } from "@/components/create-sheet-form";
 import type { PickerSticker } from "@/components/sticker-picker-dialog";
 import { getSession, signInUrl } from "@/lib/auth";
-import { canUpload } from "@/lib/capabilities";
+import { canModerate, canUpload } from "@/lib/capabilities";
 import { MAX_SHEET_STICKERS } from "@/lib/prints";
 import { prisma } from "@/lib/prisma";
-import { VISIBILITY } from "@/lib/stickers";
+import { canAccessSticker, VISIBILITY } from "@/lib/stickers";
+
+export const metadata = { title: "New sticker sheet" };
 
 export default async function NewSheetPage({
   searchParams,
@@ -31,6 +32,21 @@ export default async function NewSheetPage({
     redirect("/prints");
   }
 
+  /** The link can name any sticker, so leave out the ones this member can't open. */
+  const viewer = { viewerId: user.id, isAdmin: canModerate(user) };
+  async function openable(id: { in: bigint[] }) {
+    const rows = await prisma.sticker.findMany({
+      where: { id },
+      include: { blobber: { select: { userId: true } } },
+    });
+    return rows.filter((s) =>
+      canAccessSticker(
+        { ...s, blobberUserId: s.blobber?.userId ?? null },
+        viewer,
+      ),
+    );
+  }
+
   const sp = await searchParams;
   let initial: PickerSticker[] = [];
 
@@ -48,9 +64,7 @@ export default async function NewSheetPage({
       }
     });
     if (bigIds.length) {
-      const stickers = await prisma.sticker.findMany({
-        where: { id: { in: bigIds } },
-      });
+      const stickers = await openable({ in: bigIds });
       const order = new Map(bigIds.map((id, i) => [id.toString(), i]));
       stickers.sort(
         (a, b) =>
@@ -77,8 +91,8 @@ export default async function NewSheetPage({
       },
     });
     if (col) {
-      const stickers = await prisma.sticker.findMany({
-        where: { id: { in: col.items.map((i) => i.subjectId) } },
+      const stickers = await openable({
+        in: col.items.map((i) => i.subjectId),
       });
       const map = new Map(stickers.map((s) => [s.id.toString(), s]));
       initial = col.items
@@ -96,24 +110,9 @@ export default async function NewSheetPage({
   }
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-      <p className="text-sm">
-        <Link href="/prints" className="text-accent-pink hover:underline">
-          ← Prints
-        </Link>
-      </p>
-      <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-        new sticker sheet
-      </h1>
-      <p className="mt-2 text-sm text-secondary">
-        Max {MAX_SHEET_STICKERS} stickers. Sheet is always public after you save.
-      </p>
-      <div className="mt-8">
-        <CreateSheetForm
-          initialStickers={initial}
-          requirePickerFirst={initial.length === 0}
-        />
-      </div>
-    </section>
+    <CreateSheetForm
+      initialStickers={initial}
+      requirePickerFirst={initial.length === 0}
+    />
   );
 }

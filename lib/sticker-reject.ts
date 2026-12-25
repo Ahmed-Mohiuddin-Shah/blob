@@ -1,3 +1,4 @@
+import { documentUsesAsset } from "@/lib/asset-refs";
 import { enqueueCompositionEncode } from "@/lib/composition-encode";
 import { deleteGlassObjectBestEffort } from "@/lib/glass";
 import { COLLECTION_ITEM } from "@/lib/collections";
@@ -38,12 +39,10 @@ async function collectStickerAssetIds(stickerId: bigint): Promise<bigint[]> {
 /** Delete Assets (+ Glass) no longer referenced by any composition revision. */
 async function gcUnreferencedAssets(assetIds: bigint[]): Promise<void> {
   for (const id of assetIds) {
-    const needle = id.toString();
     const stillUsed = await prisma.$queryRaw<Array<{ id: bigint }>>`
       SELECT cr.id
       FROM composition_revisions cr
-      WHERE cr.document_json::text LIKE ${"%" + `"asset_id":"${needle}"` + "%"}
-         OR cr.document_json::text LIKE ${"%" + `"mask_asset_id":"${needle}"` + "%"}
+      WHERE ${documentUsesAsset(id)}
       LIMIT 1
     `;
     if (stillUsed.length) continue;

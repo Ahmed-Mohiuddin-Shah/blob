@@ -2,13 +2,19 @@
  * Node canvas polyfill for blob-editor encode (needs OffscreenCanvas + Image).
  * Call once before encodeComposition / renderFrame in workers.
  */
-import { createCanvas, Image, DOMMatrix, Path2D } from "@napi-rs/canvas";
+import { join } from "node:path";
+import { createCanvas, GlobalFonts, Image, DOMMatrix, Path2D } from "@napi-rs/canvas";
 
 let installed = false;
 
 export function ensureNodeCanvas(): void {
   if (installed) return;
   installed = true;
+
+  // The images have no fonts installed, so without this, text on GIFs and videos gets a fallback face.
+  // From the working directory because Next bundles this file; both images run in /app.
+  const font = join(process.cwd(), "node_modules/blob-editor/fonts/Anton-Regular.ttf");
+  if (!GlobalFonts.registerFromPath(font, "Anton")) console.error(`[canvas] Anton could not be loaded from ${font}`);
 
   // @ts-expect-error Node has no OffscreenCanvas; encode uses it when present
   globalThis.OffscreenCanvas = function OffscreenCanvas(w: number, h: number) {

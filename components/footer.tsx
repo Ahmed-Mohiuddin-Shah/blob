@@ -3,7 +3,7 @@ import { Logo } from "./logo";
 
 export function Footer() {
   return (
-    <footer className="border-t border-divider">
+    <footer className="site-footer border-t border-divider">
       <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 text-sm text-secondary sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div className="flex items-center gap-2">
           <Logo size="xs" />

@@ -1,12 +1,12 @@
 /**
- * glass-ts / blob-editor ship ESM-only export conditions (import, no require/default).
+ * glass-ts ships ESM-only export conditions (import, no require/default).
  * tsx runs our worker + custom server as CJS → ERR_PACKAGE_PATH_NOT_EXPORTED.
  * Node can load the same .js files via require once exports allow it.
  */
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { join } from "path";
 
-const pkgs = ["glass-ts", "blob-editor"];
+const pkgs = ["glass-ts"];
 
 function patchPkg(name) {
   const pkgPath = join(process.cwd(), "node_modules", name, "package.json");

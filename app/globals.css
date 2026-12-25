@@ -576,3 +576,32 @@ body {
     transition: none;
   }
 }
+
+/* Editor workspace: fills the page under the header (h-20 and its border), so the rest of the chrome steps aside. */
+.editor-shell {
+  max-width: 100rem;
+  height: calc(100dvh - 5rem - 1px);
+  margin-inline: auto;
+  padding: 0 0.75rem max(0.5rem, env(safe-area-inset-bottom));
+}
+@media (min-width: 640px) {
+  .editor-shell {
+    padding: 0.25rem 2rem 1.5rem;
+  }
+}
+.site-frame:has([data-workspace]) {
+  padding-bottom: 0;
+}
+.site-frame:has([data-workspace]) :is(.site-footer, .site-browse-nav) {
+  display: none;
+}
+/* The editor's neutral colours are the site's. Its --blob-secondary is the orange accent, not ours. */
+.editor-shell .blob-editor {
+  --blob-bg: var(--background);
+  --blob-surface: var(--surface);
+  --blob-control: var(--badge);
+  --blob-fg: var(--foreground);
+  --blob-muted: var(--secondary);
+  --blob-line: var(--divider);
+  background: transparent;
+}

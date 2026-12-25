@@ -379,8 +379,6 @@ async function runComposition(
       bytes: encoded.exports.mask,
       mime: mimes.mask ?? "image/png",
       ext: mimeToExt(mimes.mask ?? "image/png"),
-      w: 1024,
-      h: 1024,
     });
   }
   if (encoded.exports.gif) {
