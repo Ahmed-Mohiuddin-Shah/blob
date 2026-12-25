@@ -60,10 +60,8 @@ export function StickerDownloadButtons({
   if (items.length === 0) return null;
 
   return (
-    <div className="mt-6">
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-secondary">
-        Downloads
-      </p>
+    <div className="mt-8">
+      <h2 className="text-sm font-semibold">Downloads</h2>
       <ul className="mt-3 flex flex-wrap gap-2">
         {items.map(({ kind, label, asset }) => {
           const href = useGlassDirect
@@ -76,11 +74,9 @@ export function StickerDownloadButtons({
                 download
                 target={useGlassDirect ? "_blank" : undefined}
                 rel={useGlassDirect ? "noopener noreferrer" : undefined}
-                className="inline-flex items-center gap-2 rounded-full border border-divider bg-surface px-4 py-2 text-xs font-semibold transition hover:border-accent-pink/40"
+                className="btn btn-quiet"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-gradient text-white">
-                  <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </span>
+                <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden />
                 {label}
               </a>
             </li>

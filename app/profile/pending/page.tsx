@@ -54,7 +54,7 @@ export default async function ProfilePendingPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <h1 className="section-title">
         {isAdmin ? "Pending approval" : "Your pending uploads"}
       </h1>
       <p className="mt-1 text-sm text-secondary">
@@ -89,7 +89,7 @@ export default async function ProfilePendingPage() {
 
       {isAdmin ? (
         <div className="mt-14">
-          <h2 className="text-xl font-semibold tracking-tight">
+          <h2 className="text-3xl font-light tracking-tight">
             Search meta review
           </h2>
           <p className="mt-1 text-sm text-secondary">

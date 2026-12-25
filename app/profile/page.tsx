@@ -14,10 +14,10 @@ export default async function ProfileOverviewPage() {
         <UserBlobatar
           username={user.username}
           size={96}
-          className="overflow-hidden rounded-full ring-1 ring-divider"
+          className="blob-a overflow-hidden bg-surface"
         />
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 className="name-title">
             {user.displayName}
           </h1>
           <p className="mt-1 text-sm text-secondary">@{user.username}</p>
@@ -25,7 +25,7 @@ export default async function ProfileOverviewPage() {
             <div className="mt-4">
               <Link
                 href="/upload"
-                className="inline-flex rounded-full bg-accent-gradient px-5 py-2 text-sm font-semibold text-white"
+                className="btn btn-solid"
               >
                 Upload sticker
               </Link>
@@ -34,7 +34,7 @@ export default async function ProfileOverviewPage() {
         </div>
       </div>
 
-      <dl className="mt-10 max-w-md space-y-4 border-t border-divider pt-8 text-sm">
+      <dl className="mt-12 max-w-md space-y-4 text-base">
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-secondary">Email</dt>
           <dd className="truncate font-medium">{user.email}</dd>

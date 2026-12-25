@@ -232,12 +232,25 @@ Shared shape (about adds `tagline`, `lead`, `features`, copyright/why fields):
 
 ---
 
-## WhatsApp export (client-only — no pack API)
+## WhatsApp packs
 
-1. Resolve selected sticker ids (user must be allowed to access media).
-2. `GET …/media/image` (static) or `gif`/`video` (animated Should).
-3. On device: encode Meta-compliant WebP pack + tray; install via WhatsApp.
-4. No BLOB endpoints for pack create/store.
+There is no pack API: a pack is a collection, and the app builds and installs it.
+
+### `GET /api/stickers/{id}/whatsapp/{part}?start=&length=` (same access as `media`)
+
+| `part` | Returns |
+|---|---|
+| `animation` | 512×512 animated WebP, at most 500 KB and 10 s. A still becomes two equal frames, for packs that mix both |
+| `sound` | Mono Opus, at most 256 KB and 10 s. 404 when the sticker has no sound |
+| `strip` | A row of 12 frames, for the trim control |
+
+`start` and `length` are seconds. Without them the clip starts at 0 and lasts up to 10 s. Errors: 400 for a length outside 0.5–10 s, 503 when too many conversions are waiting (try again).
+
+In the app:
+
+1. Take the collection's stickers. Sheets and packs inside it are left out. WhatsApp needs 3 to 30.
+2. All stills: convert `media/image` on the phone. Anything that moves: use `animation` for every sticker, and `sound` where there is one.
+3. Check every file, then send the pack to WhatsApp, where the person confirms it.
 
 ---
 

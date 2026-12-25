@@ -1,5 +1,6 @@
 "use client";
 
+import { ImagePlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import type { ExportPayload } from "blob-editor/core";
@@ -24,6 +25,7 @@ import {
   BlobEditor,
   EditorShell,
   EditorStep,
+  EDITOR_COLORS,
   EditorTitle,
   resolveStoredAsset,
   useBlobUrl,
@@ -182,7 +184,7 @@ export function StickerCreateForm({
     <EditorShell>
       {step === "pick" ? (
         <EditorStep title={heading}>
-          <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center gap-5 pb-16 text-center">
+          <div className="mx-auto flex min-h-full max-w-lg flex-col items-center justify-center gap-5 pb-16 text-center">
             <input
               ref={fileInputRef}
               type="file"
@@ -197,19 +199,20 @@ export function StickerCreateForm({
                 if (file) void onPickFile(file);
               }}
             />
-            <p className="text-2xl font-semibold tracking-tight">
-              Start with an image, GIF or video
-            </p>
+            <div className="blob-a blob-breathe flex h-44 w-44 items-center justify-center bg-accent-gradient text-on-accent">
+              <ImagePlus className="h-14 w-14" strokeWidth={1.25} aria-hidden />
+            </div>
+            <p className="section-title">Start with an image, GIF or video</p>
             <BusyButton
               type="button"
               busy={preparing}
               onClick={() => fileInputRef.current?.click()}
-              className="min-h-11 rounded-full bg-accent-gradient px-6 py-3 text-sm font-semibold text-white"
+              className="btn btn-accent"
             >
               {preparing ? "Preparing…" : "Choose media"}
             </BusyButton>
             {error ? (
-              <p className="text-sm" role="alert">
+              <p className="text-sm text-danger" role="alert">
                 {error}
               </p>
             ) : null}
@@ -224,6 +227,7 @@ export function StickerCreateForm({
         <div className={step === "edit" ? "h-full" : "hidden"}>
           <BlobEditor
             layout="fill"
+            {...EDITOR_COLORS}
             themeMode={theme}
             title={<EditorTitle>{heading}</EditorTitle>}
             exportLabel="Next"
@@ -261,7 +265,7 @@ export function StickerCreateForm({
                 <img
                   src={preview}
                   alt="Your sticker"
-                  className="aspect-square w-full rounded-[1.5rem] bg-surface object-contain"
+                  className="aspect-square w-full rounded-field bg-surface object-contain"
                 />
               ) : null}
             </div>
@@ -273,7 +277,7 @@ export function StickerCreateForm({
                   maxLength={200}
                   value={meta.title}
                   onChange={(e) => setMeta((m) => ({ ...m, title: e.target.value }))}
-                  className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none transition focus:border-accent-pink/50"
+                  className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none transition"
                 />
               </label>
               <label className="block">
@@ -284,7 +288,7 @@ export function StickerCreateForm({
                   onChange={(e) =>
                     setMeta((m) => ({ ...m, description: e.target.value }))
                   }
-                  className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none transition focus:border-accent-pink/50"
+                  className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none transition"
                 />
               </label>
               <label className="block">
@@ -300,7 +304,7 @@ export function StickerCreateForm({
                       sourceUrl: e.target.value === "other" ? m.sourceUrl : "",
                     }))
                   }
-                  className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none transition focus:border-accent-pink/50"
+                  className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none transition"
                 >
                   <option value="self">Me (my Blobber)</option>
                   <option value="none">Unknown / no credit</option>
@@ -324,7 +328,7 @@ export function StickerCreateForm({
                       onChange={(e) =>
                         setMeta((m) => ({ ...m, sourceUrl: e.target.value }))
                       }
-                      className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none transition focus:border-accent-pink/50"
+                      className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none transition"
                     />
                   </label>
                 </>
@@ -336,7 +340,7 @@ export function StickerCreateForm({
                   onChange={(e) =>
                     setMeta((m) => ({ ...m, categoryId: e.target.value }))
                   }
-                  className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none transition focus:border-accent-pink/50"
+                  className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none transition"
                 >
                   <option value="">None</option>
                   {categories.map((c) => (
@@ -362,7 +366,7 @@ export function StickerCreateForm({
                   onChange={(e) =>
                     setMeta((m) => ({ ...m, visibility: e.target.value }))
                   }
-                  className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none transition focus:border-accent-pink/50"
+                  className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none transition"
                 >
                   {VISIBILITIES.map((v) => (
                     <option key={v} value={v}>
@@ -373,7 +377,7 @@ export function StickerCreateForm({
               </label>
               {error ? (
                 <p
-                  className="rounded-2xl border border-accent-orange px-4 py-3"
+                  className="rounded-field border border-accent-orange px-4 py-3"
                   role="alert"
                 >
                   {error}
@@ -382,7 +386,7 @@ export function StickerCreateForm({
               <BusyButton
                 type="submit"
                 busy={busy}
-                className="min-h-11 w-full rounded-full bg-accent-gradient px-6 py-3 text-sm font-semibold text-white"
+                className="btn btn-accent w-full"
               >
                 Submit for review
               </BusyButton>

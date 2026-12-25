@@ -17,7 +17,7 @@ export default async function ProfileClaimsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Attribution claims</h1>
+      <h1 className="section-title">Attribution claims</h1>
       <p className="mt-1 text-sm text-secondary">
         Approve applies the proposed Blobber credit to the sticker. Note required either way.
       </p>

@@ -32,7 +32,7 @@ export default async function ProfileEditsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Edit requests</h1>
+      <h1 className="section-title">Edit requests</h1>
       <p className="mt-1 text-sm text-secondary">
         Admins asked for changes. Update composition and/or metadata, then
         resubmit. Includes stickers credited to your Blobber.
@@ -51,28 +51,27 @@ export default async function ProfileEditsPage() {
             return (
               <li
                 key={s.id.toString()}
-                className="flex flex-col gap-4 rounded-[1.5rem] border border-divider bg-surface p-4 sm:flex-row sm:items-center"
+                className="flex flex-col gap-4 rounded-field bg-surface p-4 sm:flex-row sm:items-center"
               >
                 <div className="flex shrink-0 gap-2">
                   {prev ? (
                     <div
-                      className="h-24 w-24 overflow-hidden rounded-2xl opacity-70"
+                      className="h-24 w-24 overflow-hidden rounded-field opacity-70"
                       title="Previous"
                     >
                       <StickerMedia
                         src={`/api/stickers/${s.id}/media/${MEDIA_KIND.prevThumbnail}`}
-                        seed={`${s.title}-prev`}
                         alt={`${s.title} previous`}
                       />
                     </div>
                   ) : null}
                   <Link
                     href={`/stickers/${s.slug}/compose`}
-                    className="h-24 w-24 overflow-hidden rounded-2xl"
+                    className="h-24 w-24 overflow-hidden rounded-field"
                   >
                     <StickerMedia
                       src={`/api/stickers/${s.id}/media/${MEDIA_KIND.thumbnail}`}
-                      seed={s.title}
+                     
                       alt={s.title}
                     />
                   </Link>
@@ -83,7 +82,7 @@ export default async function ProfileEditsPage() {
                     {type} · needs edit
                   </p>
                   {s.moderationNote ? (
-                    <p className="mt-2 text-sm text-accent-orange">
+                    <p className="mt-2 text-sm text-pink-text">
                       {s.moderationNote}
                     </p>
                   ) : null}
@@ -91,13 +90,13 @@ export default async function ProfileEditsPage() {
                 <div className="flex flex-wrap gap-2">
                   <Link
                     href={`/stickers/${s.slug}/compose`}
-                    className="rounded-full bg-accent-gradient px-4 py-2 text-center text-xs font-semibold text-white"
+                    className="btn btn-accent"
                   >
                     Edit composition
                   </Link>
                   <Link
                     href={`/stickers/${s.slug}/edit`}
-                    className="rounded-full border border-divider px-4 py-2 text-center text-xs font-semibold text-secondary"
+                    className="btn bg-badge"
                   >
                     Metadata
                   </Link>

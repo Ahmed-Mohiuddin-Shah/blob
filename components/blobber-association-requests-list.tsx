@@ -64,7 +64,7 @@ export function BlobberAssociationRequestsList({
   return (
     <div className="space-y-4">
       {error ? (
-        <p className="text-sm text-accent-orange" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
@@ -76,13 +76,13 @@ export function BlobberAssociationRequestsList({
         pending.map((item) => (
           <article
             key={item.id}
-            className="rounded-[1.5rem] border border-divider bg-surface p-4"
+            className="rounded-field bg-surface p-4"
           >
             <p className="text-sm font-semibold">
               {item.requester.displayName || item.requester.username} →{" "}
               <Link
                 href={blobberPublicHref(item.targetBlobber)}
-                className="text-accent-pink hover:underline"
+                className="text-pink-text hover:underline"
               >
                 {item.targetBlobber.displayName}
               </Link>
@@ -90,7 +90,7 @@ export function BlobberAssociationRequestsList({
             {item.message ? (
               <p className="mt-2 text-xs text-secondary">{item.message}</p>
             ) : null}
-            <time className="mt-2 block text-[10px] text-inactive">
+            <time className="mt-2 block text-xs text-inactive">
               {new Date(item.createdAt).toLocaleString()}
             </time>
 
@@ -101,21 +101,21 @@ export function BlobberAssociationRequestsList({
                   onChange={(e) => setNote(e.target.value)}
                   rows={2}
                   placeholder="Admin note (required)"
-                  className="w-full rounded-2xl border border-divider bg-background px-4 py-2.5 text-sm outline-none"
+                  className="w-full rounded-field bg-background px-4 py-2.5 text-sm outline-none"
                 />
                 <div className="flex gap-2">
                   <BusyButton
                     type="button"
                     busy={busyId === item.id}
                     onClick={() => void decide()}
-                    className="rounded-full bg-accent-gradient px-4 py-2 text-xs font-semibold text-white"
+                    className="btn btn-accent"
                   >
                     Confirm {action}
                   </BusyButton>
                   <button
                     type="button"
                     onClick={() => setNoteFor(null)}
-                    className="rounded-full border border-divider px-4 py-2 text-xs font-semibold"
+                    className="btn bg-badge"
                   >
                     Cancel
                   </button>
@@ -132,7 +132,7 @@ export function BlobberAssociationRequestsList({
                     setAction("approve");
                     setNote("");
                   }}
-                  className="rounded-full bg-accent-gradient px-4 py-2 text-xs font-semibold text-white"
+                  className="btn btn-accent"
                 >
                   Approve
                 </BusyButton>
@@ -145,7 +145,7 @@ export function BlobberAssociationRequestsList({
                     setAction("reject");
                     setNote("");
                   }}
-                  className="rounded-full border border-accent-orange/40 px-4 py-2 text-xs font-semibold text-accent-orange"
+                  className="rounded-full border border-accent-orange/40 px-4 py-2 text-xs font-semibold text-pink-text"
                 >
                   Reject
                 </BusyButton>

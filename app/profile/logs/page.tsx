@@ -23,7 +23,7 @@ export default async function ProfileLogsPage({
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Processing logs</h1>
+      <h1 className="section-title">Processing logs</h1>
       <p className="mt-1 text-sm text-secondary">
         Encode, enrich, and Meili failures. Bulk ops below require confirmation —
         they can hog workers, Glass, AI, and Meili.

@@ -104,8 +104,8 @@ export function LandingCmsForm({
 
   return (
     <div className="space-y-10">
-      <section className="rounded-[28px] border border-divider bg-surface p-5 sm:p-6">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-inactive">
+      <section className="rounded-card bg-surface p-5 sm:p-6">
+        <h2 className="text-sm font-semibold text-secondary">
           Featured stickers
         </h2>
         <p className="mt-1 text-sm text-secondary">
@@ -119,7 +119,7 @@ export function LandingCmsForm({
               return (
                 <li
                   key={id}
-                  className="flex flex-wrap items-center gap-2 rounded-2xl border border-divider bg-background px-3 py-2 text-sm"
+                  className="flex flex-wrap items-center gap-2 rounded-field bg-background px-3 py-2 text-sm"
                 >
                   <span className="min-w-0 flex-1 truncate font-medium">
                     {s?.title ?? `Sticker #${id}`}
@@ -145,7 +145,7 @@ export function LandingCmsForm({
                   </button>
                   <button
                     type="button"
-                    className="rounded-full px-2 py-1 text-xs text-accent-pink"
+                    className="rounded-full px-2 py-1 text-xs text-pink-text"
                     onClick={() => toggleFeatured(id)}
                   >
                     Remove
@@ -158,16 +158,16 @@ export function LandingCmsForm({
           <p className="mt-4 text-sm text-inactive">Using auto latest stickers.</p>
         )}
 
-        <label className="mt-4 block text-xs font-semibold uppercase tracking-wide text-inactive">
+        <label className="mt-4 block text-sm font-semibold text-secondary">
           Add sticker
           <input
             value={stickerQ}
             onChange={(e) => setStickerQ(e.target.value)}
             placeholder="Search title or slug…"
-            className="mt-1 w-full rounded-2xl border border-divider bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground outline-none focus:border-accent-pink/50"
+            className="mt-1 w-full rounded-field bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground outline-none"
           />
         </label>
-        <ul className="mt-2 max-h-48 overflow-y-auto rounded-2xl border border-divider">
+        <ul className="mt-2 max-h-48 overflow-y-auto rounded-field bg-badge">
           {filteredStickers.map((s) => {
             const on = featuredIds.includes(s.id);
             return (
@@ -176,7 +176,7 @@ export function LandingCmsForm({
                   type="button"
                   onClick={() => toggleFeatured(s.id)}
                   className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-surface ${
-                    on ? "text-accent-pink" : "text-secondary"
+                    on ? "text-pink-text" : "text-secondary"
                   }`}
                 >
                   <span className="truncate">{s.title}</span>
@@ -188,8 +188,8 @@ export function LandingCmsForm({
         </ul>
       </section>
 
-      <section className="rounded-[28px] border border-divider bg-surface p-5 sm:p-6">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-inactive">
+      <section className="rounded-card bg-surface p-5 sm:p-6">
+        <h2 className="text-sm font-semibold text-secondary">
           Home categories
         </h2>
         <p className="mt-1 text-sm text-secondary">
@@ -204,7 +204,7 @@ export function LandingCmsForm({
               return (
                 <li
                   key={id}
-                  className="flex flex-wrap items-center gap-2 rounded-2xl border border-divider bg-background px-3 py-2 text-sm"
+                  className="flex flex-wrap items-center gap-2 rounded-field bg-background px-3 py-2 text-sm"
                 >
                   <span className="min-w-0 flex-1 font-medium">
                     {c?.name ?? `Category #${id}`}
@@ -225,7 +225,7 @@ export function LandingCmsForm({
                   </button>
                   <button
                     type="button"
-                    className="rounded-full px-2 py-1 text-xs text-accent-pink"
+                    className="rounded-full px-2 py-1 text-xs text-pink-text"
                     onClick={() => toggleCategory(id)}
                   >
                     Remove
@@ -246,10 +246,10 @@ export function LandingCmsForm({
                 <button
                   type="button"
                   onClick={() => toggleCategory(c.id)}
-                  className={`flex w-full items-center justify-between rounded-2xl border px-3 py-2 text-sm ${
+                  className={`flex w-full items-center justify-between rounded-field border px-3 py-2 text-sm ${
                     on
-                      ? "border-accent-pink/40 bg-accent-gradient/10 text-accent-pink"
-                      : "border-divider text-secondary hover:border-accent-pink/30"
+                      ? "border-accent-pink/40 bg-accent-gradient/10 text-pink-text"
+                      : "border-divider text-secondary"
                   }`}
                 >
                   {c.name}
@@ -266,12 +266,12 @@ export function LandingCmsForm({
           type="button"
           busy={pending}
           onClick={save}
-          className="rounded-full bg-accent-gradient px-6 py-2.5 text-sm font-semibold text-white"
+          className="btn btn-accent"
         >
           Save landing
         </BusyButton>
         {message ? <p className="text-sm text-secondary">{message}</p> : null}
-        {error ? <p className="text-sm text-red-500">{error}</p> : null}
+        {error ? <p className="text-sm text-danger">{error}</p> : null}
       </div>
     </div>
   );

@@ -29,17 +29,17 @@ export function SearchForm({
         navigateTo={action}
         defaultMode={searchMode}
         showCamera={showCamera}
-        className="mx-auto max-w-2xl"
+        className="max-w-2xl"
       />
 
       {popular.length > 0 ? (
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs">
-          <span className="mr-1 text-inactive">Popular:</span>
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          <span className="mr-1 text-secondary">Popular:</span>
           {popular.map((term) => (
             <Link
               key={term}
               href={`/search?q=${encodeURIComponent(term)}&mode=${encodeURIComponent(searchMode)}`}
-              className="rounded-full border border-divider bg-surface px-3 py-1.5 text-secondary transition-colors hover:border-accent-pink/40 hover:text-accent-pink"
+              className="inline-flex min-h-11 items-center rounded-full bg-surface px-4 font-semibold transition-colors hover:bg-badge"
             >
               {term}
             </Link>

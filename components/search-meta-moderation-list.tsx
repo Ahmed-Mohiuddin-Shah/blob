@@ -192,7 +192,7 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
 
   return (
     <div className="space-y-6">
-      {error ? <p className="text-sm text-red-500">{error}</p> : null}
+      {error ? <p className="text-sm text-danger">{error}</p> : null}
       {items.map((item) => {
         const hasLive =
           Boolean(item.live.caption.trim()) ||
@@ -216,26 +216,26 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
         return (
           <article
             key={item.id}
-            className="rounded-[28px] border border-divider bg-surface p-4"
+            className="rounded-card bg-surface p-4"
           >
             <div className="flex flex-wrap gap-4">
-              <div className="h-24 w-24 overflow-hidden rounded-2xl">
+              <div className="h-24 w-24 overflow-hidden rounded-field">
                 <StickerMedia
                   src={item.thumbUrl}
-                  seed={item.slug}
+                 
                   alt={item.title}
                 />
               </div>
               <div className="min-w-0 flex-1 space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-semibold text-primary">{item.title}</h3>
+                  <h3 className="font-semibold text-foreground">{item.title}</h3>
                   {hasLive && item.draft ? (
-                    <div className="flex rounded-full border border-divider p-0.5 text-xs font-semibold uppercase tracking-wide">
+                    <div className="flex rounded-full p-0.5 text-xs font-semibold bg-badge">
                       <button
                         type="button"
                         className={`rounded-full px-3 py-1 ${
                           view === "live"
-                            ? "bg-accent-gradient text-white"
+                            ? "bg-accent-gradient text-on-accent"
                             : "text-inactive"
                         }`}
                         onClick={() =>
@@ -248,7 +248,7 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
                         type="button"
                         className={`rounded-full px-3 py-1 ${
                           view === "draft"
-                            ? "bg-accent-gradient text-white"
+                            ? "bg-accent-gradient text-on-accent"
                             : "text-inactive"
                         }`}
                         onClick={() =>
@@ -259,7 +259,7 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
                       </button>
                     </div>
                   ) : (
-                    <span className="text-xs font-semibold uppercase tracking-wide text-inactive">
+                    <span className="text-sm font-semibold text-secondary">
                       {item.draft ? "Draft" : "Live"}
                     </span>
                   )}
@@ -291,7 +291,7 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
                     ) : null}
                   </span>
                   <textarea
-                    className="mt-1 w-full rounded-2xl border border-divider bg-transparent p-2 text-sm text-primary disabled:opacity-70"
+                    className="mt-1 w-full rounded-field bg-transparent p-2 text-sm text-foreground disabled:opacity-70"
                     rows={2}
                     value={caption}
                     disabled={showingLive}
@@ -330,7 +330,7 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
                     ) : null}
                   </span>
                   <textarea
-                    className="mt-1 w-full rounded-2xl border border-divider bg-transparent p-2 text-sm text-primary disabled:opacity-70"
+                    className="mt-1 w-full rounded-field bg-transparent p-2 text-sm text-foreground disabled:opacity-70"
                     rows={2}
                     value={scenario}
                     disabled={showingLive}
@@ -405,7 +405,7 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
                     busy={busyId === item.id}
                     onClick={() => void approve(item.id)}
                     disabled={showingLive && !item.draft}
-                    className="rounded-full bg-accent-gradient px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
+                    className="btn btn-accent"
                   >
                     Approve draft
                   </BusyButton>
@@ -414,7 +414,7 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
                       type="button"
                       busy={busyId === `keep-${item.id}`}
                       onClick={() => void keepLive(item.id)}
-                      className="rounded-full border border-divider px-5 py-2 text-sm font-semibold text-primary"
+                      className="btn bg-badge"
                     >
                       Keep live
                     </BusyButton>
@@ -423,7 +423,7 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
                     type="button"
                     busy={busyId === `retry-${item.id}`}
                     onClick={() => void retryEnrich(item.id)}
-                    className="rounded-full border border-divider px-5 py-2 text-sm font-semibold text-primary"
+                    className="btn bg-badge"
                   >
                     Regenerate
                   </BusyButton>

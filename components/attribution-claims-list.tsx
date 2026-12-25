@@ -89,8 +89,8 @@ export function AttributionClaimsList({ items }: { items: AttributionClaimItem[]
             onClick={() => setReasonFacet(f.value)}
             className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
               reasonFacet === f.value
-                ? "bg-accent-gradient text-white"
-                : "border border-divider bg-surface text-secondary hover:border-accent-pink/40"
+                ? "bg-accent-gradient text-on-accent"
+                : "bg-surface text-secondary hover:bg-badge"
             }`}
           >
             {f.label}
@@ -111,8 +111,8 @@ export function AttributionClaimsList({ items }: { items: AttributionClaimItem[]
             onClick={() => setStatusFacet(f.value)}
             className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
               statusFacet === f.value
-                ? "bg-accent-gradient text-white"
-                : "border border-divider bg-surface text-secondary hover:border-accent-pink/40"
+                ? "bg-accent-gradient text-on-accent"
+                : "bg-surface text-secondary hover:bg-badge"
             }`}
           >
             {f.label}
@@ -121,7 +121,7 @@ export function AttributionClaimsList({ items }: { items: AttributionClaimItem[]
       </div>
 
       {error ? (
-        <p className="text-sm text-accent-orange" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
@@ -133,12 +133,12 @@ export function AttributionClaimsList({ items }: { items: AttributionClaimItem[]
           {filtered.map((item) => (
             <li
               key={item.id}
-              className="rounded-[1.5rem] border border-divider bg-surface p-4 text-sm"
+              className="rounded-field bg-surface p-4 text-sm"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                 <Link
                   href={`/stickers/${item.sticker.slug}`}
-                  className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-divider"
+                  className="h-20 w-20 shrink-0 overflow-hidden rounded-field bg-badge"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -151,11 +151,11 @@ export function AttributionClaimsList({ items }: { items: AttributionClaimItem[]
                   <p className="font-semibold">
                     <Link
                       href={`/stickers/${item.sticker.slug}`}
-                      className="hover:text-accent-pink"
+                      className="hover:text-pink-text"
                     >
                       {item.sticker.title}
                     </Link>
-                    <span className="ml-2 text-xs font-bold uppercase tracking-wider text-accent-pink">
+                    <span className="ml-2 text-sm font-semibold text-pink-text">
                       {item.reason}
                     </span>
                     <span className="ml-2 text-xs text-inactive">
@@ -173,7 +173,7 @@ export function AttributionClaimsList({ items }: { items: AttributionClaimItem[]
                         href={item.proposedSourceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-medium text-accent-pink hover:underline"
+                        className="font-medium text-pink-text hover:underline"
                       >
                         {item.proposedBlobberLabel}
                       </a>
@@ -186,7 +186,7 @@ export function AttributionClaimsList({ items }: { items: AttributionClaimItem[]
                   {item.message ? (
                     <p className="mt-2 text-xs text-secondary">{item.message}</p>
                   ) : null}
-                  <time className="mt-2 block text-[10px] text-inactive">
+                  <time className="mt-2 block text-xs text-inactive">
                     {new Date(item.createdAt).toLocaleString()}
                   </time>
 
@@ -201,7 +201,7 @@ export function AttributionClaimsList({ items }: { items: AttributionClaimItem[]
                           setAction("approve");
                           setNote("");
                         }}
-                        className="rounded-full bg-accent-gradient px-4 py-2 text-xs font-semibold text-white"
+                        className="btn btn-accent"
                       >
                         Approve
                       </BusyButton>
@@ -214,7 +214,7 @@ export function AttributionClaimsList({ items }: { items: AttributionClaimItem[]
                           setAction("reject");
                           setNote("");
                         }}
-                        className="rounded-full border border-divider bg-background px-4 py-2 text-xs font-semibold text-accent-orange"
+                        className="btn bg-background text-pink-text"
                       >
                         Reject
                       </BusyButton>
@@ -228,21 +228,21 @@ export function AttributionClaimsList({ items }: { items: AttributionClaimItem[]
                         onChange={(e) => setNote(e.target.value)}
                         rows={2}
                         placeholder="Admin note (required)"
-                        className="w-full rounded-2xl border border-divider bg-background px-3 py-2 text-xs outline-none"
+                        className="w-full rounded-field bg-background px-3 py-2 text-xs outline-none"
                       />
                       <div className="flex gap-2">
                         <BusyButton
                           type="button"
                           busy={busyId === item.id}
                           onClick={() => void decide()}
-                          className="rounded-full bg-accent-gradient px-4 py-2 text-xs font-semibold text-white"
+                          className="btn btn-accent"
                         >
                           Confirm {action}
                         </BusyButton>
                         <button
                           type="button"
                           onClick={() => setNoteFor(null)}
-                          className="rounded-full border border-divider px-4 py-2 text-xs font-semibold text-secondary"
+                          className="btn bg-badge"
                         >
                           Cancel
                         </button>

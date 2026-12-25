@@ -79,7 +79,7 @@ export function BlobberImageField({
       <span className="text-secondary">{label}</span>
       <p className="text-xs text-inactive">{blobberImageHint(kind)}</p>
       <div
-        className={`relative overflow-hidden rounded-[1.5rem] border border-divider bg-surface ${
+        className={`relative overflow-hidden rounded-field bg-surface ${
           kind === "banner" ? "h-28" : "h-24 w-24"
         }`}
       >
@@ -102,7 +102,7 @@ export function BlobberImageField({
           busy={busy}
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
-          className="rounded-full bg-accent-gradient px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+          className="btn btn-accent"
         >
           {objectId ? "Replace image" : "Upload image"}
         </BusyButton>
@@ -115,7 +115,7 @@ export function BlobberImageField({
               if (inputRef.current) inputRef.current.value = "";
               onCleared();
             }}
-            className="rounded-full border border-divider px-4 py-2 text-xs font-semibold text-secondary disabled:opacity-50"
+            className="btn bg-badge"
           >
             Remove
           </button>
@@ -129,7 +129,7 @@ export function BlobberImageField({
         onChange={(e) => void onPick(e.target.files?.[0] ?? null)}
       />
       {error ? (
-        <p className="text-xs text-accent-orange" role="alert">
+        <p className="text-xs text-danger" role="alert">
           {error}
         </p>
       ) : null}

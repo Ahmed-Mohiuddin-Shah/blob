@@ -17,7 +17,7 @@ export default async function ProfileBlobberAssociationsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <h1 className="section-title">
         Blobber associations
       </h1>
       <p className="mt-1 text-sm text-secondary">

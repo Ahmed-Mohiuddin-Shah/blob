@@ -34,7 +34,7 @@ export function StickerSuperadminPurge({ stickerId }: { stickerId: string }) {
 
   return (
     <div className="mt-6 rounded-[24px] border border-accent-orange/40 bg-surface p-4">
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-orange">
+      <p className="text-sm font-semibold text-pink-text">
         Superadmin
       </p>
       <p className="mt-2 text-sm text-secondary">
@@ -46,13 +46,13 @@ export function StickerSuperadminPurge({ stickerId }: { stickerId: string }) {
           type="button"
           busy={busy}
           onClick={() => void purge()}
-          className="rounded-full border border-accent-orange bg-transparent px-5 py-2.5 text-sm font-semibold text-accent-orange hover:bg-accent-orange/10"
+          className="rounded-full border border-accent-orange bg-transparent px-5 py-2.5 text-sm font-semibold text-pink-text hover:bg-accent-orange/10"
         >
           Delete from library
         </BusyButton>
       </div>
       {error ? (
-        <p className="mt-2 text-sm text-accent-orange" role="alert">
+        <p className="mt-2 text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}

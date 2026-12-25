@@ -100,7 +100,7 @@ export function BlobberCombobox({
           }
         }}
         placeholder="Search Blobbers…"
-        className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none transition focus:border-accent-pink/50"
+        className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none transition"
         role="combobox"
         aria-expanded={open}
         aria-controls={listId}
@@ -117,7 +117,7 @@ export function BlobberCombobox({
         <ul
           id={listId}
           role="listbox"
-          className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-2xl border border-divider bg-surface py-1 shadow-lg"
+          className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-field border border-divider bg-surface py-1 shadow-lg"
         >
           {suggestions.map((s) => (
             <li key={s.id}>
@@ -140,7 +140,7 @@ export function BlobberCombobox({
               <button
                 type="button"
                 role="option"
-                className="w-full px-4 py-2 text-left text-sm text-accent-pink hover:bg-badge"
+                className="w-full px-4 py-2 text-left text-sm text-pink-text hover:bg-badge"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={commitCreate}
               >

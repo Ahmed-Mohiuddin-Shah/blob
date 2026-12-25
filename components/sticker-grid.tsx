@@ -10,7 +10,7 @@ export function StickerGrid({ items }: { items: StickerCardProps[] }) {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 sm:gap-5">
+    <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-6 sm:gap-y-9 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {items.map((item, i) => (
         <StickerCard
           key={(item.stickerId ?? item.href) + item.title}

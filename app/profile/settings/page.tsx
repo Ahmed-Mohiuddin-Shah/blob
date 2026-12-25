@@ -6,7 +6,7 @@ export default async function ProfileSettingsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+      <h1 className="section-title">Settings</h1>
       <p className="mt-1 text-sm text-secondary">
         Only your local BLOB username is editable. Name and email sync from
         login.

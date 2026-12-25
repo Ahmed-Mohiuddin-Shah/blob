@@ -13,11 +13,8 @@ export default async function NewCollectionPage() {
   }
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent-pink">
-        Collections
-      </p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+    <section className="mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8 sm:pt-8">
+      <h1 className="section-title">
         New collection
       </h1>
       <p className="mt-2 text-sm text-secondary">

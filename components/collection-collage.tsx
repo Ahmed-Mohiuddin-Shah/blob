@@ -2,6 +2,7 @@
 
 import { Layers } from "lucide-react";
 import { useMemo } from "react";
+import { blobShape } from "@/lib/blob-shape";
 
 type Props = {
   urls: string[];
@@ -28,43 +29,56 @@ function shuffleSeeded(urls: string[], seed: string): string[] {
   return out;
 }
 
-function gridClass(n: number): string {
-  if (n <= 1) return "grid-cols-1 grid-rows-1";
-  if (n === 2) return "grid-cols-2 grid-rows-1";
-  if (n === 3) {
-    return "grid-cols-2 grid-rows-2 [&>:first-child]:row-span-2";
-  }
-  if (n === 4) return "grid-cols-2 grid-rows-2";
-  // 5: 2 on top (half each), 3 on bottom
-  return "grid-cols-6 grid-rows-2 [&>:nth-child(1)]:col-span-3 [&>:nth-child(2)]:col-span-3 [&>:nth-child(3)]:col-span-2 [&>:nth-child(4)]:col-span-2 [&>:nth-child(5)]:col-span-2";
-}
+/** Where each picture lies in the pile: left, top, size (%) and turn. The first one is on top. */
+const PILE = [
+  [28, 25, 50, 3],
+  [6, 8, 48, -9],
+  [46, 6, 46, 8],
+  [48, 47, 44, -6],
+  [7, 48, 44, 7],
+] as const;
 
-/** Square collage of up to five sticker thumbs (order randomized by seed). */
+/** Up to five stickers in a loose pile on the collection's blob. */
 export function CollectionCollage({ urls, seed, alt }: Props) {
   const tiles = useMemo(() => shuffleSeeded(urls, seed), [urls, seed]);
 
-  if (tiles.length === 0) {
-    return (
-      <div className="flex h-full w-full items-center justify-center bg-surface">
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-accent-gradient text-white shadow-md shadow-accent-pink/20">
-          <Layers className="h-6 w-6" strokeWidth={1.75} aria-hidden />
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className={`grid h-full w-full gap-0.5 bg-divider ${gridClass(tiles.length)}`}>
-      {tiles.map((src, i) => (
-        <div key={`${src}-${i}`} className="min-h-0 min-w-0 overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={src}
-            alt={i === 0 ? alt : ""}
-            className="h-full w-full object-cover"
-          />
-        </div>
-      ))}
-    </div>
+    <span className="relative block aspect-square w-full">
+      <span
+        className={`blob-morph absolute inset-0 overflow-hidden bg-surface ${blobShape(seed)}`}
+        aria-hidden
+      >
+        <span className="absolute inset-0 bg-accent-gradient opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+      </span>
+      {tiles.length === 0 ? (
+        <span className="absolute inset-0 flex items-center justify-center text-secondary">
+          <Layers className="h-9 w-9" strokeWidth={1.5} aria-hidden />
+        </span>
+      ) : (
+        tiles.map((src, i) => {
+          const [left, top, size, turn] =
+            tiles.length === 1 ? ([14, 14, 72, 0] as const) : PILE[i]!;
+          return (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={`${src}-${i}`}
+              src={src}
+              alt={i === 0 ? alt : ""}
+              loading="lazy"
+              decoding="async"
+              className="absolute rounded-[14%] object-contain"
+              style={{
+                left: `${left}%`,
+                top: `${top}%`,
+                width: `${size}%`,
+                height: `${size}%`,
+                rotate: `${turn}deg`,
+                zIndex: tiles.length - i,
+              }}
+            />
+          );
+        })
+      )}
+    </span>
   );
 }

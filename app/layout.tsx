@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { BlobBackground } from "@/components/blob-background";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
+import { GooFilter } from "@/components/liquid";
 import { MobileBrowseNav } from "@/components/mobile-browse-nav";
+import { PageTransition } from "@/components/page-transition";
 import { Providers } from "@/components/providers";
 import { ThemeScript } from "@/components/theme-script";
 import { getSession } from "@/lib/auth";
@@ -57,7 +58,7 @@ export const metadata: Metadata = {
     description: siteDescription,
   },
   icons: {
-    icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    icon: [{ url: "/icon.png", type: "image/png" }],
     apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
   manifest: "/manifest.webmanifest",
@@ -66,7 +67,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: dark)", color: "#000000" },
-    { media: "(prefers-color-scheme: light)", color: "#f10ea0" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
   ],
 };
 
@@ -122,14 +123,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         ) : null}
         <link
           rel="preload"
-          href="/fonts/Segoe%20UI.woff2"
+          href="/fonts/selawik-regular.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"
         />
         <link
           rel="preload"
-          href="/fonts/Segoe%20UI%20Semibold.woff2"
+          href="/fonts/selawik-light.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"
@@ -138,14 +139,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="bg-background font-sans text-foreground antialiased">
         <Providers>
-          <BlobBackground />
-          <div className="site-frame min-h-screen overflow-x-clip pb-14 sm:pb-0">
+          <GooFilter />
+          <div className="site-frame min-h-screen overflow-x-clip pb-16 sm:pb-0">
             <Header
               user={user}
               canUpload={canUploadFlag}
               pendingApprovalCount={pendingApprovalCount}
             />
-            <main>{children}</main>
+            <main>
+              <PageTransition>{children}</PageTransition>
+            </main>
             <Footer />
             <MobileBrowseNav />
           </div>

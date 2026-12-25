@@ -63,7 +63,7 @@ export function PrintFailedActions({
 
   return (
     <div className="mt-6">
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-orange">
+      <p className="text-sm font-semibold text-pink-text">
         Encode failed
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -72,7 +72,7 @@ export function PrintFailedActions({
           busy={busy === "retry"}
           disabled={busy !== null}
           onClick={() => void retry()}
-          className="rounded-full bg-accent-gradient px-5 py-2.5 text-sm font-semibold text-white"
+          className="btn btn-accent"
         >
           Retry
         </BusyButton>
@@ -81,13 +81,13 @@ export function PrintFailedActions({
           busy={busy === "delete"}
           disabled={busy !== null}
           onClick={() => void remove()}
-          className="rounded-full border border-divider px-5 py-2.5 text-sm font-semibold text-secondary hover:border-accent-orange/50 hover:text-accent-orange"
+          className="btn bg-badge"
         >
           Delete
         </BusyButton>
       </div>
       {error ? (
-        <p className="mt-2 text-sm text-accent-orange" role="alert">
+        <p className="mt-2 text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}

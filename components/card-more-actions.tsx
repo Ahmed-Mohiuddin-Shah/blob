@@ -3,7 +3,7 @@
 import { Ellipsis, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-/** Phones only: keeps a card's second-line actions behind one button in its caption. */
+/** Touch screens only: keeps a card's second-line actions behind one button in its caption. */
 export function CardMoreActions({
   label,
   children,
@@ -14,7 +14,7 @@ export function CardMoreActions({
   const [open, setOpen] = useState(false);
   const Icon = open ? X : Ellipsis;
   return (
-    <div className="sm:hidden">
+    <div className="[@media(hover:hover)]:hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

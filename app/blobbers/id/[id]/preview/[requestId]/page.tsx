@@ -41,7 +41,7 @@ export default async function BlobberEditPreviewPage({
 
   return (
     <section className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-      <p className="mb-4 text-center text-[10px] font-bold uppercase tracking-wider text-accent-orange">
+      <p className="mb-4 text-center text-sm font-semibold text-pink-text">
         Proposed preview — not live
       </p>
       <BlobberProfile

@@ -60,7 +60,7 @@ export function CollectionDetailActions({
       <button
         type="button"
         onClick={() => setEditing(true)}
-        className="inline-flex items-center rounded-full border border-divider bg-surface px-5 py-2.5 text-sm font-semibold hover:border-accent-pink/40"
+        className="btn btn-quiet"
       >
         Edit
       </button>
@@ -68,27 +68,27 @@ export function CollectionDetailActions({
   }
 
   return (
-    <div className="w-full space-y-3 rounded-[1.5rem] border border-divider bg-surface p-4">
+    <div className="w-full space-y-3 rounded-field bg-surface p-4">
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
         maxLength={120}
-        className="w-full rounded-2xl border border-divider bg-background px-4 py-2.5 text-sm outline-none focus:border-accent-pink/50"
+        className="w-full rounded-field bg-background px-4 py-2.5 text-sm outline-none"
       />
       <textarea
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         rows={2}
-        className="w-full rounded-2xl border border-divider bg-background px-4 py-2.5 text-sm outline-none focus:border-accent-pink/50"
+        className="w-full rounded-field bg-background px-4 py-2.5 text-sm outline-none"
       />
       <input
         value={tags}
         onChange={(e) => setTags(e.target.value)}
         placeholder="tags"
-        className="w-full rounded-2xl border border-divider bg-background px-4 py-2.5 text-sm outline-none focus:border-accent-pink/50"
+        className="w-full rounded-field bg-background px-4 py-2.5 text-sm outline-none"
       />
       {error ? (
-        <p className="text-sm text-accent-orange" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
@@ -97,14 +97,14 @@ export function CollectionDetailActions({
           type="button"
           busy={busy}
           onClick={() => void save()}
-          className="rounded-full bg-accent-gradient px-5 py-2.5 text-sm font-semibold text-white"
+          className="btn btn-accent"
         >
           Save
         </BusyButton>
         <button
           type="button"
           onClick={() => setEditing(false)}
-          className="rounded-full border border-divider px-5 py-2.5 text-sm font-semibold"
+          className="btn bg-badge"
         >
           Cancel
         </button>

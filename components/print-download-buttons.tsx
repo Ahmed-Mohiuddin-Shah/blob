@@ -47,19 +47,15 @@ export function PrintDownloadButtons({ id, slug, kind, ready }: Props) {
 
   return (
     <div className="mt-6">
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-secondary">
-        Downloads
-      </p>
+      <h2 className="text-sm font-semibold">Downloads</h2>
       <ul className="mt-3 flex flex-wrap gap-2">
         <li>
           <a
             href={pdfHref}
             download={`${slug}.pdf`}
-            className="inline-flex items-center gap-2 rounded-full border border-divider bg-surface px-4 py-2 text-xs font-semibold transition hover:border-accent-pink/40"
+            className="btn btn-quiet"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-gradient text-white">
-              <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </span>
+            <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden />
             PDF
           </a>
         </li>
@@ -67,11 +63,9 @@ export function PrintDownloadButtons({ id, slug, kind, ready }: Props) {
           <a
             href={pngHref}
             download={`${slug}.png`}
-            className="inline-flex items-center gap-2 rounded-full border border-divider bg-surface px-4 py-2 text-xs font-semibold transition hover:border-accent-pink/40"
+            className="btn btn-quiet"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-gradient text-white">
-              <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </span>
+            <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden />
             PNG
           </a>
         </li>
@@ -80,11 +74,9 @@ export function PrintDownloadButtons({ id, slug, kind, ready }: Props) {
             type="button"
             busy={busy === "print"}
             onClick={() => void printPdf()}
-            className="inline-flex items-center gap-2 rounded-full border border-divider bg-surface px-4 py-2 text-xs font-semibold transition hover:border-accent-pink/40"
+            className="btn btn-quiet"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-gradient text-white">
-              <Printer className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </span>
+            <Printer className="h-4 w-4" strokeWidth={1.75} aria-hidden />
             Print
           </BusyButton>
         </li>

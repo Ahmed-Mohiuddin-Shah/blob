@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { MorphTarget } from "@/components/morph";
+import { PrintPaper } from "@/components/print-paper";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { AddToCollectionButton } from "@/components/add-to-collection-button";
@@ -81,42 +84,28 @@ export default async function PackDetailPage({
   const ready = pack.status === PRINT_STATUS.ready;
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
+    <section className="mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8 sm:pt-8">
       <PrintPendingRefresh active={pack.status === PRINT_STATUS.pending} />
-      <p className="text-sm">
-        <Link href="/prints" className="text-accent-pink hover:underline">
-          ← Prints
-        </Link>
-      </p>
+      <BackLink href="/prints" label="Prints" />
 
-      <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="aspect-square overflow-hidden rounded-[2rem] border border-divider bg-badge">
-          {ready ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={`/api/packs/${pack.id}/media/png`}
-              alt={pack.name}
-              className="h-full w-full object-contain"
-              loading="eager"
-              decoding="async"
-            />
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
-              <div className="h-24 w-24 animate-pulse rounded-[2rem] bg-surface" />
-              <p className="text-sm text-secondary">
-                {pack.status === PRINT_STATUS.failed
-                  ? pack.errorMessage ?? "Encode failed"
-                  : "Generating pack…"}
-              </p>
-            </div>
-          )}
-        </div>
+      <div className="mt-6 grid gap-10 lg:grid-cols-2 lg:gap-16">
+        <MorphTarget
+          name={`print-${FAVORITE_SUBJECT.stickerPack}-${pack.id}`}
+          className="mx-auto w-full max-w-md lg:sticky lg:top-28 lg:self-start"
+        >
+          <PrintPaper
+            src={ready ? `/api/packs/${pack.id}/media/png` : null}
+            alt={pack.name}
+            note={
+              pack.status === PRINT_STATUS.failed
+                ? pack.errorMessage ?? "Encode failed"
+                : "Generating pack…"
+            }
+          />
+        </MorphTarget>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-pink">
-            Sticker pack
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h1 className="name-title">
             {pack.name}
           </h1>
           <p className="mt-2 text-sm text-secondary">
@@ -148,7 +137,7 @@ export default async function PackDetailPage({
             {pack.sourceCollection ? (
               <Link
                 href={`/collections/${pack.sourceCollection.slug}`}
-                className="rounded-full border border-divider bg-surface px-4 py-2 text-sm font-semibold hover:border-accent-pink/40"
+                className="btn btn-quiet"
               >
                 Go to Collection
               </Link>
@@ -167,9 +156,7 @@ export default async function PackDetailPage({
           ) : null}
 
           <div className="mt-8">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-secondary">
-              Sheets in this pack
-            </p>
+            <h2 className="text-sm font-semibold">Sheets in this pack</h2>
             <ul className="mt-3 space-y-2">
               {pack.sheets.map(({ sheet }) => {
                 const s = serializeSheet(sheet);
@@ -177,7 +164,7 @@ export default async function PackDetailPage({
                   <li key={s.id}>
                     <Link
                       href={s.href}
-                      className="text-sm font-semibold text-accent-pink hover:underline"
+                      className="text-sm font-semibold text-pink-text hover:underline"
                     >
                       {s.name}
                     </Link>

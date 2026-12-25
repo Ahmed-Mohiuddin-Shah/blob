@@ -47,9 +47,9 @@ function Form() {
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="mx-auto max-w-lg space-y-5">
+    <form onSubmit={(e) => void submit(e)} className="max-w-lg space-y-5">
       <div>
-        <label className="text-xs font-bold uppercase tracking-wider text-inactive">
+        <label className="text-sm font-semibold text-secondary">
           Name
         </label>
         <input
@@ -57,41 +57,41 @@ function Form() {
           maxLength={120}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mt-1.5 w-full rounded-2xl border border-divider bg-surface px-4 py-3 text-sm outline-none focus:border-accent-pink/50"
+          className="mt-1.5 w-full rounded-field bg-surface px-4 py-3 text-sm outline-none"
           placeholder="Globally unique name"
         />
       </div>
       <div>
-        <label className="text-xs font-bold uppercase tracking-wider text-inactive">
+        <label className="text-sm font-semibold text-secondary">
           Description
         </label>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
-          className="mt-1.5 w-full rounded-2xl border border-divider bg-surface px-4 py-3 text-sm outline-none focus:border-accent-pink/50"
+          className="mt-1.5 w-full rounded-field bg-surface px-4 py-3 text-sm outline-none"
         />
       </div>
       <div>
-        <label className="text-xs font-bold uppercase tracking-wider text-inactive">
+        <label className="text-sm font-semibold text-secondary">
           Tags
         </label>
         <input
           value={tags}
           onChange={(e) => setTags(e.target.value)}
-          className="mt-1.5 w-full rounded-2xl border border-divider bg-surface px-4 py-3 text-sm outline-none focus:border-accent-pink/50"
+          className="mt-1.5 w-full rounded-field bg-surface px-4 py-3 text-sm outline-none"
           placeholder="comma, separated"
         />
       </div>
       {error ? (
-        <p className="text-sm text-accent-orange" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
       <BusyButton
         type="submit"
         busy={busy}
-        className="rounded-full bg-accent-gradient px-6 py-3 text-sm font-semibold text-white"
+        className="btn btn-accent"
       >
         Create collection
       </BusyButton>

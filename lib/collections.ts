@@ -231,3 +231,6 @@ export async function resolveCollectionPackSheetIds(
     excludePackId,
   });
 }
+
+/** WhatsApp turns down smaller packs. */
+export const MIN_WHATSAPP_STICKERS = 3;

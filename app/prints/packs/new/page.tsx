@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { CreatePackForm } from "@/components/create-pack-form";
@@ -39,13 +39,9 @@ export default async function NewPackPage({
     .filter(Boolean);
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-      <p className="text-sm">
-        <Link href="/prints" className="text-accent-pink hover:underline">
-          ← Prints
-        </Link>
-      </p>
-      <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+    <section className="mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8 sm:pt-8">
+      <BackLink href="/prints" label="Prints" />
+      <h1 className="section-title mt-6">
         new sticker pack
       </h1>
       <p className="mt-2 text-sm text-secondary">

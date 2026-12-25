@@ -33,7 +33,7 @@ export function AttributionCredit({
   const nameEl = profileHref ? (
     <Link
       href={profileHref}
-      className="font-medium text-accent-pink hover:underline"
+      className="font-medium text-pink-text hover:underline"
       onClick={(e) => e.stopPropagation()}
     >
       {label}
@@ -68,7 +68,7 @@ export function AttributionCredit({
             onMouseLeave={() => setOpen(false)}
             className="flex h-11 w-11 items-center justify-center"
           >
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent-gradient text-white shadow-sm">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-badge text-foreground">
               <Info className="h-3 w-3" strokeWidth={1.75} aria-hidden />
             </span>
           </button>
@@ -76,12 +76,12 @@ export function AttributionCredit({
             <span
               id={tipId}
               role="tooltip"
-              className="absolute bottom-full left-1/2 z-20 mb-2 w-48 -translate-x-1/2 rounded-2xl border border-divider bg-surface px-3 py-2 text-[11px] leading-snug text-secondary shadow-lg"
+              className="absolute bottom-full left-1/2 z-20 mb-2 w-48 -translate-x-1/2 rounded-field border border-divider bg-surface px-3 py-2 text-xs leading-snug text-secondary shadow-lg"
               onMouseEnter={() => setOpen(true)}
               onMouseLeave={() => setOpen(false)}
             >
               <span className="block font-semibold text-foreground">{label}</span>
-              <span className="mt-1 block truncate text-accent-pink">
+              <span className="mt-1 block truncate text-pink-text">
                 {sourceUrl}
               </span>
             </span>

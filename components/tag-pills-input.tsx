@@ -100,11 +100,11 @@ export function TagPillsInput({
 
   return (
     <div className="relative">
-      <div className="flex min-h-[2.75rem] flex-wrap items-center gap-1.5 rounded-2xl border border-divider bg-surface px-3 py-2 focus-within:border-accent-pink/50">
+      <div className="flex min-h-[2.75rem] flex-wrap items-center gap-1.5 rounded-field bg-surface px-3 py-2">
         {value.map((tag) => (
           <span
             key={tag}
-            className="inline-flex items-center gap-1 rounded-full bg-badge px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-foreground"
+            className="inline-flex items-center gap-1 rounded-full bg-badge px-2.5 py-1 text-xs font-semibold text-foreground"
           >
             {tag}
             <button
@@ -136,7 +136,7 @@ export function TagPillsInput({
         <ul
           id={listId}
           role="listbox"
-          className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-2xl border border-divider bg-surface py-1 shadow-lg"
+          className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-field border border-divider bg-surface py-1 shadow-lg"
         >
           {suggestions.map((s) => (
             <li key={s.id}>

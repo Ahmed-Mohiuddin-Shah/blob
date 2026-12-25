@@ -36,11 +36,11 @@ export function StickerFailedActions({
 
   return (
     <div className="mt-6">
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent-orange">
+      <p className="text-sm font-semibold text-pink-text">
         Processing failed
       </p>
       {processingError ? (
-        <p className="mt-2 text-sm text-accent-orange" role="alert">
+        <p className="mt-2 text-sm text-danger" role="alert">
           {processingError}
         </p>
       ) : null}
@@ -49,13 +49,13 @@ export function StickerFailedActions({
           type="button"
           busy={busy}
           onClick={() => void retry()}
-          className="rounded-full bg-accent-gradient px-5 py-2.5 text-sm font-semibold text-white"
+          className="btn btn-accent"
         >
           Retry
         </BusyButton>
       </div>
       {error ? (
-        <p className="mt-2 text-sm text-accent-orange" role="alert">
+        <p className="mt-2 text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}

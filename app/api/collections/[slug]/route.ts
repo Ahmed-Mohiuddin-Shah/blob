@@ -14,6 +14,7 @@ import { blobberPublicHref } from "@/lib/blobbers";
 import {
   CARD_MEDIA_KINDS,
   MEDIA_ASSET_STATUS,
+  MEDIA_KIND,
   stickerPreviewUrl,
   stickerTypeFromKinds,
   videoHasAudio,
@@ -75,7 +76,12 @@ export async function GET(_request: Request, ctx: Ctx) {
                 kind: { in: [...CARD_MEDIA_KINDS] },
                 status: MEDIA_ASSET_STATUS.ready,
               },
-              select: { kind: true, hasAudio: true, mimeType: true },
+              select: {
+                kind: true,
+                hasAudio: true,
+                mimeType: true,
+                durationMs: true,
+              },
             },
           },
         })
@@ -120,6 +126,10 @@ export async function GET(_request: Request, ctx: Ctx) {
           href: `/stickers/${s.slug}`,
           thumbUrl: stickerPreviewUrl(s.id, s.media),
           hasAudio: videoHasAudio(s.media),
+          durationMs:
+            s.media.find((m) => m.kind === MEDIA_KIND.video)?.durationMs ??
+            s.media.find((m) => m.kind === MEDIA_KIND.gif)?.durationMs ??
+            null,
           remixHref: `/stickers/${s.slug}/remix`,
           visibility: s.visibility,
         };

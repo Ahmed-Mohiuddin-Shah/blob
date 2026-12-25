@@ -28,7 +28,7 @@ export default async function ProfileLandingPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Landing</h1>
+      <h1 className="section-title">Landing</h1>
       <p className="mt-1 text-sm text-secondary">
         Curate featured stickers and home category cards. Leave lists empty to
         keep the automatic latest / first-six behavior.

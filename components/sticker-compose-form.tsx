@@ -13,6 +13,7 @@ import { prepareEditorImage } from "@/lib/prepare-editor-image";
 import {
   BlobEditor,
   EditorShell,
+  EDITOR_COLORS,
   EditorTitle,
   resolveStoredAsset,
   useSiteTheme,
@@ -51,6 +52,7 @@ export function StickerComposeForm({
     <EditorShell>
       <BlobEditor
         layout="fill"
+        {...EDITOR_COLORS}
         themeMode={theme}
         title={<EditorTitle>{title}</EditorTitle>}
         exportLabel="Save"

@@ -12,7 +12,7 @@ export default async function ProfileUsersPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Manage users</h1>
+      <h1 className="section-title">Manage users</h1>
       <p className="mt-1 text-sm text-secondary">
         Role changes go to Zitadel via the service account. Account status is
         local only. Only a superadmin can change status (not their own). Only a

@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { MorphTarget } from "@/components/morph";
+import { PrintPaper } from "@/components/print-paper";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { AddToCollectionButton } from "@/components/add-to-collection-button";
@@ -71,42 +73,28 @@ export default async function SheetDetailPage({
   const ready = sheet.status === PRINT_STATUS.ready;
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
+    <section className="mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8 sm:pt-8">
       <PrintPendingRefresh active={sheet.status === PRINT_STATUS.pending} />
-      <p className="text-sm">
-        <Link href="/prints" className="text-accent-pink hover:underline">
-          ← Prints
-        </Link>
-      </p>
+      <BackLink href="/prints" label="Prints" />
 
-      <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="aspect-[3/4] overflow-hidden rounded-[2rem] border border-divider bg-badge">
-          {ready && sheet.pngGlassObjectId ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={`/api/sheets/${sheet.id}/media/png`}
-              alt={sheet.name}
-              className="h-full w-full object-contain"
-              loading="eager"
-              decoding="async"
-            />
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
-              <div className="h-24 w-24 animate-pulse rounded-[2rem] bg-surface" />
-              <p className="text-sm text-secondary">
-                {sheet.status === PRINT_STATUS.failed
-                  ? sheet.errorMessage ?? "Encode failed"
-                  : "Generating sheet…"}
-              </p>
-            </div>
-          )}
-        </div>
+      <div className="mt-6 grid gap-10 lg:grid-cols-2 lg:gap-16">
+        <MorphTarget
+          name={`print-${FAVORITE_SUBJECT.stickerSheet}-${sheet.id}`}
+          className="mx-auto w-full max-w-md lg:sticky lg:top-28 lg:self-start"
+        >
+          <PrintPaper
+            src={ready && sheet.pngGlassObjectId ? `/api/sheets/${sheet.id}/media/png` : null}
+            alt={sheet.name}
+            note={
+              sheet.status === PRINT_STATUS.failed
+                ? sheet.errorMessage ?? "Encode failed"
+                : "Generating sheet…"
+            }
+          />
+        </MorphTarget>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-pink">
-            Sticker sheet
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h1 className="name-title">
             {sheet.name}
           </h1>
           <p className="mt-2 text-sm text-secondary">

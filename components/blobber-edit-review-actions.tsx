@@ -42,19 +42,19 @@ export function BlobberEditReviewActions({ requestId }: { requestId: string }) {
   }
 
   return (
-    <div className="space-y-3 rounded-[1.5rem] border border-divider bg-surface p-4">
+    <div className="space-y-3 rounded-field bg-surface p-4">
       <label className="block text-sm">
         <span className="text-secondary">Admin note</span>
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={2}
-          className="mt-1 w-full rounded-2xl border border-divider bg-background px-4 py-2.5 outline-none"
+          className="mt-1 w-full rounded-field bg-background px-4 py-2.5 outline-none"
           placeholder="Required for approve / reject / request edit"
         />
       </label>
       {error ? (
-        <p className="text-sm text-accent-orange" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
@@ -64,7 +64,7 @@ export function BlobberEditReviewActions({ requestId }: { requestId: string }) {
           busy={busy}
           disabled={busy}
           onClick={() => void act("approve")}
-          className="rounded-full bg-accent-gradient px-5 py-2.5 text-sm font-semibold text-white"
+          className="btn btn-accent"
         >
           Approve
         </BusyButton>
@@ -73,7 +73,7 @@ export function BlobberEditReviewActions({ requestId }: { requestId: string }) {
           busy={busy}
           disabled={busy}
           onClick={() => void act("request-edit")}
-          className="rounded-full border border-divider px-5 py-2.5 text-sm font-semibold"
+          className="btn bg-badge"
         >
           Request edit
         </BusyButton>
@@ -82,7 +82,7 @@ export function BlobberEditReviewActions({ requestId }: { requestId: string }) {
           busy={busy}
           disabled={busy}
           onClick={() => void act("reject")}
-          className="rounded-full border border-accent-orange/40 px-5 py-2.5 text-sm font-semibold text-accent-orange"
+          className="rounded-full border border-accent-orange/40 px-5 py-2.5 text-sm font-semibold text-pink-text"
         >
           Reject
         </BusyButton>

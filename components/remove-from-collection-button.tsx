@@ -52,19 +52,19 @@ export function RemoveFromCollectionButton({
   }
 
   return (
-    <div className="absolute left-3 bottom-3 z-10">
+    <div className="absolute bottom-0 left-0 z-20">
       <BusyButton
         type="button"
         busy={busy}
         onClick={() => void remove()}
-        className="flex h-11 w-11 items-center justify-center rounded-full bg-badge text-foreground shadow-lg transition hover:scale-105"
+        className="flex h-11 w-11 items-center justify-center rounded-full bg-badge text-foreground transition hover:scale-105"
         aria-label="Remove from collection"
         title="Remove from collection"
       >
         <X className="h-4 w-4" strokeWidth={1.75} aria-hidden />
       </BusyButton>
       {error ? (
-        <p className="mt-1 max-w-[8rem] text-[10px] text-accent-orange" role="alert">
+        <p className="mt-1 max-w-[8rem] text-xs text-danger" role="alert">
           {error}
         </p>
       ) : null}

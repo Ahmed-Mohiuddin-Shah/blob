@@ -9,6 +9,7 @@ import {
   useSearchDock,
 } from "./library-search";
 import type { CategoryPill } from "./category-pills";
+import { PageTitle } from "./page-title";
 import { StickerGridSkeleton } from "./skeleton";
 
 type ApiItem = StickerCardProps & {
@@ -115,7 +116,7 @@ export function StickersLibrary({
   return (
     <>
       {docked ? (
-        <div className="sticky top-20 z-30 border-b border-divider bg-background/90 px-5 py-2 backdrop-blur-md sm:px-8">
+        <div className="sticky top-20 z-30 border-b border-divider bg-background px-5 py-2 sm:px-8">
           <div className="mx-auto flex w-full max-w-7xl justify-center">
             <LibrarySearch
               categories={categories}
@@ -128,14 +129,8 @@ export function StickersLibrary({
       ) : null}
 
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="flex min-h-[28vh] flex-col justify-end pb-8 pt-10 sm:min-h-[32vh] sm:pt-14">
-          <p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-accent-pink">
-            Library
-          </p>
-          <h1 className="mt-2 text-center text-3xl font-semibold tracking-tight sm:text-5xl">
-            Stickers
-          </h1>
-          <div className="mt-8">
+        <PageTitle title="Stickers">
+          <div className="mt-6">
             <LibrarySearch
               categories={categories}
               initialQ={initialQ}
@@ -144,10 +139,10 @@ export function StickersLibrary({
             />
           </div>
           <LibrarySearchSentinel sentinelRef={sentinelRef} />
-        </div>
+        </PageTitle>
 
         {error ? (
-          <p className="py-8 text-center text-sm text-accent-orange" role="alert">
+          <p className="py-8 text-center text-sm text-danger" role="alert">
             {error}
           </p>
         ) : null}

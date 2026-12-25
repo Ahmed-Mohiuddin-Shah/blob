@@ -96,7 +96,7 @@ export function UnlinkedBlobberEditForm({ blobberId, slug, initial }: Props) {
         moderation history.{" "}
         <Link
           href={blobberPublicHref({ slug })}
-          className="font-semibold text-accent-pink hover:underline"
+          className="font-semibold text-pink-text hover:underline"
         >
           View public profile
         </Link>
@@ -109,7 +109,7 @@ export function UnlinkedBlobberEditForm({ blobberId, slug, initial }: Props) {
           maxLength={200}
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none"
+          className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none"
         />
       </label>
 
@@ -119,7 +119,7 @@ export function UnlinkedBlobberEditForm({ blobberId, slug, initial }: Props) {
           rows={4}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="mt-1 w-full rounded-2xl border border-divider bg-surface px-4 py-2.5 outline-none"
+          className="mt-1 w-full rounded-field bg-surface px-4 py-2.5 outline-none"
         />
       </label>
 
@@ -186,7 +186,7 @@ export function UnlinkedBlobberEditForm({ blobberId, slug, initial }: Props) {
                 { linkType: "internet" as SocialLinkType, handle: "", url: "" },
               ])
             }
-            className="text-xs font-semibold text-accent-pink"
+            className="text-xs font-semibold text-pink-text"
           >
             + Add
           </button>
@@ -194,7 +194,7 @@ export function UnlinkedBlobberEditForm({ blobberId, slug, initial }: Props) {
         {socialLinks.map((s, i) => (
           <div
             key={i}
-            className="space-y-2 rounded-[1.5rem] border border-divider bg-surface p-3"
+            className="space-y-2 rounded-field bg-surface p-3"
           >
             <select
               value={s.linkType}
@@ -203,7 +203,7 @@ export function UnlinkedBlobberEditForm({ blobberId, slug, initial }: Props) {
                   linkType: e.target.value as SocialLinkType,
                 })
               }
-              className="w-full rounded-2xl border border-divider bg-background px-3 py-2"
+              className="w-full rounded-field bg-background px-3 py-2"
             >
               {SOCIAL_LINK_TYPES.map((t) => (
                 <option key={t} value={t}>
@@ -215,20 +215,20 @@ export function UnlinkedBlobberEditForm({ blobberId, slug, initial }: Props) {
               placeholder="Handle"
               value={s.handle}
               onChange={(e) => updateSocial(i, { handle: e.target.value })}
-              className="w-full rounded-2xl border border-divider bg-background px-3 py-2"
+              className="w-full rounded-field bg-background px-3 py-2"
             />
             <input
               placeholder="https://"
               value={s.url}
               onChange={(e) => updateSocial(i, { url: e.target.value })}
-              className="w-full rounded-2xl border border-divider bg-background px-3 py-2"
+              className="w-full rounded-field bg-background px-3 py-2"
             />
             <button
               type="button"
               onClick={() =>
                 setSocialLinks((prev) => prev.filter((_, idx) => idx !== i))
               }
-              className="text-xs text-accent-orange"
+              className="text-xs text-pink-text"
             >
               Remove
             </button>
@@ -237,7 +237,7 @@ export function UnlinkedBlobberEditForm({ blobberId, slug, initial }: Props) {
       </div>
 
       {error ? (
-        <p className="text-sm text-accent-orange" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
@@ -246,7 +246,7 @@ export function UnlinkedBlobberEditForm({ blobberId, slug, initial }: Props) {
       <BusyButton
         type="submit"
         busy={busy}
-        className="rounded-full bg-accent-gradient px-8 py-3 text-sm font-semibold text-white"
+        className="btn btn-accent"
       >
         Save profile
       </BusyButton>

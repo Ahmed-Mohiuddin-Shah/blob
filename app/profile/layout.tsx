@@ -58,8 +58,8 @@ export default async function ProfileLayout({
   const pendingCount = pendingReviewCount + pendingSearchMetaCount;
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-      <div className="flex flex-col gap-10 sm:flex-row sm:gap-12">
+    <section className="mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8 sm:pt-8">
+      <div className="flex flex-col gap-8 sm:flex-row sm:gap-12">
         <ProfileNav
           canUpload={canUpload(caps)}
           isAdmin={isAdmin}
@@ -69,7 +69,6 @@ export default async function ProfileLayout({
           claimsCount={claimsCount}
           blobberEditsCount={blobberEditsCount}
           blobberAssocCount={blobberAssocCount}
-          username={user.username}
         />
         <div className="min-w-0 flex-1">{children}</div>
       </div>

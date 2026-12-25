@@ -78,7 +78,7 @@ export function Tooltip({
         <span
           id={tipId}
           role="tooltip"
-          className={`${tipClass} max-w-[14rem] whitespace-nowrap rounded-2xl border border-divider bg-surface px-3 py-1.5 text-[11px] leading-snug text-secondary shadow-lg`}
+          className={`${tipClass} max-w-[14rem] whitespace-nowrap rounded-field bg-surface px-3 py-1.5 text-xs leading-snug text-secondary`}
         >
           {content}
         </span>

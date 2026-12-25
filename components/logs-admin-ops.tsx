@@ -100,8 +100,8 @@ export function LogsAdminOps({
           : "full catalog";
 
   return (
-    <div className="rounded-[28px] border border-divider bg-surface p-5">
-      <h2 className="text-sm font-bold uppercase tracking-wider text-inactive">
+    <div className="rounded-card bg-surface p-5">
+      <h2 className="text-sm font-semibold text-secondary">
         Heavy admin ops
       </h2>
       <p className="mt-2 text-sm text-secondary">
@@ -115,7 +115,7 @@ export function LogsAdminOps({
           busy={reindexPending}
           disabled={busy && !reindexPending}
           onClick={() => openConfirm("reindex")}
-          className="rounded-full bg-accent-gradient px-5 py-2 text-sm font-semibold text-white"
+          className="btn btn-accent"
         >
           Reindex catalog
         </BusyButton>
@@ -124,7 +124,7 @@ export function LogsAdminOps({
           busy={ogPending}
           disabled={busy && !ogPending}
           onClick={() => openConfirm("og")}
-          className="rounded-full border border-divider bg-surface px-5 py-2 text-sm font-semibold hover:border-accent-pink/40"
+          className="btn btn-quiet"
         >
           Re-encode missing WhatsApp OG
           {missingOgCount > 0 ? ` (${missingOgCount})` : ""}
@@ -134,7 +134,7 @@ export function LogsAdminOps({
           busy={enrichPending}
           disabled={busy && !enrichPending}
           onClick={() => openConfirm("enrich")}
-          className="rounded-full border border-divider bg-surface px-5 py-2 text-sm font-semibold hover:border-accent-pink/40"
+          className="btn btn-quiet"
         >
           Generate search metadata
           {missingSearchMetaCount > 0 ? ` (${missingSearchMetaCount})` : ""}
@@ -144,7 +144,7 @@ export function LogsAdminOps({
           busy={reencodePending}
           disabled={busy && !reencodePending}
           onClick={() => openConfirm("reencode")}
-          className="rounded-full border border-divider bg-surface px-5 py-2 text-sm font-semibold hover:border-accent-pink/40"
+          className="btn btn-quiet"
         >
           Re-encode media
           {animatedMediaCount > 0 ? ` (${animatedMediaCount})` : ""}
@@ -167,12 +167,12 @@ export function LogsAdminOps({
             >
               <div
                 ref={panelRef}
-                className="w-full max-w-md rounded-[1.5rem] border border-divider bg-surface p-6 shadow-2xl"
+                className="w-full max-w-md rounded-field border border-divider bg-surface p-6 shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 <p
                   id="logs-heavy-op-title"
-                  className="text-xs font-bold uppercase tracking-[0.18em] text-accent-orange"
+                  className="text-sm font-semibold text-pink-text"
                 >
                   {OP_COPY[pendingOp].title}
                 </p>
@@ -211,7 +211,7 @@ export function LogsAdminOps({
                       type="submit"
                       busy={busy}
                       disabled={!understood || busy}
-                      className="rounded-full bg-accent-gradient px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                      className="btn btn-accent"
                     >
                       {OP_COPY[pendingOp].confirmLabel}
                     </BusyButton>
@@ -220,7 +220,7 @@ export function LogsAdminOps({
                     type="button"
                     onClick={closeConfirm}
                     disabled={busy}
-                    className="rounded-full border border-divider bg-surface px-5 py-2 text-sm font-semibold hover:border-accent-pink/40 disabled:opacity-50"
+                    className="btn btn-quiet"
                   >
                     Cancel
                   </button>
@@ -243,7 +243,7 @@ function OpResult({
 }) {
   if (state.error) {
     return (
-      <p className="mt-3 text-sm text-red-500" role="alert">
+      <p className="mt-3 text-sm text-danger" role="alert">
         {state.error}
       </p>
     );

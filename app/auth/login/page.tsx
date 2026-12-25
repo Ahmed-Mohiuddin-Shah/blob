@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { Logo } from "@/components/logo";
+import { MetaBalls } from "@/components/meta-balls";
 import { BusyButton } from "@/components/busy-button";
 import { signInUrl } from "@/lib/auth-urls";
 
@@ -14,8 +16,12 @@ function SignInContent() {
   const [busy, setBusy] = useState(false);
 
   return (
-    <div className="mx-auto flex min-h-[40vh] max-w-md flex-col items-center justify-center px-5 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
+    <div className="mx-auto flex min-h-[calc(100dvh-14rem)] max-w-md flex-col items-center justify-center px-5 py-10 text-center">
+      <div className="relative flex h-80 w-full items-center justify-center sm:h-96">
+        <MetaBalls />
+        <Logo size="lg" className="relative max-sm:scale-75" />
+      </div>
+      <h1 className="section-title mt-6">Sign in</h1>
       <p className="mt-2 text-sm text-secondary">
         {error
           ? "Something went wrong. Try signing in again."
@@ -29,7 +35,7 @@ function SignInContent() {
           setBusy(true);
           window.location.assign(href);
         }}
-        className="mt-8 w-full rounded-full bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition-transform duration-200 hover:scale-105"
+        className="btn btn-solid mt-8 w-full"
       >
         Sign in with Zitadel
       </BusyButton>
