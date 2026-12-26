@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { RATIO_BUCKET, ratioBucket } from "@/lib/ratio-bucket";
 import { looksLikeSvg, sanitizeSvg } from "@/lib/svg-sanitize";
-import { paginateSearchHits, SEARCH_PAGE_SIZE } from "@/lib/library";
+import {
+  libraryCategoryJson,
+  paginateSearchHits,
+  SEARCH_PAGE_SIZE,
+} from "@/lib/library";
 import { homeClipRefs, homeFeaturedIds } from "@/lib/landing";
 import {
   collectionWhatsAppItems,
@@ -29,6 +33,17 @@ describe("ratio buckets", () => {
 
   it("falls back to Other outside the 2% window", () => {
     expect(ratioBucket(1000, 1400)).toBe(RATIO_BUCKET.other);
+  });
+});
+
+describe("libraryCategoryJson", () => {
+  it("stringifies BigInt ids so NextResponse.json can serialize them", () => {
+    const raw = { id: BigInt(1), name: "Memes", slug: "memes" };
+    expect(() => JSON.stringify({ category: raw })).toThrow(/BigInt/);
+    expect(JSON.parse(JSON.stringify({ category: libraryCategoryJson(raw) }))).toEqual({
+      category: { id: "1", name: "Memes", slug: "memes" },
+    });
+    expect(libraryCategoryJson(null)).toBeNull();
   });
 });
 

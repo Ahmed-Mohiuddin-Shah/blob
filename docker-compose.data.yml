@@ -15,6 +15,8 @@ services:
       MEILI_ENV: production
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?set MEILI_MASTER_KEY}
       MEILI_NO_ANALYTICS: "true"
+      # Default REST embedder timeout is 30s; CLIP cold-load on CPU often needs longer.
+      MEILI_EXPERIMENTAL_REST_EMBEDDER_TIMEOUT_SECONDS: ${MEILI_EXPERIMENTAL_REST_EMBEDDER_TIMEOUT_SECONDS:-120}
     ports:
       - "${MEILI_PUBLISH_PORT:-7700}:7700"
     volumes:

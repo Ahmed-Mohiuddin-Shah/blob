@@ -8,6 +8,8 @@ const STICKER_TEXT_TEMPLATE =
   "{{doc.title}} {{doc.aiCaption}} {{doc.tags}} {{doc.description}} {{doc.keywords}}";
 const MEMBER_TEXT_TEMPLATE =
   "{{doc.name}} {{doc.description}} {{doc.memberText}}";
+const LIBRARY_TEXT_TEMPLATE =
+  "{{doc.title}} {{doc.description}} {{doc.tags}} {{doc.category}} {{doc.blobber}}";
 
 function multimodalEmbedderSettings(): Record<string, unknown> | null {
   const url = process.env.MEILI_MULTIMODAL_URL?.trim();
@@ -113,6 +115,7 @@ export async function ensureMeiliIndexes(): Promise<boolean> {
 
     const stickerText = textEmbedderSettings(STICKER_TEXT_TEMPLATE);
     const memberText = textEmbedderSettings(MEMBER_TEXT_TEMPLATE);
+    const libraryText = textEmbedderSettings(LIBRARY_TEXT_TEMPLATE);
     const imageEmbedder = multimodalEmbedderSettings();
 
     await meili.createIndex(MEILI_INDEX.stickers, { primaryKey: "id" }).catch(() => {});
@@ -260,12 +263,7 @@ export async function ensureMeiliIndexes(): Promise<boolean> {
       }
     }
     if (memberText) {
-      for (const uid of [
-        MEILI_INDEX.collections,
-        MEILI_INDEX.prints,
-        MEILI_INDEX.posters,
-        MEILI_INDEX.clips,
-      ]) {
+      for (const uid of [MEILI_INDEX.collections, MEILI_INDEX.prints]) {
         try {
           await applyEmbedder(uid, MEILI_EMBEDDER.text, memberText);
         } catch (err) {
@@ -274,16 +272,28 @@ export async function ensureMeiliIndexes(): Promise<boolean> {
         }
       }
     }
+    if (libraryText) {
+      for (const uid of [MEILI_INDEX.posters, MEILI_INDEX.clips]) {
+        try {
+          await applyEmbedder(uid, MEILI_EMBEDDER.text, libraryText);
+        } catch (err) {
+          console.warn(`Meili ${uid} text embedder failed:`, err);
+          logMeiliError(`${uid} text embedder`, err);
+        }
+      }
+    }
     if (imageEmbedder) {
-      try {
-        await applyEmbedder(
-          MEILI_INDEX.stickers,
-          MEILI_EMBEDDER.image,
-          imageEmbedder,
-        );
-      } catch (err) {
-        console.warn("Meili sticker image embedder failed:", err);
-        logMeiliError("sticker image embedder", err);
+      for (const uid of [
+        MEILI_INDEX.stickers,
+        MEILI_INDEX.posters,
+        MEILI_INDEX.clips,
+      ]) {
+        try {
+          await applyEmbedder(uid, MEILI_EMBEDDER.image, imageEmbedder);
+        } catch (err) {
+          console.warn(`Meili ${uid} image embedder failed:`, err);
+          logMeiliError(`${uid} image embedder`, err);
+        }
       }
     }
 

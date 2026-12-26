@@ -189,6 +189,27 @@ export function mixFederatedPage(hits: FederatedHit[], limit: number): Federated
   return out;
 }
 
+async function warmClipEmbedder(): Promise<void> {
+  const base = process.env.MEILI_MULTIMODAL_URL?.replace(/\/$/, "");
+  if (!base) return;
+  const model =
+    process.env.MEILI_MULTIMODAL_MODEL?.trim() || "openclip-vit-b-32";
+  const key = process.env.MEILI_MULTIMODAL_API_KEY?.trim();
+  try {
+    await fetch(`${base}/v1/embeddings`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(key ? { Authorization: `Bearer ${key}` } : {}),
+      },
+      body: JSON.stringify({ model, input: "warmup" }),
+      signal: AbortSignal.timeout(120_000),
+    });
+  } catch {
+    /* Meili still tries; Prisma fallback remains if embed fails */
+  }
+}
+
 /** Reciprocal rank fusion — Meili can't take image + q in one query. */
 export function mergeRrfHits(
   lists: FederatedHit[][],
@@ -274,21 +295,42 @@ export async function meiliFederatedSearch(opts: {
           semanticRatio: mode === "semantic" || mode === "visual" ? 1 : 0.5,
         };
 
+  // CLIP unloads after idle; a cold CPU load can exceed Meili's 30s REST timeout.
+  if (mode === "visual") await warmClipEmbedder();
+
   try {
     // Visual search must omit `q` — empty q still matches the text searchFragment
     // and Meili errors with "Query matches multiple search fragments".
     // Federated + scoped search honor the caller's page size (default 24).
     const stickerLimit = limit;
+    const visualMedia = mode === "visual" && !!opts.media;
     const stickerParams: Record<string, unknown> = {
       limit: stickerLimit,
       offset,
       facets: ["categorySlug", "tags", "mediaKind"],
       ...(opts.filter ? { filter: opts.filter } : {}),
       ...(hybrid ? { hybrid } : {}),
-      ...(mode === "visual" && opts.media
-        ? { media: { image: opts.media } }
-        : { q }),
+      ...(visualMedia ? { media: { image: opts.media } } : { q }),
     };
+    // Sticker agent filters (categorySlug, mediaKind) are not on library indexes.
+    const libraryParams: Record<string, unknown> = {
+      limit,
+      offset,
+      ...(hybrid ? { hybrid } : {}),
+      ...(visualMedia ? { media: { image: opts.media } } : { q }),
+    };
+    const textHybrid =
+      mode !== "keywords" && mode !== "visual"
+        ? {
+            hybrid: {
+              embedder: MEILI_EMBEDDER.text,
+              semanticRatio: mode === "semantic" ? 1 : 0.5,
+            },
+          }
+        : {};
+    // Image-only visual has empty q; skip indexes with no CLIP embedder
+    // so Meili does not match-all collections/prints/blobbers.
+    const skipTextOnly = visualMedia && !q;
 
     const multi = await meili.multiSearch({
       queries: [
@@ -296,51 +338,37 @@ export async function meiliFederatedSearch(opts: {
           indexUid: MEILI_INDEX.stickers,
           ...stickerParams,
         },
-        {
-          indexUid: MEILI_INDEX.collections,
-          q,
-          limit,
-          offset,
-          ...(mode !== "keywords" && mode !== "visual"
-            ? {
-                hybrid: {
-                  embedder: MEILI_EMBEDDER.text,
-                  semanticRatio: mode === "semantic" ? 1 : 0.5,
-                },
-              }
-            : {}),
-        },
-        {
-          indexUid: MEILI_INDEX.prints,
-          q,
-          limit,
-          offset,
-          ...(mode !== "keywords" && mode !== "visual"
-            ? {
-                hybrid: {
-                  embedder: MEILI_EMBEDDER.text,
-                  semanticRatio: mode === "semantic" ? 1 : 0.5,
-                },
-              }
-            : {}),
-        },
-        {
-          indexUid: MEILI_INDEX.blobbers,
-          q,
-          limit,
-          offset,
-        },
+        ...(skipTextOnly
+          ? []
+          : [
+              {
+                indexUid: MEILI_INDEX.collections,
+                q,
+                limit,
+                offset,
+                ...textHybrid,
+              },
+              {
+                indexUid: MEILI_INDEX.prints,
+                q,
+                limit,
+                offset,
+                ...textHybrid,
+              },
+              {
+                indexUid: MEILI_INDEX.blobbers,
+                q,
+                limit,
+                offset,
+              },
+            ]),
         {
           indexUid: MEILI_INDEX.posters,
-          q,
-          limit,
-          offset,
+          ...libraryParams,
         },
         {
           indexUid: MEILI_INDEX.clips,
-          q,
-          limit,
-          offset,
+          ...libraryParams,
         },
       ],
     });
@@ -435,9 +463,14 @@ export async function meiliScopedSearch(opts: {
 }> {
   const limit = opts.limit ?? 24;
   const offset = Math.max(0, opts.offset ?? 0);
-  const mode = opts.mode ?? "hybrid";
   const q = opts.q.trim();
   const indexUid = MEILI_INDEX[opts.index];
+  const visualIndex =
+    opts.index === "stickers" ||
+    opts.index === "posters" ||
+    opts.index === "clips";
+  const mode =
+    opts.mode === "visual" && !visualIndex ? "keywords" : (opts.mode ?? "hybrid");
 
   // Visual + text needs RRF across fragments — reuse federated then filter.
   if (mode === "visual" && opts.media && q) {
@@ -485,7 +518,9 @@ export async function meiliScopedSearch(opts: {
     const searchOpts: Record<string, unknown> = {
       limit: limit + 1,
       offset,
-      ...(opts.filter ? { filter: opts.filter } : {}),
+      ...(opts.filter && opts.index === "stickers"
+        ? { filter: opts.filter }
+        : {}),
       ...(hybrid ? { hybrid } : {}),
       ...(mode === "visual" && opts.media
         ? { media: { image: opts.media } }
@@ -494,6 +529,8 @@ export async function meiliScopedSearch(opts: {
     if (opts.index === "stickers") {
       searchOpts.facets = ["categorySlug", "tags", "mediaKind"];
     }
+
+    if (mode === "visual") await warmClipEmbedder();
 
     const res = await meili.index(indexUid).search(query, searchOpts);
     const rawHits: FederatedHit[] = res.hits.map((h: Record<string, unknown>) => ({

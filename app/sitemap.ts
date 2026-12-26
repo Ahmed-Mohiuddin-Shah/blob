@@ -3,7 +3,7 @@ import { MODERATION_STATUS } from "@/lib/moderation";
 import { PRINT_STATUS } from "@/lib/prints";
 import { prisma } from "@/lib/prisma";
 import { publicSiteUrl } from "@/lib/site-url";
-import { VISIBILITY } from "@/lib/stickers";
+import { PROCESSING_STATUS, VISIBILITY } from "@/lib/stickers";
 
 // ponytail: Docker build has no DATABASE_URL; sitemap must not prerender.
 export const dynamic = "force-dynamic";
@@ -19,6 +19,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/privacy",
     "/search",
     "/stickers",
+    "/posters",
+    "/clips",
     "/collections",
     "/blobbers",
     "/prints",
@@ -31,44 +33,92 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: path === "/" ? 1 : 0.7,
   }));
 
-  const [stickers, collections, blobbers, sheets, packs] = await Promise.all([
-    prisma.sticker.findMany({
-      where: {
-        moderationStatus: MODERATION_STATUS.approved,
-        visibility: VISIBILITY.public,
-      },
-      select: { slug: true, updatedAt: true },
-      orderBy: { id: "asc" },
-      take: 40_000,
-    }),
-    prisma.collection.findMany({
-      select: { slug: true, updatedAt: true },
-      orderBy: { id: "asc" },
-      take: 10_000,
-    }),
-    prisma.blobber.findMany({
-      select: { slug: true, updatedAt: true },
-      orderBy: { id: "asc" },
-      take: 10_000,
-    }),
-    prisma.stickerSheet.findMany({
-      where: { status: PRINT_STATUS.ready },
-      select: { slug: true, updatedAt: true },
-      orderBy: { id: "asc" },
-      take: 5_000,
-    }),
-    prisma.stickerPack.findMany({
-      where: { status: PRINT_STATUS.ready },
-      select: { slug: true, updatedAt: true },
-      orderBy: { id: "asc" },
-      take: 5_000,
-    }),
-  ]);
+  const publicReady = {
+    moderationStatus: MODERATION_STATUS.approved,
+    visibility: VISIBILITY.public,
+    processingStatus: PROCESSING_STATUS.ready,
+  };
+  const [stickers, posters, clips, posts, collections, blobbers, sheets, packs] =
+    await Promise.all([
+      prisma.sticker.findMany({
+        where: {
+          moderationStatus: MODERATION_STATUS.approved,
+          visibility: VISIBILITY.public,
+        },
+        select: { slug: true, updatedAt: true },
+        orderBy: { id: "asc" },
+        take: 40_000,
+      }),
+      prisma.poster.findMany({
+        where: publicReady,
+        select: { slug: true, updatedAt: true },
+        orderBy: { id: "asc" },
+        take: 20_000,
+      }),
+      prisma.clip.findMany({
+        where: publicReady,
+        select: { slug: true, updatedAt: true },
+        orderBy: { id: "asc" },
+        take: 20_000,
+      }),
+      prisma.post.findMany({
+        where: publicReady,
+        select: { slug: true, updatedAt: true },
+        orderBy: { id: "asc" },
+        take: 20_000,
+      }),
+      prisma.collection.findMany({
+        select: { slug: true, updatedAt: true },
+        orderBy: { id: "asc" },
+        take: 10_000,
+      }),
+      prisma.blobber.findMany({
+        select: { slug: true, updatedAt: true },
+        orderBy: { id: "asc" },
+        take: 10_000,
+      }),
+      prisma.stickerSheet.findMany({
+        where: { status: PRINT_STATUS.ready },
+        select: { slug: true, updatedAt: true },
+        orderBy: { id: "asc" },
+        take: 5_000,
+      }),
+      prisma.stickerPack.findMany({
+        where: { status: PRINT_STATUS.ready },
+        select: { slug: true, updatedAt: true },
+        orderBy: { id: "asc" },
+        take: 5_000,
+      }),
+    ]);
 
   for (const s of stickers) {
     entries.push({
       url: `${base}/stickers/${s.slug}`,
       lastModified: s.updatedAt,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    });
+  }
+  for (const p of posters) {
+    entries.push({
+      url: `${base}/posters/${p.slug}`,
+      lastModified: p.updatedAt,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    });
+  }
+  for (const c of clips) {
+    entries.push({
+      url: `${base}/clips/${c.slug}`,
+      lastModified: c.updatedAt,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    });
+  }
+  for (const p of posts) {
+    entries.push({
+      url: `${base}/posts/${p.slug}`,
+      lastModified: p.updatedAt,
       changeFrequency: "weekly",
       priority: 0.8,
     });

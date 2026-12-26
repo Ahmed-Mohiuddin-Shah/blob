@@ -58,7 +58,7 @@ Copy `.env.example` → `.env`. Required:
 - `ZITADEL_SERVICE_PAT`, `ZITADEL_ORG_ID`, `ZITADEL_PROJECT_ID` (Management API)
 - For Glass uploads: `GLASS_API_URL`, `GLASS_API_KEY` (public PRISM is created by the app into `public_prism`)
 - Optional: `WORKER_LEASE_SECONDS` (default 120), `WORKER_ONLINE_SECONDS` (default 45), `APP_INSTANCE_ID`
-- Search: `MEILI_HOST`, `MEILI_MASTER_KEY` (required for compose `meilisearch`), optional `MEILI_SEARCH_KEY`
+- Search: `MEILI_HOST`, `MEILI_MASTER_KEY` (required for compose `meilisearch`), optional `MEILI_SEARCH_KEY`. Compose sets `MEILI_EXPERIMENTAL_REST_EMBEDDER_TIMEOUT_SECONDS=120` so CLIP cold-load is not cut off at Meili's 30s default.
 - Ollama: `OLLAMA_BASE_URL`, optional `OLLAMA_API_KEY` (required if using `docker-compose.proxy.yml` / `ollama-auth-proxy`), `OLLAMA_EMBED_MODEL`, `OLLAMA_VISION_MODEL`, `OLLAMA_AGENT_MODEL`
 - Multimodal CLIP REST (self-hosted beside Ollama): `MEILI_MULTIMODAL_URL`, `MEILI_MULTIMODAL_MODEL`, optional `MEILI_MULTIMODAL_API_KEY`
 

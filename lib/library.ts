@@ -145,3 +145,12 @@ export function canOwnerEditLibrary(moderationStatus: string): boolean {
 export function longEdge(width: number, height: number): number {
   return Math.max(width, height);
 }
+
+/** JSON-safe category payload. Prisma ids are BigInt and cannot go through NextResponse.json. */
+export function libraryCategoryJson(
+  category: { id: bigint; name: string; slug: string } | null,
+) {
+  return category
+    ? { id: category.id.toString(), name: category.name, slug: category.slug }
+    : null;
+}

@@ -9,6 +9,7 @@ import {
   canAccessLibraryItem,
   canOwnerEditLibrary,
   isLibraryEditor,
+  libraryCategoryJson,
 } from "@/lib/library";
 import { upsertLibraryTags } from "@/lib/library-meta";
 import {
@@ -81,7 +82,7 @@ export async function GET(
           href: blobberPublicHref(clip.blobber),
         }
       : null,
-    category: clip.category,
+    category: libraryCategoryJson(clip.category),
     tags: clip.tags.map((t) => t.tag),
     media: {
       thumbnail: `/api/clips/${clip.id}/media/thumbnail`,

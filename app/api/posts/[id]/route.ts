@@ -8,6 +8,7 @@ import {
   canAccessLibraryItem,
   canOwnerEditLibrary,
   isLibraryEditor,
+  libraryCategoryJson,
 } from "@/lib/library";
 import { upsertLibraryTags } from "@/lib/library-meta";
 import {
@@ -77,7 +78,7 @@ export async function GET(
           href: blobberPublicHref(post.blobber),
         }
       : null,
-    category: post.category,
+    category: libraryCategoryJson(post.category),
     tags: post.tags.map((t) => t.tag),
     slides: post.slides.map((s) => ({
       id: s.id.toString(),

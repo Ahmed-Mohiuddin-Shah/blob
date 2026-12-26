@@ -8,6 +8,7 @@ import {
   MODERATION_SUBJECT,
   recordModerationEvent,
 } from "@/lib/moderation";
+import { findByIdOrSlug } from "@/lib/id-or-slug";
 import { prisma } from "@/lib/prisma";
 import { PROCESSING_STATUS } from "@/lib/stickers";
 import { syncClipSearch, syncPosterSearch, syncPostSearch } from "@/lib/search/sync";
@@ -15,13 +16,18 @@ import { syncClipSearch, syncPosterSearch, syncPostSearch } from "@/lib/search/s
 type Kind = "poster" | "clip" | "post";
 
 async function load(kind: Kind, id: string) {
-  const bid = BigInt(id);
-  if (kind === "poster") return prisma.poster.findUnique({ where: { id: bid } });
-  if (kind === "clip") return prisma.clip.findUnique({ where: { id: bid } });
-  return prisma.post.findUnique({
-    where: { id: bid },
-    include: { slides: true },
-  });
+  if (kind === "poster") {
+    return findByIdOrSlug(id, (where) => prisma.poster.findUnique({ where }));
+  }
+  if (kind === "clip") {
+    return findByIdOrSlug(id, (where) => prisma.clip.findUnique({ where }));
+  }
+  return findByIdOrSlug(id, (where) =>
+    prisma.post.findUnique({
+      where,
+      include: { slides: true },
+    }),
+  );
 }
 
 export async function libraryApprove(kind: Kind, id: string) {

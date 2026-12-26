@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 import { blobberPublicHref } from "@/lib/blobbers";
 import { FAVORITE_SUBJECT } from "@/lib/favorites";
 import { findByIdOrSlug } from "@/lib/id-or-slug";
-import { canAccessLibraryItem, canOwnerEditLibrary, isLibraryEditor } from "@/lib/library";
+import {
+  canAccessLibraryItem,
+  canOwnerEditLibrary,
+  isLibraryEditor,
+  libraryCategoryJson,
+} from "@/lib/library";
 import { parseTagNames, parseVisibility } from "@/lib/composition";
 import { parseBlobberAttributionInput } from "@/lib/blobbers";
 import { upsertLibraryTags } from "@/lib/library-meta";
@@ -78,7 +83,7 @@ export async function GET(
           href: blobberPublicHref(poster.blobber),
         }
       : null,
-    category: poster.category,
+    category: libraryCategoryJson(poster.category),
     tags: poster.tags.map((t) => t.tag),
     media: {
       thumbnail: `/api/posters/${poster.id}/media/thumbnail`,

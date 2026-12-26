@@ -276,6 +276,7 @@ export async function buildPosterSearchDoc(posterId: bigint) {
     blobberId: p.blobberId?.toString() ?? "",
     ratioBucket: p.ratioBucket,
     previewUrl: `/api/posters/${p.id}/media/thumbnail`,
+    clipPreviewUrl: `${publicBase()}/api/posters/${p.id}/media/thumbnail`,
     likesCount: Number(p.likesCount),
     publishedAt: p.publishedAt ? p.publishedAt.getTime() : null,
     createdAt: p.createdAt.getTime(),
@@ -302,6 +303,7 @@ export async function buildClipSearchDoc(clipId: bigint) {
     category: c.category?.name ?? "",
     blobber: c.blobber?.displayName ?? "",
     previewUrl: `/api/clips/${c.id}/media/thumbnail`,
+    clipPreviewUrl: `${publicBase()}/api/clips/${c.id}/media/thumbnail`,
     hasAudio: c.hasAudio,
     likesCount: Number(c.likesCount),
     publishedAt: c.publishedAt ? c.publishedAt.getTime() : null,
@@ -332,6 +334,9 @@ export async function buildPostSearchDoc(postId: bigint) {
     blobber: p.blobber?.displayName ?? "",
     previewUrl: cover
       ? `/api/posts/${p.id}/slides/${cover.id}/media/thumbnail`
+      : "",
+    clipPreviewUrl: cover
+      ? `${publicBase()}/api/posts/${p.id}/slides/${cover.id}/media/thumbnail`
       : "",
     hasAudio: false,
     likesCount: Number(p.likesCount),

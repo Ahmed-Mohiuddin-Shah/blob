@@ -126,12 +126,15 @@ export async function listBrowseClipsAndPosts(opts: {
     postWhere.OR = or;
   }
 
+  // Offset cursor needs every newer row from each side, not just the first page.
+  const start = opts.cursor ? Number(opts.cursor) || 0 : 0;
+  const take = start + LIBRARY_PAGE_SIZE + 1;
   const [clips, posts] = await Promise.all([
     kind === "posts"
       ? Promise.resolve([])
       : prisma.clip.findMany({
           where: clipWhere,
-          take: LIBRARY_PAGE_SIZE + 1,
+          take,
           orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
           include: {
             blobber: { select: { id: true, displayName: true, slug: true } },
@@ -141,7 +144,7 @@ export async function listBrowseClipsAndPosts(opts: {
       ? Promise.resolve([])
       : prisma.post.findMany({
           where: postWhere,
-          take: LIBRARY_PAGE_SIZE + 1,
+          take,
           orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
           include: {
             blobber: { select: { id: true, displayName: true, slug: true } },
@@ -188,8 +191,7 @@ export async function listBrowseClipsAndPosts(opts: {
     })),
   ].sort((a, b) => b.sort - a.sort);
 
-  // shortcut: mixed clip/post browse pages in memory, switch to a UNION cursor if libraries grow large
-  const start = opts.cursor ? Number(opts.cursor) || 0 : 0;
+  // ponytail: mixed clip/post browse pages in memory; UNION cursor if libraries grow large
   const slice = merged.slice(start, start + LIBRARY_PAGE_SIZE);
   const next =
     start + LIBRARY_PAGE_SIZE < merged.length
