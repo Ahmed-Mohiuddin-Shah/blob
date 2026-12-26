@@ -148,6 +148,39 @@ Signed-in: favourites-first then public ready stickers. Anonymous: public ready 
 
 ### `GET /api/search` (public; modes gated by role)
 
+Query: `q`, `mode`, `scope` (`all|stickers|posters|clips|collections|prints|blobbers`), `limit` (default 24), `offset`. Response is Meili-shaped: `{ engine, hits, nextOffset }` (not `{ items, nextCursor }`). Flutter paginates with `offset` / `nextOffset`. Clips scope includes clip and post docs whose ids are `clip-{id}` / `post-{id}`; clients strip the prefix before detail/favourite calls.
+
+---
+
+## Posters / clips / posts
+
+Cursor lists: `{ "items": [...], "nextCursor": string | null }`. Detail `GET`s take id or slug. Create returns `{ ok, id, slug }`. There is no public `GET /api/landing`; home featured rows are web CMS only. Flutter falls back to the latest six from the public list APIs.
+
+List cards use `thumbUrl`. Clip/post mix rows use `kind`: `clip` \| `post`. Poster cards include `ratioBucket`, `width`, `height`.
+
+Detail JSON is sticker-like metadata plus:
+- Poster: `width`, `height`, `ratioBucket`, `sourceFormat`, `media: { thumbnail, display, original }` (path strings, not an array).
+- Clip: `width`, `height`, `durationMs`, `hasAudio`, `media: { thumbnail, playback }`.
+- Post: `slides: [{ id, sortOrder, width, height, mimeType, thumbnail, original }]`. `sortOrder` is 0-based. Slide media uses **slide id**, not 1-based `n`.
+
+| Method | Path | Notes |
+|--------|------|--------|
+| GET/POST | `/api/posters` | `q`, `ratio`, `cursor`, `mine=1`, `status`. Multipart create: `file` PNG/SVG + metadata |
+| GET/PATCH | `/api/posters/{id}` | id or slug. PATCH is JSON metadata |
+| GET | `/api/posters/{id}/media/{thumbnail\|display\|original}` | `?download=1` |
+| GET/POST | `/api/clips` | Mixed clips+posts; `kind=all\|videos\|posts`. `mine=1` & `status`. Multipart `file` video |
+| GET | `/api/posts` | Posts only; same `mine`/`status`/`cursor` |
+| GET/PATCH | `/api/clips/{id}`, `/api/posts/{id}` | id or slug |
+| GET | `/api/clips/{id}/media/{thumbnail\|playback\|original}` | Playback is the encoded MP4 |
+| POST | `/api/posts` | Multipart repeated `slides` 1–20 |
+| GET | `/api/posts/{id}/slides/{slideId}/media/{thumbnail\|original}` | `slideId` is the slide row id |
+| POST | `/api/{posters\|clips\|posts}/{id}/attribution-claims` | Same body as stickers |
+| GET | `/api/blobbers/{id}/posters`, `/api/blobbers/{id}/clips` | Public ready lists |
+
+Favourites: `subjectType` `poster` \| `clip` \| `post`. Collections also accept `post_slide` (item `id` is the slide id; `postId` is the parent post).
+
+Admin approve/reject/request-edit/reprocess exist on the web for each type.
+
 ### `POST /api/search/agent` (member+) — optional; heavy
 
 ---
@@ -166,7 +199,7 @@ Signed-in: favourites-first then public ready stickers. Anonymous: public ready 
 
 ### `PUT /api/favourites` / `DELETE /api/favourites` (auth)
 
-Body: `{ "subjectType": "sticker"|"collection"|"sticker_sheet"|"sticker_pack", "subjectId": "…" }`
+Body: `{ "subjectType": "sticker"|"poster"|"clip"|"post"|"collection"|"sticker_sheet"|"sticker_pack", "subjectId": "…" }`
 
 ---
 
@@ -196,7 +229,7 @@ Body: `{ "subjectType": "sticker"|"collection"|"sticker_sheet"|"sticker_pack", "
 
 ## Blobbers
 
-### `GET /api/blobbers`, `GET /api/blobbers/{id}`, nested stickers/sheets/collections
+### `GET /api/blobbers`, `GET /api/blobbers/{id}`, nested stickers/posters/clips/sheets/collections
 
 ### `GET/PATCH /api/blobbers/me`, `POST /api/blobbers/media` (auth)
 

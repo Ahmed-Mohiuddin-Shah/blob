@@ -52,7 +52,8 @@ export async function GET(request: Request) {
       48,
       Math.max(1, Number(url.searchParams.get("limit") ?? "24") || 24),
     );
-    const scope = url.searchParams.get("scope"); // stickers|collections|prints|blobbers|all
+    const offset = Math.max(0, Number(url.searchParams.get("offset") ?? "0") || 0);
+    const scope = url.searchParams.get("scope"); // all|stickers|posters|clips|collections|prints|blobbers
     const filter = url.searchParams.get("filter") ?? undefined;
     const suggest = url.searchParams.get("suggest") === "1";
 
@@ -81,6 +82,8 @@ export async function GET(request: Request) {
 
     if (
       scope === "stickers" ||
+      scope === "posters" ||
+      scope === "clips" ||
       scope === "collections" ||
       scope === "prints" ||
       scope === "blobbers"
@@ -90,12 +93,19 @@ export async function GET(request: Request) {
         q,
         mode,
         limit,
+        offset,
         filter,
       });
       return NextResponse.json(result);
     }
 
-    const result = await meiliFederatedSearch({ q, mode, limit, filter });
+    const result = await meiliFederatedSearch({
+      q,
+      mode,
+      limit,
+      offset,
+      filter,
+    });
     return NextResponse.json(result);
   } catch (err) {
     return searchError(err);
@@ -124,7 +134,7 @@ export async function POST(request: Request) {
     const result = await meiliFederatedSearch({
       q: body?.q ?? "",
       mode,
-      limit: body?.limit ?? 5,
+      limit: body?.limit ?? 24,
       filter: body?.filter,
       media: prepared.media ?? undefined,
     });

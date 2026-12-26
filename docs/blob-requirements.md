@@ -1,22 +1,25 @@
-# BLOB Sticker Library — Locked v1 Requirements
+# BLOB Library — Locked v1 Requirements
 
-**Status:** Locked (revision: Composition editor unlock)  
+**Status:** Locked (revision: Posters, clips, and posts)  
 **Scope:** Product and engineering requirements for BLOB v1  
 **Companion schema:** `[docs/blob-schema.dbml](blob-schema.dbml)`  
 **Storage contracts:** GLASS `[upload_download_api.md](/home/server/dev-drive/glass/doc/upload_download_api.md)`, `[prisms_api.md](/home/server/dev-drive/glass/doc/prisms_api.md)`
 
 This document freezes v1. Implement against this file and the DBML. Do not reopen decisions listed under **Locked decisions** without an explicit requirements revision.
 
-**Revision note:** Create-time `fit_mode` / pad-only upload is superseded by an **editor-required BLOB Composition** model (deterministic document → derivatives). Original binaries remain immutable; composition revisions regenerate cache. Remix edits a deep-copy of the design; on save its original files are copied to the remixer, so it stays editable and animated. Composition core must be extractable as npm + Flutter packages; editor UX is mobile-first.
+**Revision note:** BLOB is no longer sticker-only. Members pick **Sticker / Poster / Clip / Post** at create; the type stays with the item. Stickers remain 1:1 composition objects. Posters, clips, and posts are first-class library types with the same moderation, visibility, attribution, tags, category, claims, reject-purge, and blobber credit. Search is paginated (page size 24) with tabs All / Stickers / Posters / Clips / Collections / Prints / Blobbers. Homepage CMS adds featured posters and clips/posts. Sticker mute or no audio stream encodes as GIF (≤20s / 12 MiB); GIF-source stickers stay 10s / 3 MiB.
+
+Create-time `fit_mode` / pad-only upload stays superseded by the composition editor for stickers. Original binaries remain immutable. Composition core stays extractable as npm + Flutter packages.
 
 ---
 
 ## 1. Product summary
 
-BLOB is a **public sticker library and sticker creation/browsing website** with two major areas:
+BLOB is a **public library and creation/browsing website** with three major areas:
 
-1. **Library** — browse, search, filter, view, download/share stickers; members create/remix via the composition editor; admins moderate.
-2. **Prints** — **sticker sheets** (PrintLayout → single printable page) and **sticker packs** (bundles of ≥2 sheets); PDF/PNG download + print. See §14.
+1. **Library** — browse, search, filter, view, download/share stickers, posters, clips, and posts; members create stickers/remix via the composition editor and upload posters/clips/posts without an editor; admins moderate.
+2. **Prints** — **sticker sheets** (PrintLayout → single printable page) and **sticker packs** (bundles of ≥2 sheets); PDF/PNG download + print. See §14. No poster/clip prints.
+3. **Keyboard** — stickers only.
 
 **Stack (v1):**
 
@@ -48,7 +51,7 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 | Preview ≡ export        | One composition engine / draw contract; browser preview, Flutter preview, and server derivatives share the same document semantics.                                                                                                                                                                                                    |
 | Preview sizes           | Live previews and stored derivatives: **chat** 128×128, **thumbnail** 256×256, **full** (`image`) 1024×1024.                                                                                                                                                                                                                           |
 | Remix                   | Edit from a deep-copy of the parent composition; on save the server copies each parent original and mask into **new** `assets` rows owned by the remixer. The document stays editable, and GIFs and videos stay animated. Dual provenance: `stickers.remixed_from_sticker_id` (immediate parent, UI) **and** `composition_parents`. Parent binaries and later edits stay untouched.                                 |
-| Portable packages       | Consume published `blob-editor` (npm) / Flutter package — do not vend or fork. Schema + core ops + React `BlobEditor`; Node worker uses `blob-editor/encode` only (never in client bundles). Host docs: `[docs/diff.md](diff.md)`, `[docs/print-layout-host.md](print-layout-host.md)`.                                                |
+| Portable packages       | Consume published `blob-editor` (npm) / Flutter package — do not vend or fork. Schema + core ops + React `BlobEditor`; Node worker uses `blob-editor/encode` only (never in client bundles). Host docs: `[docs/diff.md](diff.md)`, `[docs/print-layout-host.md](print-layout-host.md)`. Until `blob-editor` 0.6.0 is published (npm 401), the host pins local `file:../blob-editor-ts`.                                                |
 | Moderation previews     | Open queues (pending / needs_edit) may show still diffs (previous vs current revision). **No** JSON document-diff UI. On **approve**, discard `media_assets` (and GLASS objects) for non-current revisions. Admin history is action + note only — no retained preview images.                                                          |
 | Prints UI               | Sheets-first: `PrintLayout` create flow, packs of sheets, PDF/PNG downloads, favourites + collections membership.                                                                                                                                                                                                                      |
 | Mobile-first editor     | Phone / narrow viewports first-class: touch gestures, ~44px targets, no hover-only controls, bottom sheets / compact bars; three previews usable on small screens.                                                                                                                                                                     |
@@ -57,7 +60,7 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 | Storage                 | Postgres = metadata + GLASS UUIDs; binaries only in GLASS                                                                                                                                                                                                                                                                              |
 | Search v1               | PostgreSQL FTS + `pg_trgm` (Meilisearch planned post-v1)                                                                                                                                                                                                                                                                               |
 | Prints                  | Sheets-first: sheets store PrintDocument + GLASS outputs; packs reference sheets (min 2); always public; async encode; presets from package                                                                                                                                                                                            |
-| Video audio             | Optional: preserve when present; not required; do not strip by default                                                                                                                                                                                                                                                                 |
+| Video audio             | Optional: preserve when present; not required; do not strip by default. Sticker mute or no audio stream → GIF matrix ≤20s / 12 MiB. Clip with no audio stream is silent; no unmute.                                                                                                                                                     |
 | Email verification      | Deferred (column reserved; no v1 flow required)                                                                                                                                                                                                                                                                                        |
 | Favorites / collections | Tables + UI **Must** this pass. Collections always public; favourites private (profile). Tag aliases still deferred.                                                                                                                                                                                                                   |
 | Sticker Sheet vs Pack   | **Sheet** = single printable page (PrintDocument + PNG/PDF). **Pack** = bundle of ≥2 sheets (sheet FKs). Layout presets = package only.                                                                                                                                                                                                |
@@ -316,7 +319,7 @@ Do not maintain a separate “pretty preview” path that diverges from export.
 
 ### 7.6 Portable packages (extractability)
 
-Cross-platform contract = Composition JSON **v2** + `version`. Host consumes published packages — do not vend or fork.
+Cross-platform contract = Composition JSON **v2** + `version`. Host consumes published packages — do not vend or fork. Current pin: `file:../blob-editor-ts` (local 0.6.0) because npm publish of 0.6.0 failed; restore `^0.6.0` after the registry package lands.
 
 | Package               | Entry                | Role                                                                |
 | --------------------- | -------------------- | ------------------------------------------------------------------- |
@@ -398,7 +401,7 @@ Composition save: client → API → `composition_revisions` + enqueue render. W
 
 ### 9.1 Video
 
-- Max duration: **20 seconds** (host `maxDurationMs`; GIF stays at library default 10 s)
+- Max duration: **20 seconds** for unmuted video with an audio stream (host `maxDurationMs`). Mute or no audio stream uses the mute-GIF matrix below. GIF-source stickers stay at 10 s.
 - Max prepared / derivative size: **12 MiB** (mp4)
 - Audio: optional; **preserve when present**
 - Square output; standardized codec/container (**mp4**)
@@ -407,6 +410,15 @@ Composition save: client → API → `composition_revisions` + enqueue render. W
 - Dedicated `MEDIA_KIND.video` / `gif` aliases remain for type detection / storyboard; user downloads expose the three size slots only
 - WhatsApp `og` JPEG is unchanged (hidden derivative from first-frame still)
 - Client `prepareSourceMedia` compresses before upload; worker `encodeComposition` re-enforces budgets
+
+### 9.1b Mute / no-audio sticker → GIF
+
+- If the composition is muted (`audio.mute_source`) or the source video has no audio stream, encode the GIF matrix: `chat` / `thumbnail` / `image` as `image/gif`.
+- Duration ≤ **20 s**; GIF budget **12 MiB**.
+- After a successful GIF encode, delete leftover `video` media so the sticker is not classified as VIDEO.
+- Unmuted video with an audio stream stays the square MP4 matrix.
+- GIF-source stickers stay ≤10 s / 3 MiB.
+- Host consumes local `blob-editor` 0.6.0 (`file:../blob-editor-ts`) until the published package is available. Leftover `video` is dropped only after GIF is ready.
 
 ### 9.2 GIF
 
@@ -496,9 +508,16 @@ First-class feature. Index / query against:
 
 Tag alias expansion in query planning is **Should-have** (table exists in schema).
 
+### Search UI
+
+- Tabs: **All / Stickers / Posters / Clips / Collections / Prints / Blobbers**.
+- Paginated lists, page size **24**. Replace 5-hit rows.
+- Clips tab includes videos **and** posts.
+- Query: `GET /api/search?q=&mode=&scope=&limit=&offset=`. `scope` omitted or `all` is federated.
+
 ### Planned: Meilisearch (post-v1)
 
-Meilisearch is the intended next search engine (replaces or augments PG FTS). Same field contract: title, aliases, tags, categories, keywords, author. Tag **display** names stay ALL CAPS in Postgres; search indexes treat them case-insensitively. Sync/index workers are out of scope for v1.
+Meilisearch is the intended next search engine (replaces or augments PG FTS). Same field contract: title, aliases, tags, categories, keywords, author. Tag **display** names stay ALL CAPS in Postgres; search indexes treat them case-insensitively. Indexes: `stickers`, `posters`, `clips` (clips + posts), `collections`, `prints`, `blobbers`.
 
 ---
 
@@ -527,7 +546,8 @@ There is **no** separate like action. Favouriting a sticker increments `likes_co
 - Always **public** (no visibility column).
 - **Globally unique** `name` and `slug` across all users.
 - Tags via `collection_tags` (reuse `tags` table; ALL CAPS names).
-- Members: polymorphic `collection_items` — `sticker`  `sticker_sheet`  `sticker_pack`, **1–60** items (cannot delete the collection; cannot remove the last item).
+- Members: polymorphic `collection_items` — `sticker` | `poster` | `clip` | `post` | `post_slide` | `sticker_sheet` | `sticker_pack`, **1–60** items (cannot delete the collection; cannot remove the last item).
+- WhatsApp collection export includes stickers **and** post slides, still **3–30**.
 - Browse `/collections` with search + infinite-scroll cursor pagination.
 - Card/detail: `PlayingCardsFan` adds a subject to a collection (modal: pick own / create). Owner can remove stickers down to one remaining item.
 - Detail CTAs: make sheet from stickers (max 20), make/combine pack from sheets/packs.
@@ -535,8 +555,8 @@ There is **no** separate like action. Favouriting a sticker increments `likes_co
 ### Favourites
 
 - Private to the signed-in user; page at `/profile/favourites` (profile sub-nav only; not main header).
-- `subject_type`: `sticker`  `collection`  `sticker_sheet`  `sticker_pack`.
-- UI: all four subject types.
+- `subject_type`: `sticker` | `poster` | `clip` | `post` | `collection` | `sticker_sheet` | `sticker_pack`.
+- Likes apply to sticker, poster, clip, and the whole post.
 - Searchable (by subject title) + infinite-scroll cursor pagination.
 - Card/detail: `Heart` toggles favourite; sticker detail shows live **likes** count (`likes_count`).
 
@@ -631,6 +651,9 @@ Intended HTTP API (JSON) for v1:
 
 ```
 GET    /api/stickers                   # mine=1&status= for own library (Flutter)
+GET    /api/posters                    # ratio, q, cursor, mine=1
+GET    /api/clips                      # mixed clips+posts; kind=all|videos|posts
+GET    /api/posts
 GET    /api/stickers/{id}
 PATCH  /api/stickers/{id}          # metadata only — no media body / no original replace
 GET    /api/search
@@ -754,6 +777,10 @@ Flutter client contract: [`docs/flutter/api-contract.md`](flutter/api-contract.m
 - [x] Sticker sheets + packs (`PrintLayout` / `encodePrint` / combine) with async status
 - [x] Favourite sticker sheets / packs
 - [x] Collections may contain sheets / packs
+- [ ] Posters, clips, and posts as first-class library types
+- [ ] Mute / no-audio stickers encode as GIF ≤20s / 12 MiB
+- [ ] Search tabs with page size 24
+- [ ] Landing CMS featured posters and clips/posts (empty = latest)
 
 ### Should have (after Must)
 
@@ -799,6 +826,35 @@ Flutter product + HTTP docs: [`docs/flutter/requirements.md`](flutter/requiremen
 - Deployment: web (Next.js, optionally multi-instance behind LB sharing one Postgres + one Meili) + at least one media/print worker; do not rely on Next.js alone for CPU-heavy processing. Compose split: `docker-compose.data.yml` + `docker-compose.app.yml` (root compose includes both)
 
 ---
+
+## 20b. Posters, clips, and posts
+
+Members pick the type at `/upload`. Wrong type: admin request-edit or reject. No reclassify.
+
+### Posters / wallpapers
+
+- One library. PNG ≤40 MiB, long edge ≤3840, keep original. SVG ≤8 MiB, sanitize, keep original.
+- Thumbnail + optional display raster. Download is the master.
+- Ratio buckets: 9:16, 16:9, 3:4, 4:3, 1:1, 21:9, else Other (~2% relative match).
+- No editor, remix, or WhatsApp.
+
+### Clips
+
+- Video ≤90s, ≤80 MiB, long edge ≤3840, native ratio.
+- Keep audio when a stream exists. No stream → silent, no unmute.
+- Playback MP4 + first-frame thumbnail. Download playback MP4.
+
+### Posts
+
+- 1–20 PNG/JPEG/WebP slides, mixed ratios, each ≤20 MiB / ≤3840.
+- Cover = slide 1. Hold-to-cycle on detail. Download a slide returns that original.
+
+### Shared rules
+
+- Member create, attribution, tags, category, visibility, pending review, claims, reject-purge, blobber credit.
+- Keyboard tray stays stickers only. No poster/clip prints.
+- Nav: web header adds Posters and Clips. Floating search blob always; stacks above Add for members. Mobile web may drop Search from the bottom nav when the floating search blob exists.
+- Landing CMS `/profile/landing`: `featuredPosterIds` (6) and `featuredClipIds` (6, `clip:{id}` / `post:{id}`). Empty = latest. Home sections have a heading, Browse all, and one line of feature copy.
 
 ## 21. Domain sketch
 

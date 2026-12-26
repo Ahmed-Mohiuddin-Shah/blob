@@ -1,6 +1,6 @@
 # Host-side diff: simplified composition editor
 
-Packages: `blob-editor-ts` (npm `blob-editor`) and `blob_editor_flutter`.
+Packages: `blob-editor-ts` (npm `blob-editor`) and `blob_editor_flutter`. Host currently pins local `file:../blob-editor-ts` (0.6.0) because npm publish failed; prefer published `^0.6.0` once it is on the registry.
 Quick-edit only — image ⊃ gif ⊃ video. Complicated edits go elsewhere.
 
 ---
@@ -17,6 +17,8 @@ Quick-edit only — image ⊃ gif ⊃ video. Complicated edits go elsewhere.
 | Trim start / end | — | yes | yes |
 | Mute original sound | — | — | yes |
 
+**Mute / no audio:** encode GIF chat/thumbnail/full and omit `video`. Host drops leftover `video` after a successful GIF encode. Unmuted video with an audio stream stays MP4.
+
 **Cutout:** user paints add/remove brush strokes and/or a polygon keep-region on the stage. Editor stores `mask_asset_id` (alpha). **Apply mask** commits the session. No in-package ML / auto remove-BG. No greenscreen/chroma.
 
 ---
@@ -26,7 +28,7 @@ Quick-edit only — image ⊃ gif ⊃ video. Complicated edits go elsewhere.
 | Field | Notes |
 |-------|--------|
 | `version` | `2` (v1 accepted and migrated) |
-| `duration_ms` | `0` static; ≤ **10000** gif / ≤ **20000** video after trim (host `maxDurationMs`) |
+| `duration_ms` | `0` static; ≤ **10000** gif-source / ≤ **20000** unmuted video after trim. Mute or no audio stream uses GIF matrix ≤ **20000** / 12 MiB. |
 | `fps` | Encode/scrub hint (default 15 GIF / 24 video) |
 | `audio` | `null` or `{ "mute_source": boolean }` — video only |
 | `objects[].media.kind` | `"image" \| "gif" \| "video"` |

@@ -7,18 +7,9 @@ import {
 } from "@/lib/collections";
 import { parseTagNames } from "@/lib/composition";
 import { FAVORITE_SUBJECT } from "@/lib/favorites";
-import { PRINT_STATUS } from "@/lib/prints";
+import { resolveCollectionCards } from "@/lib/collection-items";
 import { sessionUser } from "@/lib/session-user";
 import { prisma } from "@/lib/prisma";
-import { blobberPublicHref } from "@/lib/blobbers";
-import {
-  CARD_MEDIA_KINDS,
-  MEDIA_ASSET_STATUS,
-  MEDIA_KIND,
-  stickerPreviewUrl,
-  stickerTypeFromKinds,
-  videoHasAudio,
-} from "@/lib/stickers";
 
 type Ctx = { params: Promise<{ slug: string }> };
 
@@ -54,116 +45,7 @@ export async function GET(_request: Request, ctx: Ctx) {
     favourited = !!fav;
   }
 
-  const stickerIds = collection.items
-    .filter((i) => i.subjectType === COLLECTION_ITEM.sticker)
-    .map((i) => i.subjectId);
-  const sheetIds = collection.items
-    .filter((i) => i.subjectType === COLLECTION_ITEM.stickerSheet)
-    .map((i) => i.subjectId);
-  const packIds = collection.items
-    .filter((i) => i.subjectType === COLLECTION_ITEM.stickerPack)
-    .map((i) => i.subjectId);
-
-  const [stickers, sheets, packs] = await Promise.all([
-    stickerIds.length
-      ? prisma.sticker.findMany({
-          where: { id: { in: stickerIds } },
-          include: {
-            createdBy: { select: { username: true, displayName: true } },
-            blobber: { select: { id: true, displayName: true, slug: true } },
-            media: {
-              where: {
-                kind: { in: [...CARD_MEDIA_KINDS] },
-                status: MEDIA_ASSET_STATUS.ready,
-              },
-              select: {
-                kind: true,
-                hasAudio: true,
-                mimeType: true,
-                durationMs: true,
-              },
-            },
-          },
-        })
-      : Promise.resolve([]),
-    sheetIds.length
-      ? prisma.stickerSheet.findMany({
-          where: { id: { in: sheetIds }, status: PRINT_STATUS.ready },
-          include: {
-            createdBy: { select: { username: true, displayName: true } },
-            stickers: { select: { stickerId: true } },
-          },
-        })
-      : Promise.resolve([]),
-    packIds.length
-      ? prisma.stickerPack.findMany({
-          where: { id: { in: packIds }, status: PRINT_STATUS.ready },
-          include: {
-            createdBy: { select: { username: true, displayName: true } },
-            sheets: { select: { sheetId: true } },
-          },
-        })
-      : Promise.resolve([]),
-  ]);
-
-  const stickerMap = new Map(stickers.map((s) => [s.id.toString(), s]));
-  const sheetMap = new Map(sheets.map((s) => [s.id.toString(), s]));
-  const packMap = new Map(packs.map((p) => [p.id.toString(), p]));
-
-  const items = collection.items
-    .map((item) => {
-      if (item.subjectType === COLLECTION_ITEM.sticker) {
-        const s = stickerMap.get(item.subjectId.toString());
-        if (!s) return null;
-        return {
-          subjectType: COLLECTION_ITEM.sticker,
-          id: s.id.toString(),
-          title: s.title,
-          slug: s.slug,
-          author: s.blobber?.displayName ?? "",
-          blobberHref: s.blobber ? blobberPublicHref(s.blobber) : null,
-          type: stickerTypeFromKinds(s.media.map((m) => m.kind)),
-          href: `/stickers/${s.slug}`,
-          thumbUrl: stickerPreviewUrl(s.id, s.media),
-          hasAudio: videoHasAudio(s.media),
-          durationMs:
-            s.media.find((m) => m.kind === MEDIA_KIND.video)?.durationMs ??
-            s.media.find((m) => m.kind === MEDIA_KIND.gif)?.durationMs ??
-            null,
-          remixHref: `/stickers/${s.slug}/remix`,
-          visibility: s.visibility,
-        };
-      }
-      if (item.subjectType === COLLECTION_ITEM.stickerSheet) {
-        const s = sheetMap.get(item.subjectId.toString());
-        if (!s) return null;
-        return {
-          subjectType: COLLECTION_ITEM.stickerSheet,
-          id: s.id.toString(),
-          title: s.name,
-          slug: s.slug,
-          author: s.createdBy.displayName || s.createdBy.username,
-          type: "SHEET",
-          href: `/prints/sheets/${s.slug}`,
-          thumbUrl: `/api/sheets/${s.id}/media/png`,
-          stickerCount: s.stickers.length,
-        };
-      }
-      const p = packMap.get(item.subjectId.toString());
-      if (!p) return null;
-      return {
-        subjectType: COLLECTION_ITEM.stickerPack,
-        id: p.id.toString(),
-        title: p.name,
-        slug: p.slug,
-        author: p.createdBy.displayName || p.createdBy.username,
-        type: "PACK",
-        href: `/prints/packs/${p.slug}`,
-        thumbUrl: `/api/packs/${p.id}/media/png`,
-        sheetCount: p.sheets.length,
-      };
-    })
-    .filter(Boolean);
+  const items = await resolveCollectionCards(collection.items);
 
   return NextResponse.json({
     ...serializeCollection(collection),

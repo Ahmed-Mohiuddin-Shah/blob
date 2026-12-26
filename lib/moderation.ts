@@ -7,6 +7,9 @@ export const MODERATION_SUBJECT = {
   blobberEditRequest: "blobber_edit_request",
   blobberAssociationRequest: "blobber_association_request",
   blobber: "blobber",
+  poster: "poster",
+  clip: "clip",
+  post: "post",
 } as const;
 
 export type ModerationSubjectType =

@@ -113,12 +113,14 @@ type Profile = {
   username: string | null;
 };
 
-type Section = "stickers" | "collections" | "sheets";
+type Section = "stickers" | "posters" | "clips" | "collections" | "sheets";
 
 export function BlobberProfile({ profile }: { profile: Profile }) {
   const sections = (
     [
       profile.showStickers ? "stickers" : null,
+      "posters",
+      "clips",
       profile.showCollections ? "collections" : null,
       profile.showStickerSheets ? "sheets" : null,
     ] as const
@@ -136,9 +138,13 @@ export function BlobberProfile({ profile }: { profile: Profile }) {
   const endpoint =
     section === "stickers"
       ? `/api/blobbers/${profile.id}/stickers`
-      : section === "collections"
-        ? `/api/blobbers/${profile.id}/collections`
-        : `/api/blobbers/${profile.id}/sheets`;
+      : section === "posters"
+        ? `/api/blobbers/${profile.id}/posters`
+        : section === "clips"
+          ? `/api/blobbers/${profile.id}/clips`
+          : section === "collections"
+            ? `/api/blobbers/${profile.id}/collections`
+            : `/api/blobbers/${profile.id}/sheets`;
 
   const fetchPage = useCallback(
     async (nextCursor: string | null, replace: boolean) => {

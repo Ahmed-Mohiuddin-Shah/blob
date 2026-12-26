@@ -59,7 +59,12 @@ export async function POST(
   const { id } = await context.params;
   const claim = await prisma.attributionClaim.findUnique({
     where: { id: BigInt(id) },
-    include: { sticker: { select: { id: true, title: true } } },
+    include: {
+      sticker: { select: { id: true, title: true } },
+      poster: { select: { id: true, title: true } },
+      clip: { select: { id: true, title: true } },
+      post: { select: { id: true, title: true } },
+    },
   });
   if (!claim) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -82,13 +87,21 @@ export async function POST(
         blobberId = resolved.id;
       }
 
-      await tx.sticker.update({
-        where: { id: claim.stickerId },
-        data: {
-          blobberId,
-          sourceUrl: claim.proposedSourceUrl,
-        },
-      });
+      const credit = {
+        blobberId,
+        sourceUrl: claim.proposedSourceUrl,
+      };
+      if (claim.stickerId) {
+        await tx.sticker.update({ where: { id: claim.stickerId }, data: credit });
+      } else if (claim.posterId) {
+        await tx.poster.update({ where: { id: claim.posterId }, data: credit });
+      } else if (claim.clipId) {
+        await tx.clip.update({ where: { id: claim.clipId }, data: credit });
+      } else if (claim.postId) {
+        await tx.post.update({ where: { id: claim.postId }, data: credit });
+      } else {
+        throw new Error("Claim missing subject");
+      }
       await tx.attributionClaim.update({
         where: { id: claim.id },
         data: {
@@ -110,7 +123,7 @@ export async function POST(
   await recordModerationEvent({
     subjectType: MODERATION_SUBJECT.attributionClaim,
     subjectId: claim.id,
-    subjectTitle: `${claim.sticker.title} · ${claim.reason}`,
+    subjectTitle: `${claim.sticker?.title ?? claim.poster?.title ?? claim.clip?.title ?? claim.post?.title ?? "item"} · ${claim.reason}`,
     action: MODERATION_ACTION.claimApproved,
     actorId: admin.id,
     note,

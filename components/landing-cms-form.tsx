@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { BusyButton } from "@/components/busy-button";
 import { PrintPaper } from "@/components/print-paper";
-import { HOME_SHEETS } from "@/lib/landing";
+import { HOME_CLIPS, HOME_POSTERS, HOME_SHEETS } from "@/lib/landing";
 
 type Cat = { id: string; name: string; slug: string };
 type StickerOpt = { id: string; title: string; slug: string };
@@ -13,22 +13,32 @@ type Props = {
   initialFeaturedIds: string[];
   initialCategoryIds: string[];
   initialSheetIds: string[];
+  initialPosterIds?: string[];
+  initialClipIds?: string[];
   categories: Cat[];
   stickers: StickerOpt[];
   sheets: SheetOpt[];
+  posters?: StickerOpt[];
+  clips?: StickerOpt[];
 };
 
 export function LandingCmsForm({
   initialFeaturedIds,
   initialCategoryIds,
   initialSheetIds,
+  initialPosterIds = [],
+  initialClipIds = [],
   categories,
   stickers,
   sheets,
+  posters = [],
+  clips = [],
 }: Props) {
   const [featuredIds, setFeaturedIds] = useState(initialFeaturedIds);
   const [categoryIds, setCategoryIds] = useState(initialCategoryIds);
   const [sheetIds, setSheetIds] = useState(initialSheetIds);
+  const [posterIds, setPosterIds] = useState(initialPosterIds);
+  const [clipIds, setClipIds] = useState(initialClipIds);
   const [stickerQ, setStickerQ] = useState("");
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
@@ -100,6 +110,8 @@ export function LandingCmsForm({
             featuredStickerIds: featuredIds,
             categoryIds,
             featuredSheetIds: sheetIds,
+            featuredPosterIds: posterIds,
+            featuredClipIds: clipIds,
           }),
         });
         const data = (await res.json()) as { error?: string };
@@ -272,6 +284,23 @@ export function LandingCmsForm({
 
       <HomeSheets sheets={sheets} chosen={sheetIds} onChange={setSheetIds} />
 
+      <HomeIds
+        title="Featured posters"
+        emptyHint="Empty = latest public posters."
+        cap={HOME_POSTERS}
+        items={posters}
+        chosen={posterIds}
+        onChange={setPosterIds}
+      />
+      <HomeIds
+        title="Featured clips"
+        emptyHint="Empty = latest public clips and posts."
+        cap={HOME_CLIPS}
+        items={clips}
+        chosen={clipIds}
+        onChange={setClipIds}
+      />
+
       <div className="flex flex-wrap items-center gap-3">
         <BusyButton
           type="button"
@@ -285,6 +314,102 @@ export function LandingCmsForm({
         {error ? <p className="text-sm text-danger">{error}</p> : null}
       </div>
     </div>
+  );
+}
+
+function HomeIds({
+  title,
+  emptyHint,
+  cap,
+  items,
+  chosen,
+  onChange,
+}: {
+  title: string;
+  emptyHint: string;
+  cap: number;
+  items: StickerOpt[];
+  chosen: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const found = items
+    .filter(
+      (s) =>
+        !q ||
+        s.title.toLowerCase().includes(q) ||
+        s.slug.toLowerCase().includes(q) ||
+        s.id === q,
+    )
+    .slice(0, 40);
+  const byId = new Map(items.map((s) => [s.id, s]));
+  const full = chosen.length >= cap;
+
+  return (
+    <section className="rounded-card bg-surface p-5 sm:p-6">
+      <h2 className="text-sm font-semibold text-secondary">{title}</h2>
+      <p className="mt-1 text-sm text-secondary">
+        Up to {cap} ordered items on the home page. {emptyHint}
+      </p>
+      {chosen.length ? (
+        <ol className="mt-4 space-y-2">
+          {chosen.map((id) => {
+            const s = byId.get(id);
+            return (
+              <li
+                key={id}
+                className="flex flex-wrap items-center gap-2 rounded-field bg-background px-3 py-2 text-sm"
+              >
+                <span className="min-w-0 flex-1 truncate font-medium">
+                  {s?.title ?? `#${id}`}
+                </span>
+                <button
+                  type="button"
+                  className="min-h-11 rounded-full px-2 text-xs text-pink-text"
+                  onClick={() => onChange(chosen.filter((x) => x !== id))}
+                >
+                  Remove
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <p className="mt-4 text-sm text-inactive">{emptyHint}</p>
+      )}
+      <label className="mt-4 block text-sm font-semibold text-secondary">
+        Add
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search title or slug…"
+          className="mt-1 w-full rounded-field bg-background px-3 py-2 text-sm font-normal normal-case tracking-normal text-foreground outline-none"
+        />
+      </label>
+      <ul className="mt-2 max-h-48 overflow-y-auto rounded-field bg-badge">
+        {found.map((s) => {
+          const on = chosen.includes(s.id);
+          return (
+            <li key={s.id}>
+              <button
+                type="button"
+                disabled={full && !on}
+                onClick={() =>
+                  onChange(on ? chosen.filter((x) => x !== s.id) : [...chosen, s.id])
+                }
+                className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-surface disabled:opacity-50 ${
+                  on ? "text-pink-text" : "text-secondary"
+                }`}
+              >
+                <span className="truncate">{s.title}</span>
+                <span className="text-xs text-inactive">{on ? "✓" : "+"}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

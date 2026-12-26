@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
+import { FloatingBlobs } from "@/components/floating-blobs";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { GooFilter } from "@/components/liquid";
@@ -99,16 +100,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     };
     canUploadFlag = canUpload(caps);
     if (canManageUsers(caps)) {
-      pendingApprovalCount = await prisma.sticker.count({
-        where: { moderationStatus: MODERATION_STATUS.pendingReview },
-      });
+      const pending = { moderationStatus: MODERATION_STATUS.pendingReview };
+      pendingApprovalCount =
+        (await prisma.sticker.count({ where: pending })) +
+        (await prisma.poster.count({ where: pending })) +
+        (await prisma.clip.count({ where: pending })) +
+        (await prisma.post.count({ where: pending }));
     } else {
-      pendingApprovalCount = await prisma.sticker.count({
-        where: {
-          moderationStatus: MODERATION_STATUS.needsEdit,
-          uploadedById: BigInt(session.user.id),
-        },
-      });
+      const pending = {
+        moderationStatus: MODERATION_STATUS.needsEdit,
+        uploadedById: BigInt(session.user.id),
+      };
+      pendingApprovalCount =
+        (await prisma.sticker.count({ where: pending })) +
+        (await prisma.poster.count({ where: pending })) +
+        (await prisma.clip.count({ where: pending })) +
+        (await prisma.post.count({ where: pending }));
     }
   }
 
@@ -151,6 +158,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </main>
             <Footer />
             <MobileBrowseNav />
+            <FloatingBlobs canUpload={canUploadFlag} />
           </div>
         </Providers>
       </body>

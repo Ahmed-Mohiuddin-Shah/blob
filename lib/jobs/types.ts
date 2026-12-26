@@ -5,6 +5,9 @@ export const JOB_TYPE = {
   sheetEncode: "sheet_encode",
   packEncode: "pack_encode",
   searchEnrich: "search_enrich",
+  posterProcess: "poster_process",
+  clipEncode: "clip_encode",
+  postThumbs: "post_thumbs",
   /** App-local only — Meili catalog reindex (Prisma + Meili). Never claim remotely. */
   catalogReindex: "catalog_reindex",
 } as const;
@@ -16,6 +19,9 @@ export const JOB_TYPES = [
   JOB_TYPE.sheetEncode,
   JOB_TYPE.packEncode,
   JOB_TYPE.searchEnrich,
+  JOB_TYPE.posterProcess,
+  JOB_TYPE.clipEncode,
+  JOB_TYPE.postThumbs,
   JOB_TYPE.catalogReindex,
 ] as const;
 
@@ -36,6 +42,9 @@ export const JOB_SUBJECT = {
   sticker: "sticker",
   stickerSheet: "sticker_sheet",
   stickerPack: "sticker_pack",
+  poster: "poster",
+  clip: "clip",
+  post: "post",
   catalog: "catalog",
 } as const;
 

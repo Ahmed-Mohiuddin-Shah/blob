@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Clapperboard,
+  Image as ImageIcon,
   Library,
   Printer,
-  Search,
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -15,6 +16,8 @@ const LINKS: { href: string; label: string; icon: LucideIcon | null; match: stri
   [
     // No icon: the smiling sticker from the logo.
     { href: "/stickers", label: "Stickers", icon: null, match: "/stickers" },
+    { href: "/posters", label: "Posters", icon: ImageIcon, match: "/posters" },
+    { href: "/clips", label: "Clips", icon: Clapperboard, match: "/clips" },
     { href: "/blobbers", label: "Blobbers", icon: Sparkles, match: "/blobbers" },
     { href: "/prints", label: "Prints", icon: Printer, match: "/prints" },
     {
@@ -23,7 +26,6 @@ const LINKS: { href: string; label: string; icon: LucideIcon | null; match: stri
       icon: Library,
       match: "/collections",
     },
-    { href: "/search", label: "Search", icon: Search, match: "/search" },
   ];
 
 /** Persistent bottom section nav for compact widths. */

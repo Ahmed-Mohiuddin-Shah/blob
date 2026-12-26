@@ -1,5 +1,10 @@
 import { processCompositionEncode } from "@/lib/composition-encode";
 import { JOB_TYPE, type JobType } from "@/lib/jobs/types";
+import {
+  processClip,
+  processPostThumbs,
+  processPoster,
+} from "@/lib/library-process";
 import { processPackEncode, processSheetEncode } from "@/lib/print-encode";
 import { processSearchEnrichLocal } from "@/lib/search/enrich";
 import { reindexCatalogSearch } from "@/lib/search/reindex";
@@ -23,6 +28,18 @@ export async function runLocalJob(
   }
   if (type === JOB_TYPE.catalogReindex) {
     await reindexCatalogSearch();
+    return;
+  }
+  if (type === JOB_TYPE.posterProcess) {
+    await processPoster(subjectId);
+    return;
+  }
+  if (type === JOB_TYPE.clipEncode) {
+    await processClip(subjectId);
+    return;
+  }
+  if (type === JOB_TYPE.postThumbs) {
+    await processPostThumbs(subjectId);
     return;
   }
   await processPackEncode(subjectId);

@@ -14,12 +14,20 @@ export const MIN_COLLECTION_STICKERS = MIN_COLLECTION_ITEMS;
 
 export const COLLECTION_ITEM = {
   sticker: "sticker",
+  poster: "poster",
+  clip: "clip",
+  post: "post",
+  postSlide: "post_slide",
   stickerSheet: "sticker_sheet",
   stickerPack: "sticker_pack",
 } as const;
 
 export const COLLECTION_ITEM_TYPES = [
   COLLECTION_ITEM.sticker,
+  COLLECTION_ITEM.poster,
+  COLLECTION_ITEM.clip,
+  COLLECTION_ITEM.post,
+  COLLECTION_ITEM.postSlide,
   COLLECTION_ITEM.stickerSheet,
   COLLECTION_ITEM.stickerPack,
 ] as const;

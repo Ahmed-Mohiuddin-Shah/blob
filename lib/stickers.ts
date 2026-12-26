@@ -77,16 +77,18 @@ export type MediaAssetStatus =
 /** Derivative / prepared-original budgets (match blob-editor). */
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 export const MAX_GIF_BYTES = 3 * 1024 * 1024;
+/** Muted / silent video GIF matrix uses the video ceiling, not the GIF-source cap. */
+export const MAX_MUTE_GIF_BYTES = 12 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 12 * 1024 * 1024;
 /** Absolute ceiling for any single upload (video is largest). */
 export const MAX_UPLOAD_BYTES = MAX_VIDEO_BYTES;
 /** Host override for video; GIF/image keep blob-editor default (10s). */
 export const MAX_VIDEO_DURATION_MS = 20_000;
 
-/** Budget for a derivative slot from its MIME (matrix encode). */
-export function maxBytesForMime(mime: string): number {
+/** Budget for a derivative slot from its MIME (matrix encode). GIF-source stays 3 MiB; mute-GIF is 12 MiB. */
+export function maxBytesForMime(mime: string, muteGif = false): number {
   const m = mime.toLowerCase().split(";")[0]!.trim();
-  if (m === "image/gif") return MAX_GIF_BYTES;
+  if (m === "image/gif") return muteGif ? MAX_MUTE_GIF_BYTES : MAX_GIF_BYTES;
   if (m.startsWith("video/")) return MAX_VIDEO_BYTES;
   return MAX_IMAGE_BYTES;
 }

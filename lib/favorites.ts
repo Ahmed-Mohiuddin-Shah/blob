@@ -1,4 +1,4 @@
-/** Polymorphic favourites. UI: sticker | collection | sticker_sheet | sticker_pack. */
+/** Polymorphic favourites. UI: sticker | poster | clip | post | collection | sticker_sheet | sticker_pack. */
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -9,6 +9,9 @@ type Db = Prisma.TransactionClient | typeof prisma;
 
 export const FAVORITE_SUBJECT = {
   sticker: "sticker",
+  poster: "poster",
+  clip: "clip",
+  post: "post",
   collection: "collection",
   stickerSheet: "sticker_sheet",
   stickerPack: "sticker_pack",
@@ -16,6 +19,9 @@ export const FAVORITE_SUBJECT = {
 
 export const FAVORITE_SUBJECT_TYPES = [
   FAVORITE_SUBJECT.sticker,
+  FAVORITE_SUBJECT.poster,
+  FAVORITE_SUBJECT.clip,
+  FAVORITE_SUBJECT.post,
   FAVORITE_SUBJECT.collection,
   FAVORITE_SUBJECT.stickerSheet,
   FAVORITE_SUBJECT.stickerPack,
@@ -26,6 +32,9 @@ export type FavoriteSubjectType =
 /** Subject types the Favourites UI can create/toggle. */
 export const FAVORITE_UI_TYPES = [
   FAVORITE_SUBJECT.sticker,
+  FAVORITE_SUBJECT.poster,
+  FAVORITE_SUBJECT.clip,
+  FAVORITE_SUBJECT.post,
   FAVORITE_SUBJECT.collection,
   FAVORITE_SUBJECT.stickerSheet,
   FAVORITE_SUBJECT.stickerPack,
@@ -74,6 +83,15 @@ export async function bumpLikesCount(
     void refreshStickerPopularityFromLikes(subjectId);
     return likes;
   }
+  if (subjectType === FAVORITE_SUBJECT.poster) {
+    return bumpTableLikes("posters", subjectId, delta, db);
+  }
+  if (subjectType === FAVORITE_SUBJECT.clip) {
+    return bumpTableLikes("clips", subjectId, delta, db);
+  }
+  if (subjectType === FAVORITE_SUBJECT.post) {
+    return bumpTableLikes("posts", subjectId, delta, db);
+  }
   if (subjectType === FAVORITE_SUBJECT.collection) {
     const likes = await bumpTableLikes("collections", subjectId, delta, db);
     syncCollectionSearch(subjectId);
@@ -101,6 +119,9 @@ export async function bumpStickerLikesCount(
 async function bumpTableLikes(
   table:
     | "stickers"
+    | "posters"
+    | "clips"
+    | "posts"
     | "collections"
     | "sticker_sheets"
     | "sticker_packs",
@@ -108,6 +129,51 @@ async function bumpTableLikes(
   delta: 1 | -1,
   db: Db,
 ): Promise<bigint> {
+  if (table === "posters") {
+    if (delta === 1) {
+      await db.$executeRaw`
+        UPDATE posters SET likes_count = likes_count + 1, updated_at = now() WHERE id = ${subjectId}
+      `;
+    } else {
+      await db.$executeRaw`
+        UPDATE posters SET likes_count = GREATEST(likes_count - 1, 0), updated_at = now() WHERE id = ${subjectId}
+      `;
+    }
+    const rows = await db.$queryRaw<Array<{ likes_count: bigint }>>`
+      SELECT likes_count FROM posters WHERE id = ${subjectId}
+    `;
+    return rows[0]?.likes_count ?? BigInt(0);
+  }
+  if (table === "clips") {
+    if (delta === 1) {
+      await db.$executeRaw`
+        UPDATE clips SET likes_count = likes_count + 1, updated_at = now() WHERE id = ${subjectId}
+      `;
+    } else {
+      await db.$executeRaw`
+        UPDATE clips SET likes_count = GREATEST(likes_count - 1, 0), updated_at = now() WHERE id = ${subjectId}
+      `;
+    }
+    const rows = await db.$queryRaw<Array<{ likes_count: bigint }>>`
+      SELECT likes_count FROM clips WHERE id = ${subjectId}
+    `;
+    return rows[0]?.likes_count ?? BigInt(0);
+  }
+  if (table === "posts") {
+    if (delta === 1) {
+      await db.$executeRaw`
+        UPDATE posts SET likes_count = likes_count + 1, updated_at = now() WHERE id = ${subjectId}
+      `;
+    } else {
+      await db.$executeRaw`
+        UPDATE posts SET likes_count = GREATEST(likes_count - 1, 0), updated_at = now() WHERE id = ${subjectId}
+      `;
+    }
+    const rows = await db.$queryRaw<Array<{ likes_count: bigint }>>`
+      SELECT likes_count FROM posts WHERE id = ${subjectId}
+    `;
+    return rows[0]?.likes_count ?? BigInt(0);
+  }
   if (table === "stickers") {
     if (delta === 1) {
       await db.$executeRaw`
@@ -174,6 +240,27 @@ export async function readLikesCount(
 ): Promise<bigint | null> {
   if (subjectType === FAVORITE_SUBJECT.sticker) {
     const s = await prisma.sticker.findUnique({
+      where: { id: subjectId },
+      select: { likesCount: true },
+    });
+    return s?.likesCount ?? null;
+  }
+  if (subjectType === FAVORITE_SUBJECT.poster) {
+    const s = await prisma.poster.findUnique({
+      where: { id: subjectId },
+      select: { likesCount: true },
+    });
+    return s?.likesCount ?? null;
+  }
+  if (subjectType === FAVORITE_SUBJECT.clip) {
+    const s = await prisma.clip.findUnique({
+      where: { id: subjectId },
+      select: { likesCount: true },
+    });
+    return s?.likesCount ?? null;
+  }
+  if (subjectType === FAVORITE_SUBJECT.post) {
+    const s = await prisma.post.findUnique({
       where: { id: subjectId },
       select: { likesCount: true },
     });

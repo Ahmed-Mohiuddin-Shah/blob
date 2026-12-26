@@ -27,6 +27,12 @@ model User {
   glassUploads              GlassUpload[]
   stickersCreated           Sticker[]           @relation("StickerCreatedBy")
   stickersUploaded          Sticker[]           @relation("StickerUploadedBy")
+  postersCreated            Poster[]            @relation("PosterCreatedBy")
+  postersUploaded           Poster[]            @relation("PosterUploadedBy")
+  clipsCreated              Clip[]              @relation("ClipCreatedBy")
+  clipsUploaded             Clip[]              @relation("ClipUploadedBy")
+  postsCreated              Post[]              @relation("PostCreatedBy")
+  postsUploaded             Post[]              @relation("PostUploadedBy")
   assetsUploaded            Asset[]
   compositionsOwned         Composition[]
   compositionRevisions      CompositionRevision[]
@@ -98,6 +104,9 @@ model Blobber {
 
   user                 User?                       @relation(fields: [userId], references: [id], onDelete: SetNull)
   stickers             Sticker[]
+  posters              Poster[]
+  clips                Clip[]
+  posts                Post[]
   socialLinks          BlobberSocialLink[]
   editRequests         BlobberEditRequest[]
   associationRequests  BlobberAssociationRequest[]
@@ -252,6 +261,8 @@ model LandingConfig {
   featuredStickerIds BigInt[] @default([]) @map("featured_sticker_ids")
   categoryIds        BigInt[] @default([]) @map("category_ids")
   featuredSheetIds   BigInt[] @default([]) @map("featured_sheet_ids")
+  featuredPosterIds  BigInt[] @default([]) @map("featured_poster_ids")
+  featuredClipIds    String[] @default([]) @map("featured_clip_ids")
   updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
   updatedById        BigInt?  @map("updated_by_id")
 
@@ -286,6 +297,9 @@ model Category {
   parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
   children Category[] @relation("CategoryTree")
   stickers Sticker[]
+  posters  Poster[]
+  clips    Clip[]
+  posts    Post[]
 
   @@map("categories")
 }
@@ -298,6 +312,9 @@ model Tag {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   stickers    StickerTag[]
+  posters     PosterTag[]
+  clips       ClipTag[]
+  posts       PostTag[]
   collections CollectionTag[]
 
   @@map("tags")
@@ -447,7 +464,10 @@ model CompositionParent {
 /// Signed-in user claim that attribution is missing or mislabeled.
 model AttributionClaim {
   id                         BigInt    @id @default(autoincrement())
-  stickerId                  BigInt    @map("sticker_id")
+  stickerId                  BigInt?   @map("sticker_id")
+  posterId                   BigInt?   @map("poster_id")
+  clipId                     BigInt?   @map("clip_id")
+  postId                     BigInt?   @map("post_id")
   claimantId                 BigInt    @map("claimant_id")
   reason                     String    @db.VarChar(20)
   contactName                String    @map("contact_name") @db.VarChar(200)
@@ -463,13 +483,19 @@ model AttributionClaim {
   createdAt                  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  sticker         Sticker  @relation(fields: [stickerId], references: [id], onDelete: Cascade)
+  sticker         Sticker? @relation(fields: [stickerId], references: [id], onDelete: Cascade)
+  poster          Poster?  @relation(fields: [posterId], references: [id], onDelete: Cascade)
+  clip            Clip?    @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  post            Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
   claimant        User     @relation("AttributionClaimant", fields: [claimantId], references: [id])
   reviewedBy      User?    @relation("AttributionClaimReviewer", fields: [reviewedById], references: [id])
   proposedBlobber Blobber? @relation(fields: [proposedBlobberId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt(sort: Desc)])
   @@index([stickerId])
+  @@index([posterId])
+  @@index([clipId])
+  @@index([postId])
   @@index([claimantId, stickerId, status])
   @@map("attribution_claims")
 }
@@ -506,7 +532,7 @@ model Collection {
   @@map("collections")
 }
 
-/// Polymorphic membership. Types: sticker | sticker_sheet | sticker_pack. No subject FK.
+/// Polymorphic membership. Types: sticker | poster | clip | post | post_slide | sticker_sheet | sticker_pack. No subject FK.
 model CollectionItem {
   collectionId BigInt   @map("collection_id")
   subjectType  String   @map("subject_type") @db.VarChar(40)
@@ -532,7 +558,7 @@ model CollectionTag {
   @@map("collection_tags")
 }
 
-/// Private polymorphic bookmark. No subject FK. Types: sticker | collection | sticker_sheet | sticker_pack.
+/// Private polymorphic bookmark. No subject FK. Types: sticker | poster | clip | post | collection | sticker_sheet | sticker_pack.
 model Favorite {
   id          BigInt   @id @default(autoincrement())
   userId      BigInt   @map("user_id")
@@ -752,4 +778,195 @@ model Job {
   @@index([status, type, createdAt])
   @@index([subjectType, subjectId])
   @@map("jobs")
+}
+
+/// Wallpaper / poster. PNG or sanitized SVG master; no composition editor.
+model Poster {
+  id                 BigInt    @id @default(autoincrement())
+  title              String    @db.VarChar(200)
+  description        String?
+  slug               String    @unique @db.VarChar(220)
+  createdById        BigInt    @map("created_by")
+  uploadedById       BigInt    @map("uploaded_by")
+  categoryId         BigInt?   @map("category_id")
+  blobberId          BigInt?   @map("blobber_id")
+  sourceUrl          String?   @map("source_url") @db.VarChar(2048)
+  visibility         String    @default("public") @db.VarChar(20)
+  moderationStatus   String    @default("pending_review") @map("moderation_status") @db.VarChar(30)
+  moderationNote     String?   @map("moderation_note")
+  processingStatus   String    @default("processing") @map("processing_status") @db.VarChar(20)
+  processingError    String?   @map("processing_error")
+  originalAssetId    BigInt    @map("original_asset_id")
+  sourceFormat       String    @map("source_format") @db.VarChar(10)
+  width              Int?
+  height             Int?
+  ratioBucket        String    @map("ratio_bucket") @db.VarChar(16)
+  thumbnailGlassObjectId String? @map("thumbnail_glass_object_id") @db.Uuid
+  thumbnailGlassPrismId  String? @map("thumbnail_glass_prism_id") @db.Uuid
+  thumbnailMimeType      String? @map("thumbnail_mime_type") @db.VarChar(100)
+  displayGlassObjectId   String? @map("display_glass_object_id") @db.Uuid
+  displayGlassPrismId    String? @map("display_glass_prism_id") @db.Uuid
+  displayMimeType        String? @map("display_mime_type") @db.VarChar(100)
+  viewsCount         BigInt    @default(0) @map("views_count")
+  downloadsCount     BigInt    @default(0) @map("downloads_count")
+  likesCount         BigInt    @default(0) @map("likes_count")
+  publishedAt        DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy         User               @relation("PosterCreatedBy", fields: [createdById], references: [id])
+  uploadedBy        User               @relation("PosterUploadedBy", fields: [uploadedById], references: [id])
+  category          Category?          @relation(fields: [categoryId], references: [id])
+  blobber           Blobber?           @relation(fields: [blobberId], references: [id], onDelete: SetNull)
+  tags              PosterTag[]
+  attributionClaims AttributionClaim[]
+
+  @@index([moderationStatus, processingStatus, visibility])
+  @@index([uploadedById])
+  @@index([categoryId])
+  @@index([blobberId])
+  @@index([ratioBucket])
+  @@map("posters")
+}
+
+model PosterTag {
+  posterId BigInt @map("poster_id")
+  tagId    BigInt @map("tag_id")
+
+  poster Poster @relation(fields: [posterId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([posterId, tagId])
+  @@map("poster_tags")
+}
+
+/// Native-ratio video. Playback MP4 + first-frame thumbnail.
+model Clip {
+  id                 BigInt    @id @default(autoincrement())
+  title              String    @db.VarChar(200)
+  description        String?
+  slug               String    @unique @db.VarChar(220)
+  createdById        BigInt    @map("created_by")
+  uploadedById       BigInt    @map("uploaded_by")
+  categoryId         BigInt?   @map("category_id")
+  blobberId          BigInt?   @map("blobber_id")
+  sourceUrl          String?   @map("source_url") @db.VarChar(2048)
+  visibility         String    @default("public") @db.VarChar(20)
+  moderationStatus   String    @default("pending_review") @map("moderation_status") @db.VarChar(30)
+  moderationNote     String?   @map("moderation_note")
+  processingStatus   String    @default("processing") @map("processing_status") @db.VarChar(20)
+  processingError    String?   @map("processing_error")
+  originalAssetId    BigInt    @map("original_asset_id")
+  width              Int?
+  height             Int?
+  durationMs         Int?      @map("duration_ms")
+  hasAudio           Boolean   @default(false) @map("has_audio")
+  playbackGlassObjectId String? @map("playback_glass_object_id") @db.Uuid
+  playbackGlassPrismId  String? @map("playback_glass_prism_id") @db.Uuid
+  playbackMimeType      String? @map("playback_mime_type") @db.VarChar(100)
+  playbackSizeBytes     BigInt? @map("playback_size_bytes")
+  thumbnailGlassObjectId String? @map("thumbnail_glass_object_id") @db.Uuid
+  thumbnailGlassPrismId  String? @map("thumbnail_glass_prism_id") @db.Uuid
+  thumbnailMimeType      String? @map("thumbnail_mime_type") @db.VarChar(100)
+  viewsCount         BigInt    @default(0) @map("views_count")
+  downloadsCount     BigInt    @default(0) @map("downloads_count")
+  likesCount         BigInt    @default(0) @map("likes_count")
+  publishedAt        DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy         User               @relation("ClipCreatedBy", fields: [createdById], references: [id])
+  uploadedBy        User               @relation("ClipUploadedBy", fields: [uploadedById], references: [id])
+  category          Category?          @relation(fields: [categoryId], references: [id])
+  blobber           Blobber?           @relation(fields: [blobberId], references: [id], onDelete: SetNull)
+  tags              ClipTag[]
+  attributionClaims AttributionClaim[]
+
+  @@index([moderationStatus, processingStatus, visibility])
+  @@index([uploadedById])
+  @@index([categoryId])
+  @@index([blobberId])
+  @@map("clips")
+}
+
+model ClipTag {
+  clipId BigInt @map("clip_id")
+  tagId  BigInt @map("tag_id")
+
+  clip Clip @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([clipId, tagId])
+  @@map("clip_tags")
+}
+
+/// 1–20 still slides. Cover = slide 1. Likes apply to the whole post.
+model Post {
+  id                 BigInt    @id @default(autoincrement())
+  title              String    @db.VarChar(200)
+  description        String?
+  slug               String    @unique @db.VarChar(220)
+  createdById        BigInt    @map("created_by")
+  uploadedById       BigInt    @map("uploaded_by")
+  categoryId         BigInt?   @map("category_id")
+  blobberId          BigInt?   @map("blobber_id")
+  sourceUrl          String?   @map("source_url") @db.VarChar(2048)
+  visibility         String    @default("public") @db.VarChar(20)
+  moderationStatus   String    @default("pending_review") @map("moderation_status") @db.VarChar(30)
+  moderationNote     String?   @map("moderation_note")
+  processingStatus   String    @default("processing") @map("processing_status") @db.VarChar(20)
+  processingError    String?   @map("processing_error")
+  viewsCount         BigInt    @default(0) @map("views_count")
+  downloadsCount     BigInt    @default(0) @map("downloads_count")
+  likesCount         BigInt    @default(0) @map("likes_count")
+  publishedAt        DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy         User               @relation("PostCreatedBy", fields: [createdById], references: [id])
+  uploadedBy        User               @relation("PostUploadedBy", fields: [uploadedById], references: [id])
+  category          Category?          @relation(fields: [categoryId], references: [id])
+  blobber           Blobber?           @relation(fields: [blobberId], references: [id], onDelete: SetNull)
+  tags              PostTag[]
+  slides            PostSlide[]
+  attributionClaims AttributionClaim[]
+
+  @@index([moderationStatus, processingStatus, visibility])
+  @@index([uploadedById])
+  @@index([categoryId])
+  @@index([blobberId])
+  @@map("posts")
+}
+
+model PostTag {
+  postId BigInt @map("post_id")
+  tagId  BigInt @map("tag_id")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@map("post_tags")
+}
+
+model PostSlide {
+  id                     BigInt   @id @default(autoincrement())
+  postId                 BigInt   @map("post_id")
+  sortOrder              Int      @map("sort_order")
+  originalAssetId        BigInt   @map("original_asset_id")
+  mimeType               String   @map("mime_type") @db.VarChar(100)
+  width                  Int?
+  height                 Int?
+  sizeBytes              BigInt   @default(0) @map("size_bytes")
+  thumbnailGlassObjectId String?  @map("thumbnail_glass_object_id") @db.Uuid
+  thumbnailGlassPrismId  String?  @map("thumbnail_glass_prism_id") @db.Uuid
+  thumbnailMimeType      String?  @map("thumbnail_mime_type") @db.VarChar(100)
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, sortOrder])
+  @@index([postId])
+  @@map("post_slides")
 }

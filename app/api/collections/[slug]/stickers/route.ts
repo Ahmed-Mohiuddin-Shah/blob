@@ -4,7 +4,7 @@ import {
   MAX_COLLECTION_ITEMS,
   parseCollectionItemType,
 } from "@/lib/collections";
-import { PRINT_STATUS } from "@/lib/prints";
+import { collectionSubjectExists } from "@/lib/collection-items";
 import { sessionUser } from "@/lib/session-user";
 import { prisma } from "@/lib/prisma";
 
@@ -48,26 +48,16 @@ export async function POST(request: Request, ctx: Ctx) {
   }
   if (!subjectType) {
     return NextResponse.json(
-      { error: "subjectType must be sticker, sticker_sheet, or sticker_pack" },
+      {
+        error:
+          "subjectType must be sticker, poster, clip, post, post_slide, sticker_sheet, or sticker_pack",
+      },
       { status: 400 },
     );
   }
 
-  if (subjectType === COLLECTION_ITEM.sticker) {
-    const s = await prisma.sticker.findUnique({ where: { id: subjectId } });
-    if (!s) {
-      return NextResponse.json({ error: "Sticker not found" }, { status: 404 });
-    }
-  } else if (subjectType === COLLECTION_ITEM.stickerSheet) {
-    const s = await prisma.stickerSheet.findUnique({ where: { id: subjectId } });
-    if (!s || s.status !== PRINT_STATUS.ready) {
-      return NextResponse.json({ error: "Sheet not found" }, { status: 404 });
-    }
-  } else {
-    const p = await prisma.stickerPack.findUnique({ where: { id: subjectId } });
-    if (!p || p.status !== PRINT_STATUS.ready) {
-      return NextResponse.json({ error: "Pack not found" }, { status: 404 });
-    }
+  if (!(await collectionSubjectExists(subjectType, subjectId))) {
+    return NextResponse.json({ error: "Item not found" }, { status: 404 });
   }
 
   const count = await prisma.collectionItem.count({

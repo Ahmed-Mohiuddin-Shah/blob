@@ -13,6 +13,7 @@ export type CompositionJobPayload = {
   revisionId: string;
   documentJson: unknown;
   maxDurationMs: number | null;
+  muteGif: boolean;
   prismId: string | null;
   assets: Array<{
     id: string;

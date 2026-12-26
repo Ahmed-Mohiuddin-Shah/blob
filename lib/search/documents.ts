@@ -238,6 +238,108 @@ export async function buildPrintSearchDoc(
   };
 }
 
+function libraryPublic(row: {
+  moderationStatus: string;
+  visibility: string;
+  processingStatus: string;
+}): boolean {
+  return (
+    row.moderationStatus === MODERATION_STATUS.approved &&
+    row.visibility === VISIBILITY.public &&
+    row.processingStatus === PROCESSING_STATUS.ready
+  );
+}
+
+export function clipSearchDocId(kind: "clip" | "post", id: bigint | string) {
+  return `${kind}-${id}`;
+}
+
+export async function buildPosterSearchDoc(posterId: bigint) {
+  const p = await prisma.poster.findUnique({
+    where: { id: posterId },
+    include: {
+      tags: { include: { tag: true } },
+      category: true,
+      blobber: true,
+    },
+  });
+  if (!p || !libraryPublic(p)) return null;
+  return {
+    id: p.id.toString(),
+    slug: p.slug,
+    title: p.title,
+    description: p.description ?? "",
+    tags: p.tags.map((t) => t.tag.name),
+    category: p.category?.name ?? "",
+    categorySlug: p.category?.slug ?? "",
+    blobber: p.blobber?.displayName ?? "",
+    blobberId: p.blobberId?.toString() ?? "",
+    ratioBucket: p.ratioBucket,
+    previewUrl: `/api/posters/${p.id}/media/thumbnail`,
+    likesCount: Number(p.likesCount),
+    publishedAt: p.publishedAt ? p.publishedAt.getTime() : null,
+    createdAt: p.createdAt.getTime(),
+  };
+}
+
+export async function buildClipSearchDoc(clipId: bigint) {
+  const c = await prisma.clip.findUnique({
+    where: { id: clipId },
+    include: {
+      tags: { include: { tag: true } },
+      category: true,
+      blobber: true,
+    },
+  });
+  if (!c || !libraryPublic(c)) return null;
+  return {
+    id: clipSearchDocId("clip", c.id),
+    kind: "clip" as const,
+    slug: c.slug,
+    title: c.title,
+    description: c.description ?? "",
+    tags: c.tags.map((t) => t.tag.name),
+    category: c.category?.name ?? "",
+    blobber: c.blobber?.displayName ?? "",
+    previewUrl: `/api/clips/${c.id}/media/thumbnail`,
+    hasAudio: c.hasAudio,
+    likesCount: Number(c.likesCount),
+    publishedAt: c.publishedAt ? c.publishedAt.getTime() : null,
+    createdAt: c.createdAt.getTime(),
+  };
+}
+
+export async function buildPostSearchDoc(postId: bigint) {
+  const p = await prisma.post.findUnique({
+    where: { id: postId },
+    include: {
+      tags: { include: { tag: true } },
+      category: true,
+      blobber: true,
+      slides: { orderBy: { sortOrder: "asc" }, take: 1 },
+    },
+  });
+  if (!p || !libraryPublic(p)) return null;
+  const cover = p.slides[0];
+  return {
+    id: clipSearchDocId("post", p.id),
+    kind: "post" as const,
+    slug: p.slug,
+    title: p.title,
+    description: p.description ?? "",
+    tags: p.tags.map((t) => t.tag.name),
+    category: p.category?.name ?? "",
+    blobber: p.blobber?.displayName ?? "",
+    previewUrl: cover
+      ? `/api/posts/${p.id}/slides/${cover.id}/media/thumbnail`
+      : "",
+    hasAudio: false,
+    likesCount: Number(p.likesCount),
+    publishedAt: p.publishedAt ? p.publishedAt.getTime() : null,
+    createdAt: p.createdAt.getTime(),
+  };
+}
+
 export async function buildBlobberSearchDoc(blobberId: bigint) {
   const b = await prisma.blobber.findUnique({
     where: { id: blobberId },

@@ -135,7 +135,31 @@ export async function failJob(opts: {
     },
   });
 
-  if (job.type === JOB_TYPE.compositionEncode) {
+  if (job.type === JOB_TYPE.posterProcess) {
+    await prisma.poster.update({
+      where: { id: job.subjectId },
+      data: {
+        processingStatus: PROCESSING_STATUS.failed,
+        processingError: opts.message.slice(0, 2000),
+      },
+    });
+  } else if (job.type === JOB_TYPE.clipEncode) {
+    await prisma.clip.update({
+      where: { id: job.subjectId },
+      data: {
+        processingStatus: PROCESSING_STATUS.failed,
+        processingError: opts.message.slice(0, 2000),
+      },
+    });
+  } else if (job.type === JOB_TYPE.postThumbs) {
+    await prisma.post.update({
+      where: { id: job.subjectId },
+      data: {
+        processingStatus: PROCESSING_STATUS.failed,
+        processingError: opts.message.slice(0, 2000),
+      },
+    });
+  } else if (job.type === JOB_TYPE.compositionEncode) {
     await prisma.sticker.update({
       where: { id: job.subjectId },
       data: {
@@ -285,6 +309,18 @@ async function applyCompositionResult(
       processingError: null,
     },
   });
+  const revision = await prisma.compositionRevision.findUnique({
+    where: { id: revisionId },
+    select: { documentJson: true },
+  });
+  const gifReady = result.derivatives.some((d) => d.kind === MEDIA_KIND.gif);
+  const { dropLeftoverVideoIfMuteGif, sourceHasAudioStream, stickerWantsMuteGif } =
+    await import("@/lib/mute-gif");
+  const muteGif = stickerWantsMuteGif({
+    documentJson: revision?.documentJson,
+    hasAudioStream: await sourceHasAudioStream(revision?.documentJson),
+  });
+  await dropLeftoverVideoIfMuteGif(stickerId, { muteGif, gifReady });
   await ensurePublicStickerMediaLinked(stickerId);
 }
 

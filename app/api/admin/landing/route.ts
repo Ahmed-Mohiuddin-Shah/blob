@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { canManageAdmins } from "@/lib/capabilities";
-import { HOME_SHEETS } from "@/lib/landing";
+import { HOME_CLIPS, HOME_POSTERS, HOME_SHEETS } from "@/lib/landing";
 import { prisma } from "@/lib/prisma";
 import { sessionUser } from "@/lib/session-user";
 
@@ -19,12 +19,16 @@ function serialize(row: {
   featuredStickerIds: bigint[];
   categoryIds: bigint[];
   featuredSheetIds: bigint[];
+  featuredPosterIds: bigint[];
+  featuredClipIds: string[];
   updatedAt: Date;
 }) {
   return {
     featuredStickerIds: row.featuredStickerIds.map(String),
     categoryIds: row.categoryIds.map(String),
     featuredSheetIds: row.featuredSheetIds.map(String),
+    featuredPosterIds: row.featuredPosterIds.map(String),
+    featuredClipIds: row.featuredClipIds,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -43,6 +47,8 @@ export async function GET() {
       featuredStickerIds: [],
       categoryIds: [],
       featuredSheetIds: [],
+      featuredPosterIds: [],
+      featuredClipIds: [],
       updatedAt: null,
     });
   }
@@ -59,6 +65,8 @@ export async function PUT(request: Request) {
     featuredStickerIds?: unknown;
     categoryIds?: unknown;
     featuredSheetIds?: unknown;
+    featuredPosterIds?: unknown;
+    featuredClipIds?: unknown;
   } | null;
 
   const parseIds = (raw: unknown): bigint[] | null => {
@@ -74,20 +82,39 @@ export async function PUT(request: Request) {
 
   const featuredStickerIds = parseIds(body?.featuredStickerIds);
   const categoryIds = parseIds(body?.categoryIds);
-  // Left out by a page opened before this setting existed: keep what is saved.
   const featuredSheetIds =
     body?.featuredSheetIds === undefined
       ? undefined
       : parseIds(body.featuredSheetIds);
+  const featuredPosterIds =
+    body?.featuredPosterIds === undefined
+      ? undefined
+      : parseIds(body.featuredPosterIds);
+  const parseClipIds = (raw: unknown): string[] | null => {
+    if (!Array.isArray(raw)) return null;
+    const out: string[] = [];
+    for (const v of raw) {
+      const s = String(v).trim();
+      if (!/^(clip:|post:)?\d+$/.test(s)) return null;
+      out.push(/^\d+$/.test(s) ? `clip:${s}` : s);
+    }
+    return out;
+  };
+  const featuredClipIds =
+    body?.featuredClipIds === undefined
+      ? undefined
+      : parseClipIds(body.featuredClipIds);
   if (
     featuredStickerIds == null ||
     categoryIds == null ||
-    featuredSheetIds === null
+    featuredSheetIds === null ||
+    featuredPosterIds === null ||
+    featuredClipIds === null
   ) {
     return NextResponse.json(
       {
         error:
-          "featuredStickerIds, categoryIds and featuredSheetIds must be bigint arrays",
+          "featured ids and categoryIds must be bigint arrays",
       },
       { status: 400 },
     );
@@ -106,6 +133,18 @@ export async function PUT(request: Request) {
       { status: 400 },
     );
   }
+  if (featuredPosterIds && featuredPosterIds.length > HOME_POSTERS) {
+    return NextResponse.json(
+      { error: `Choose up to ${HOME_POSTERS} posters` },
+      { status: 400 },
+    );
+  }
+  if (featuredClipIds && featuredClipIds.length > HOME_CLIPS) {
+    return NextResponse.json(
+      { error: `Choose up to ${HOME_CLIPS} clips` },
+      { status: 400 },
+    );
+  }
 
   const row = await prisma.landingConfig.upsert({
     where: { key: "default" },
@@ -114,12 +153,16 @@ export async function PUT(request: Request) {
       featuredStickerIds,
       categoryIds,
       featuredSheetIds,
+      featuredPosterIds: featuredPosterIds ?? [],
+      featuredClipIds: featuredClipIds ?? [],
       updatedById: user.id,
     },
     update: {
       featuredStickerIds,
       categoryIds,
       featuredSheetIds,
+      ...(featuredPosterIds ? { featuredPosterIds } : {}),
+      ...(featuredClipIds ? { featuredClipIds } : {}),
       updatedById: user.id,
     },
   });
