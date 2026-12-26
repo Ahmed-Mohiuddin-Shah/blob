@@ -97,6 +97,9 @@ model Blobber {
   bannerGlassObjectId  String?   @map("banner_glass_object_id") @db.Uuid
   avatarGlassObjectId  String?   @map("avatar_glass_object_id") @db.Uuid
   showStickers         Boolean   @default(true) @map("show_stickers")
+  showPosters          Boolean   @default(true) @map("show_posters")
+  showClips            Boolean   @default(true) @map("show_clips")
+  showPosts            Boolean   @default(true) @map("show_posts")
   showCollections      Boolean   @default(true) @map("show_collections")
   showStickerSheets    Boolean   @default(true) @map("show_sticker_sheets")
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)

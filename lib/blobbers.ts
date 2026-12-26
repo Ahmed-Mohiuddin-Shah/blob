@@ -25,6 +25,9 @@ export type BlobberCmsPayload = {
   bannerGlassObjectId: string | null;
   avatarGlassObjectId: string | null;
   showStickers: boolean;
+  showPosters: boolean;
+  showClips: boolean;
+  showPosts: boolean;
   showCollections: boolean;
   showStickerSheets: boolean;
   socialLinks: Array<{
@@ -321,6 +324,9 @@ export function parseCmsPayload(raw: unknown): BlobberCmsPayload | { error: stri
     bannerGlassObjectId,
     avatarGlassObjectId,
     showStickers: o.showStickers !== false,
+    showPosters: o.showPosters !== false,
+    showClips: o.showClips !== false,
+    showPosts: o.showPosts !== false,
     showCollections: o.showCollections !== false,
     showStickerSheets: o.showStickerSheets !== false,
     socialLinks,
@@ -357,6 +363,9 @@ export async function applyCmsPayload(
       bannerGlassObjectId: payload.bannerGlassObjectId,
       avatarGlassObjectId: payload.avatarGlassObjectId,
       showStickers: payload.showStickers,
+      showPosters: payload.showPosters,
+      showClips: payload.showClips,
+      showPosts: payload.showPosts,
       showCollections: payload.showCollections,
       showStickerSheets: payload.showStickerSheets,
     },
@@ -426,6 +435,9 @@ export function liveCmsSnapshot(blobber: {
   bannerGlassObjectId: string | null;
   avatarGlassObjectId: string | null;
   showStickers: boolean;
+  showPosters: boolean;
+  showClips: boolean;
+  showPosts: boolean;
   showCollections: boolean;
   showStickerSheets: boolean;
   socialLinks: Array<{
@@ -438,6 +450,9 @@ export function liveCmsSnapshot(blobber: {
     bannerGlassObjectId: blobber.bannerGlassObjectId,
     avatarGlassObjectId: blobber.avatarGlassObjectId,
     showStickers: blobber.showStickers,
+    showPosters: blobber.showPosters,
+    showClips: blobber.showClips,
+    showPosts: blobber.showPosts,
     showCollections: blobber.showCollections,
     showStickerSheets: blobber.showStickerSheets,
     socialLinks: blobber.socialLinks.map((j) => ({

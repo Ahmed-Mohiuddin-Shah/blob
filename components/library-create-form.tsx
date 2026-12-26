@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { BlobberCombobox, type BlobberPick } from "./blobber-combobox";
 import { BusyButton } from "./busy-button";
-import { PageTitle } from "./page-title";
 import { TagPillsInput } from "./tag-pills-input";
 import { VISIBILITIES, VISIBILITY } from "@/lib/stickers";
 import type { CategoryOption } from "./sticker-create-form";
@@ -83,9 +82,10 @@ export function LibraryCreateForm({
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-5 pb-20 sm:px-8">
-      <PageTitle title={heading} lead={hint} />
-      <form onSubmit={(e) => void submit(e)} className="space-y-5 text-sm">
+    <div className="mx-auto max-w-7xl px-5 pb-20 pt-8 sm:px-8">
+      <h2 className="section-title">{heading}</h2>
+      <p className="mt-2 max-w-xl text-base leading-7 text-secondary">{hint}</p>
+      <form onSubmit={(e) => void submit(e)} className="mt-8 max-w-2xl space-y-5 text-sm">
         <label className="block">
           <span className="text-secondary">
             {kind === "post" ? "Slides" : "File"}

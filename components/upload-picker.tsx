@@ -15,10 +15,11 @@ const KINDS = [
 
 export function UploadPicker({ categories }: { categories: CategoryOption[] }) {
   const [kind, setKind] = useState<(typeof KINDS)[number]["key"]>("sticker");
+  const [editing, setEditing] = useState(false);
 
-  if (kind === "sticker") {
-    return (
-      <div>
+  return (
+    <div>
+      {editing ? null : (
         <div className="mx-auto max-w-7xl px-5 pt-6 sm:px-8">
           <PageTitle title="Create" lead="Pick a type. The choice stays with the item." />
           <LiquidTabs
@@ -26,27 +27,21 @@ export function UploadPicker({ categories }: { categories: CategoryOption[] }) {
             label="Type"
             active={kind}
             tabs={[...KINDS]}
-            onSelect={(k) => setKind(k as typeof kind)}
+            onSelect={(k) => {
+              setKind(k as typeof kind);
+              setEditing(false);
+            }}
           />
         </div>
-        <StickerCreateForm categories={categories} />
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <div className="mx-auto max-w-2xl px-5 pt-6 sm:px-8">
-        <PageTitle title="Create" lead="Pick a type. The choice stays with the item." />
-        <LiquidTabs
-          id="upload-kind"
-          label="Type"
-          active={kind}
-          tabs={[...KINDS]}
-          onSelect={(k) => setKind(k as typeof kind)}
+      )}
+      {kind === "sticker" ? (
+        <StickerCreateForm
+          categories={categories}
+          onEditingChange={setEditing}
         />
-      </div>
-      <LibraryCreateForm kind={kind} categories={categories} />
+      ) : (
+        <LibraryCreateForm kind={kind} categories={categories} />
+      )}
     </div>
   );
 }

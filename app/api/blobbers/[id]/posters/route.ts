@@ -18,9 +18,12 @@ export async function GET(
   }
   const blobber = await prisma.blobber.findUnique({
     where: { id: blobberId },
-    select: { id: true, slug: true },
+    select: { id: true, slug: true, showPosters: true },
   });
   if (!blobber) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!blobber.showPosters) {
+    return NextResponse.json({ items: [], nextCursor: null });
+  }
   const cursor = new URL(request.url).searchParams.get("cursor");
   const rows = await prisma.poster.findMany({
     where: {

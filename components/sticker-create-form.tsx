@@ -2,7 +2,7 @@
 
 import { ImagePlus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ExportPayload } from "blob-editor/core";
 import { prepareSourceMedia } from "blob-editor/prepare";
 import { prepareEditorImage } from "@/lib/prepare-editor-image";
@@ -68,6 +68,7 @@ export function StickerCreateForm({
   defaultTitle,
   heading = "Create a sticker",
   cancelHref,
+  onEditingChange,
 }: {
   categories: CategoryOption[];
   /** Remix: the parent's design. Its files are copied by the server on save. */
@@ -78,6 +79,8 @@ export function StickerCreateForm({
   heading?: string;
   /** Where "back" goes from the editor. Without it, back returns to choosing a file. */
   cancelHref?: string;
+  /** Upload picker hides type tabs while the sticker editor is open. */
+  onEditingChange?: (editing: boolean) => void;
 }) {
   const router = useRouter();
   const theme = useSiteTheme();
@@ -100,6 +103,11 @@ export function StickerCreateForm({
   const [done, setDone] = useState(false);
   // Nothing is stored until the last step, so a picked file already counts as work.
   const mayLeave = useLeaveGuard(!done && (!!source || edited || !!payload));
+
+  useEffect(() => {
+    onEditingChange?.(step !== "pick");
+    return () => onEditingChange?.(false);
+  }, [step, onEditingChange]);
 
   async function onPickFile(file: File) {
     setPreparing(true);
@@ -180,77 +188,79 @@ export function StickerCreateForm({
     setStep("pick");
   }
 
-  return (
-    <EditorShell>
-      {step === "pick" ? (
-        <EditorStep title={heading}>
-          <div className="mx-auto flex min-h-full max-w-lg flex-col items-center justify-center gap-5 pb-16 text-center">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif,video/mp4"
-              className="sr-only"
-              tabIndex={-1}
-              aria-label="Image, GIF or video"
-              disabled={preparing}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (file) void onPickFile(file);
-              }}
-            />
-            <div className="blob-a blob-breathe flex h-44 w-44 items-center justify-center bg-accent-gradient text-on-accent">
-              <ImagePlus className="h-14 w-14" strokeWidth={1.25} aria-hidden />
-            </div>
-            <p className="section-title">Start with an image, GIF or video</p>
-            <BusyButton
-              type="button"
-              busy={preparing}
-              onClick={() => fileInputRef.current?.click()}
-              className="btn btn-accent"
-            >
-              {preparing ? "Preparing…" : "Choose media"}
-            </BusyButton>
-            {error ? (
-              <p className="text-sm text-danger" role="alert">
-                {error}
-              </p>
-            ) : null}
-            <p className="text-sm text-secondary">
-              PNG, JPEG, WebP, GIF or MP4. It stays on your device until you
-              submit.
-            </p>
-          </div>
-        </EditorStep>
-      ) : (
-        // Stays mounted behind the details, so going back keeps undo and every edit.
-        <div className={step === "edit" ? "h-full" : "hidden"}>
-          <BlobEditor
-            layout="fill"
-            {...EDITOR_COLORS}
-            themeMode={theme}
-            title={<EditorTitle>{heading}</EditorTitle>}
-            exportLabel="Next"
-            sourceAsset={source?.file}
-            document={initialDocument}
-            resolveAsset={resolveStoredAsset}
-            prepareAsset={prepareEditorImage}
-            maxDurationMs={
-              isVideoSource(source?.file)
-                ? MAX_VIDEO_DURATION_MS
-                : maxDurationMsForKind(primaryMediaKind(initialDocument))
-            }
-            onDirtyChange={setEdited}
-            onCancel={backFromEditor}
-            onExport={(p) => {
-              setPayload(p);
-              showPreview(p.exports.full);
-              setError(null);
-              setStep("details");
+  if (step === "pick") {
+    return (
+      <div className="mx-auto max-w-7xl px-5 pb-20 pt-8 sm:px-8">
+        <div className="mx-auto flex max-w-lg flex-col items-center justify-center gap-5 py-16 text-center">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif,video/mp4"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="Image, GIF or video"
+            disabled={preparing}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void onPickFile(file);
             }}
           />
+          <div className="blob-a blob-breathe flex h-44 w-44 items-center justify-center bg-accent-gradient text-on-accent">
+            <ImagePlus className="h-14 w-14" strokeWidth={1.25} aria-hidden />
+          </div>
+          <p className="section-title">Start with an image, GIF or video</p>
+          <BusyButton
+            type="button"
+            busy={preparing}
+            onClick={() => fileInputRef.current?.click()}
+            className="btn btn-accent"
+          >
+            {preparing ? "Preparing…" : "Choose media"}
+          </BusyButton>
+          {error ? (
+            <p className="text-sm text-danger" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <p className="text-sm text-secondary">
+            PNG, JPEG, WebP, GIF or MP4. It stays on your device until you
+            submit.
+          </p>
         </div>
-      )}
+      </div>
+    );
+  }
+
+  return (
+    <EditorShell>
+      {/* Stays mounted behind the details, so going back keeps undo and every edit. */}
+      <div className={step === "edit" ? "h-full" : "hidden"}>
+        <BlobEditor
+          layout="fill"
+          {...EDITOR_COLORS}
+          themeMode={theme}
+          title={<EditorTitle>{heading}</EditorTitle>}
+          exportLabel="Next"
+          sourceAsset={source?.file}
+          document={initialDocument}
+          resolveAsset={resolveStoredAsset}
+          prepareAsset={prepareEditorImage}
+          maxDurationMs={
+            isVideoSource(source?.file)
+              ? MAX_VIDEO_DURATION_MS
+              : maxDurationMsForKind(primaryMediaKind(initialDocument))
+          }
+          onDirtyChange={setEdited}
+          onCancel={backFromEditor}
+          onExport={(p) => {
+            setPayload(p);
+            showPreview(p.exports.full);
+            setError(null);
+            setStep("details");
+          }}
+        />
+      </div>
 
       {step === "details" ? (
         <EditorStep

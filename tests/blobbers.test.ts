@@ -35,6 +35,9 @@ describe("parseCmsPayload", () => {
     expect(parsed).toMatchObject({
       displayName: "Ada",
       showCollections: false,
+      showPosters: true,
+      showClips: true,
+      showPosts: true,
       socialLinks: [{ linkType: "youtube", handle: "ada" }],
     });
   });

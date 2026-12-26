@@ -8,6 +8,9 @@ type BlobberRow = {
   bannerGlassObjectId: string | null;
   avatarGlassObjectId: string | null;
   showStickers: boolean;
+  showPosters: boolean;
+  showClips: boolean;
+  showPosts: boolean;
   showCollections: boolean;
   showStickerSheets: boolean;
   socialLinks: Array<{

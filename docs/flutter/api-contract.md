@@ -175,7 +175,7 @@ Detail JSON is sticker-like metadata plus:
 | POST | `/api/posts` | Multipart repeated `slides` 1–20 |
 | GET | `/api/posts/{id}/slides/{slideId}/media/{thumbnail\|original}` | `slideId` is the slide row id |
 | POST | `/api/{posters\|clips\|posts}/{id}/attribution-claims` | Same body as stickers |
-| GET | `/api/blobbers/{id}/posters`, `/api/blobbers/{id}/clips` | Public ready lists |
+| GET | `/api/blobbers/{id}/posters`, `/api/blobbers/{id}/clips`, `/api/blobbers/{id}/posts` | Public ready lists |
 
 Favourites: `subjectType` `poster` \| `clip` \| `post`. Collections also accept `post_slide` (item `id` is the slide id; `postId` is the parent post).
 
@@ -229,7 +229,7 @@ Body: `{ "subjectType": "sticker"|"poster"|"clip"|"post"|"collection"|"sticker_s
 
 ## Blobbers
 
-### `GET /api/blobbers`, `GET /api/blobbers/{id}`, nested stickers/posters/clips/sheets/collections
+### `GET /api/blobbers`, `GET /api/blobbers/{id}`, nested stickers/posters/clips/posts/sheets/collections
 
 ### `GET/PATCH /api/blobbers/me`, `POST /api/blobbers/media` (auth)
 

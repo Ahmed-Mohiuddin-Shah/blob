@@ -107,20 +107,24 @@ type Profile = {
   bannerGlassObjectId: string | null;
   avatarGlassObjectId: string | null;
   showStickers: boolean;
+  showPosters: boolean;
+  showClips: boolean;
+  showPosts: boolean;
   showCollections: boolean;
   showStickerSheets: boolean;
   socialLinks: Social[];
   username: string | null;
 };
 
-type Section = "stickers" | "posters" | "clips" | "collections" | "sheets";
+type Section = "stickers" | "posters" | "clips" | "posts" | "collections" | "sheets";
 
 export function BlobberProfile({ profile }: { profile: Profile }) {
   const sections = (
     [
       profile.showStickers ? "stickers" : null,
-      "posters",
-      "clips",
+      profile.showPosters ? "posters" : null,
+      profile.showClips ? "clips" : null,
+      profile.showPosts ? "posts" : null,
       profile.showCollections ? "collections" : null,
       profile.showStickerSheets ? "sheets" : null,
     ] as const
@@ -142,9 +146,11 @@ export function BlobberProfile({ profile }: { profile: Profile }) {
         ? `/api/blobbers/${profile.id}/posters`
         : section === "clips"
           ? `/api/blobbers/${profile.id}/clips`
-          : section === "collections"
-            ? `/api/blobbers/${profile.id}/collections`
-            : `/api/blobbers/${profile.id}/sheets`;
+          : section === "posts"
+            ? `/api/blobbers/${profile.id}/posts`
+            : section === "collections"
+              ? `/api/blobbers/${profile.id}/collections`
+              : `/api/blobbers/${profile.id}/sheets`;
 
   const fetchPage = useCallback(
     async (nextCursor: string | null, replace: boolean) => {
