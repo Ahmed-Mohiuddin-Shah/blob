@@ -11,8 +11,6 @@ This document freezes v1. Implement against this file and the DBML. Do not reope
 
 ---
 
-
-
 ## 1. Product summary
 
 BLOB is a **public sticker library and sticker creation/browsing website** with two major areas:
@@ -27,7 +25,7 @@ BLOB is a **public sticker library and sticker creation/browsing website** with 
 - Styling: Tailwind CSS (Bloby / Zune; mobile-first editor chrome)
 - Metadata DB: PostgreSQL (access via Prisma or equivalent typed client)
 - Object storage: GLASS (via a gitsubmodule or custom npm package)
-- Jobs: **Postgres `jobs` table** as SoT + outbound WSS workers; control-plane apps wake workers via **LISTEN/NOTIFY** (multi-instance safe). Remote claim uses **`FOR UPDATE SKIP LOCKED`**. Local single-flight encode only when no capable worker has a fresh heartbeat (owner = `jobs.owner_app_instance_id` + lease). `catalog_reindex` stays app-local (Prisma + Meili): one shared job `catalog_reindex:0`; claiming app sets owner + lease; others skip; expired lease reclaims for another app. No Redis/BullMQ required.
+- Jobs: **Postgres** `jobs` **table** as SoT + outbound WSS workers; control-plane apps wake workers via **LISTEN/NOTIFY** (multi-instance safe). Remote claim uses `FOR UPDATE SKIP LOCKED`. Local single-flight encode only when no capable worker has a fresh heartbeat (owner = `jobs.owner_app_instance_id` + lease). `catalog_reindex` stays app-local (Prisma + Meili): one shared job `catalog_reindex:0`; claiming app sets owner + lease; others skip; expired lease reclaims for another app. No Redis/BullMQ required.
 - Search HA: **one Meilisearch** shared by all app replicas (no Meili replica fan-out). If Meili is down, APIs fall back to Prisma `contains` on titles/tags/meta.
 - Auth: **Zitadel only** (OIDC + PKCE for the website; APIs verify access tokens via JWKS); no other IdPs or auth methods
 - Avatars: [blobatar](https://blobatar.dev/) from `username` only (never Zitadel `picture`)
@@ -37,10 +35,7 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 
 ---
 
-
-
 ## 2. Locked decisions
-
 
 | Decision                | Lock                                                                                                                                                                                                                                                                                                                                   |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -72,10 +67,7 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 | Attribution claims      | Signed-in only; admin approve auto-applies proposed label+URL; approve/reject require admin note                                                                                                                                                                                                                                       |
 | Domain enums            | Closed vocabularies (`role`, `account_status`, `visibility`, `moderation_status`, `processing_status`, media kinds/statuses, claim reason/status, favourite/moderation subject types, moderation actions) live as shared `as const` enums in `lib/`. Call sites must import them — raw string literals for those fields are forbidden. |
 
-
 ---
-
-
 
 ## 3. Out of scope (v1 won’t build)
 
@@ -94,14 +86,9 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 
 ---
 
-
-
 ## 4. Actors and authorization
 
-
-
 ### 4.1 User role
-
 
 | Value        | Meaning                                                   |
 | ------------ | --------------------------------------------------------- |
@@ -110,13 +97,11 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 | `admin`      | Moderate content and manage member-level users            |
 | `superadmin` | Full management; sole role that may promote/demote admins |
 
-
 **Bootstrap (locked):** the first local user created on signup is assigned `superadmin` (Zitadel grant + local mirror). If an existing deployment has admins but no `superadmin`, the lowest-`id` `admin` is promoted once on sign-in.
 
 **Role-change guards (locked):** nobody may change their own role or their own `account_status`. Only `superadmin` may change `account_status` (for others). Only `superadmin` may assign or revoke `admin` in-app. `superadmin` itself is never assignable via BLOB (UI or API) — only via Zitadel (or first-signup / one-shot bootstrap). Demoting the last `superadmin` is forbidden. Admins may only set `user` / `member` on targets that are already `user` / `member`.
 
 ### 4.2 Account status
-
 
 | Value       | Meaning                                     |
 | ----------- | ------------------------------------------- |
@@ -125,11 +110,9 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 | `suspended` | Temporarily blocked from privileged actions |
 | `banned`    | Permanently blocked                         |
 
-
 **Upload and management require** `account_status = active` **and** an appropriate `role`. Suspended/banned users must not upload or manage content even if role remains `member`/`admin`/`superadmin` until status is restored.
 
 ### 4.3 Capability matrix
-
 
 | Capability                                       | Anonymous | Registered (`user`) | Member | Admin | Super Admin |
 | ------------------------------------------------ | --------- | ------------------- | ------ | ----- | ----------- |
@@ -155,7 +138,6 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 | Flutter version check API                        | Yes       | Yes                 | Yes    | Yes   | Yes         |
 | Home store + direct APK/IPA (+ optional GitHub)  | Yes       | Yes                 | Yes    | Yes   | Yes         |
 
-
  Requires `account_status = active`.  
 † Subject to sticker visibility and download policy; unlisted requires knowing the link; private only for authorized users.  
 †† `superadmin` is assigned only in Zitadel (or first-signup / one-shot bootstrap), never via BLOB UI/API.  
@@ -165,11 +147,7 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 
 ---
 
-
-
 ## 5. Authentication and profiles
-
-
 
 ### Must have
 
@@ -185,13 +163,9 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 - Admin / superadmin: change `role` (via Zitadel user grant, subject to role-change guards). Only superadmin may change `account_status` (app DB only), and never their own
 - Protect routes with Next.js middleware / server-side access-token checks; load local `role` + `account_status` for capability gates
 
-
-
 ### Deferred
 
 - Email verification UI/flow (keep `email_verified_at` nullable; populated from Zitadel claim)
-
-
 
 ### Avatar
 
@@ -200,8 +174,6 @@ User faces are **[blobatar](https://blobatar.dev/)** generated from `username` o
 After the Zitadel OIDC callback, BLOB sets thin token cookies and JWKS-verifies the access token for identity. Zitadel is the identity and role source; `users.role` is a local mirror for gates and queries. External API clients use Zitadel-issued Bearer access tokens (same `aud`) without BLOB cookies.
 
 ---
-
-
 
 ## 6. Sticker model
 
@@ -247,8 +219,6 @@ Sticker
 Schema kinds via `media_assets.kind`: `image` | `chat` | `thumbnail` | `mask` | `gif` | `video` | `og` | `storyboard`. Immutable originals live in `assets` (not duplicated as SoT in `media_assets`). Format of chat/thumbnail/image depends on source: **image → stills**; **gif → GIF in all three sizes**; **video → GIF thumbnail + MP4 chat/full**. Dedicated `gif`/`video` kinds alias motion deliverables for type detection; `og` is WhatsApp-only (hidden).
 
 ---
-
-
 
 ## 7. BLOB Composition
 
@@ -296,16 +266,12 @@ A sticker is one published/rendered composition. The **document** stores intent 
 - Crop is non-destructive viewport on the original asset.
 - Optional `timing` / `animation` on objects reserved for GIF/video (**Should** for timeline UI; fields allowed in schema from day one).
 
-
-
 ### 7.2 Revisions and undo
 
 - Client maintains a **local undo stack** while editing (command or document snapshots in memory).
 - **Save** persists a new `composition_revisions` row (`revision` increments) with full `document_json`; sets `compositions.current_revision_id`.
 - Prefer treating published revisions as immutable; do not mutate an existing revision row in place.
 - Do not persist every mouse move forever as separate DB rows.
-
-
 
 ### 7.3 Remix (snapshot)
 
@@ -326,8 +292,6 @@ First-class editor operation (image stickers only; see `[docs/diff.md](diff.md)`
 - Mask stored as asset / `mask_asset_id` on the media object; optional outline stroke (e.g. white border).
 - Original file is never destructive-cropped; cutout is composition intent + mask asset.
 
-
-
 ### 7.5 Composition engine and previews
 
 ```
@@ -342,20 +306,17 @@ Composition engine (shared draw contract)
 
 Editor must show three live previews of the **same** composer output:
 
-
 | Label     | Size      | Typical use             |
 | --------- | --------- | ----------------------- |
 | Chat      | 128×128   | Messaging / compact     |
 | Thumbnail | 256×256   | Browse cards            |
 | Full      | 1024×1024 | Detail / download still |
 
-
 Do not maintain a separate “pretty preview” path that diverges from export.
 
 ### 7.6 Portable packages (extractability)
 
 Cross-platform contract = Composition JSON **v2** + `version`. Host consumes published packages — do not vend or fork.
-
 
 | Package               | Entry                | Role                                                                |
 | --------------------- | -------------------- | ------------------------------------------------------------------- |
@@ -365,11 +326,8 @@ Cross-platform contract = Composition JSON **v2** + `version`. Host consumes pub
 |                       | `blob-editor/print`  | PrintDocument helpers + host `PrintLayout`                          |
 | **Flutter/Dart**      | `blob_editor`        | Same document version; painter/render parity                        |
 
-
 - UI chrome may differ per platform; **document + rendered pixels** must match for the same inputs.
 - Host integration notes: `[docs/diff.md](diff.md)` (composition), `[docs/print-layout-host.md](print-layout-host.md)` (prints — later).
-
-
 
 ### 7.7 Mobile-first editor UX
 
@@ -380,19 +338,13 @@ Cross-platform contract = Composition JSON **v2** + `version`. Host consumes pub
 - Smart cutout brushes usable with a finger; brush size prominent.
 - Mobile web and Flutter meet the same UX bar; desktop may add denser panels without breaking mobile.
 
-
-
 ### 7.8 GIF / video (media layers)
 
 Treat canvas contents as **media layers** with optional `timing` (`start` / `end`). Static images: unbounded duration. GIF/video: finite duration; timeline UI when duration is finite (**Should** for full timeline; architecture reserved in Must). Keyframe animation is **Should**.
 
 ---
 
-
-
 ## 8. Create / composition lifecycle
-
-
 
 ### 8.1 Flow
 
@@ -428,7 +380,6 @@ All stickers are **1:1 square**. Canonical document is **1024×1024**. The user 
 
 ### 8.3 Edit rules (locked)
 
-
 | What                                                                  | When editable                                                                                                              |
 | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Original `assets` binaries                                            | **Create/upload only** — immutable afterward                                                                               |
@@ -437,18 +388,13 @@ All stickers are **1:1 square**. Canonical document is **1024×1024**. The user 
 | Title, description, tags, category, visibility, attribution, keywords | After create: owner or linked Blobber user (member) for credited stickers; admin for any — subject to moderation rules     |
 | Replacing original binary                                             | **Out of scope** — reject/delete and create/remix anew if needed                                                           |
 
-
 Metadata edits: client → Next.js Route Handler / Server Action → PostgreSQL.  
 New binaries: client → Route Handler → GLASS → `assets` UUID in Postgres.  
 Composition save: client → API → `composition_revisions` + enqueue render. Web (npm) and Flutter clients call the **same HTTP API**. User faces use blobatar(`username`), not GLASS or Zitadel pictures.
 
 ---
 
-
-
 ## 9. Media rules
-
-
 
 ### 9.1 Video
 
@@ -462,8 +408,6 @@ Composition save: client → API → `composition_revisions` + enqueue render. W
 - WhatsApp `og` JPEG is unchanged (hidden derivative from first-frame still)
 - Client `prepareSourceMedia` compresses before upload; worker `encodeComposition` re-enforces budgets
 
-
-
 ### 9.2 GIF
 
 - Max prepared / derivative size: **3 MiB**; duration ≤ **10 s**
@@ -471,14 +415,10 @@ Composition save: client → API → `composition_revisions` + enqueue render. W
 - Cards use thumbnail GIF; detail uses GIF; downloads are the three size slots
 - Do not load dozens of full-size animated GIFs on a browse page without thumbnails
 
-
-
 ### 9.2b Still images
 
 - Max prepared / derivative size: **2 MiB** (full / chat / thumbnail encodings)
 - **Format matrix:** all three slots are stills (PNG→WebP/JPEG ladder)
-
-
 
 ### 9.3 Trust and safety for files
 
@@ -488,15 +428,11 @@ Composition save: client → API → `composition_revisions` + enqueue render. W
 - Process in isolated queue workers, not the Next.js Node process that serves HTTP
 - Upload path: browser `prepareSourceMedia` → capped original in `assets` → worker encode under the same budgets
 
-
-
 ### 9.4 Original retention and reprocess
 
 Keep **originals** in `assets` → GLASS whenever legally/technically appropriate. Admins may **reprocess** derivatives from the sticker’s **current composition revision** + referenced originals when a rendering bug is fixed (`POST /api/stickers/{id}/reprocess`). Reprocess must not invent framing outside the stored document.
 
 ---
-
-
 
 ## 10. Moderation
 
@@ -542,8 +478,6 @@ Private: only owner or linked credited Blobber user after approve; admins may vi
 
 ---
 
-
-
 ## 11. Search
 
 First-class feature. Index / query against:
@@ -553,8 +487,6 @@ First-class feature. Index / query against:
 - Category name
 - Author (username / display_name / author_name)
 - Alternate names, keywords
-
-
 
 ### v1 engine
 
@@ -570,8 +502,6 @@ Meilisearch is the intended next search engine (replaces or augments PG FTS). Sa
 
 ---
 
-
-
 ## 12. Tags and categories
 
 **Categories** — controlled hierarchy (admin-managed): e.g. Memes, Reactions, Animals, People, Gaming, Anime, Movies, Internet, Miscellaneous.
@@ -582,17 +512,13 @@ Do not store tags as a comma string on the sticker row.
 
 ---
 
-
-
 ## 13. Favourites, likes tally, collections
-
 
 | Feature     | Semantics                          | v1                                                                                                |
 | ----------- | ---------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Favorite    | Private bookmark “find again”      | **Must** — polymorphic `favorites` + Favourites UI at `/profile/favourites`                       |
 | Like tally  | Public count of sticker favourites | **Must** — denormalized `stickers.likes_count` (no separate `sticker_likes` table)                |
 | Collections | Public named lists                 | **Must** — always public; unique name + slug; tags; **1–60** items; not deletable; `/collections` |
-
 
 There is **no** separate like action. Favouriting a sticker increments `likes_count`; unfavouriting decrements (clamped at 0). Favourites remain polymorphic (`subject_type` + `subject_id`); only sticker favourites affect `likes_count`.
 
@@ -606,8 +532,6 @@ There is **no** separate like action. Favouriting a sticker increments `likes_co
 - Card/detail: `PlayingCardsFan` adds a subject to a collection (modal: pick own / create). Owner can remove stickers down to one remaining item.
 - Detail CTAs: make sheet from stickers (max 20), make/combine pack from sheets/packs.
 
-
-
 ### Favourites
 
 - Private to the signed-in user; page at `/profile/favourites` (profile sub-nav only; not main header).
@@ -618,14 +542,11 @@ There is **no** separate like action. Favouriting a sticker increments `likes_co
 
 ---
 
-
-
 ## 14. Prints domain
 
 Sheets-first product UI (this pass).
 
 ### Glossary (locked)
-
 
 | Term              | Meaning                                                                                               |
 | ----------------- | ----------------------------------------------------------------------------------------------------- |
@@ -633,13 +554,10 @@ Sheets-first product UI (this pass).
 | **Sticker Pack**  | A bundle of ≥2 sheets; stores ordered sheet FKs; combined multi-page PDF + contact-sheet PNG          |
 | **Print Layout**  | Geometry preset (A4/A5 from `blob-editor/print`) — not a DB entity                                    |
 
-
 ```
 Stickers (1–20) → PrintLayout → Sticker Sheet (pending → encodePrint → ready)
 Sheets (≥2) → Sticker Pack (pending → combinePdfs/combinePngsGrid → ready)
 ```
-
-
 
 ### Sheet
 
@@ -658,8 +576,6 @@ Name, slug, description?, creator, `pack_sheets` (min 2), status, combined GLASS
 
 ---
 
-
-
 ## 15. Storage architecture (GLASS)
 
 ```
@@ -674,21 +590,17 @@ public_prism  ──► (1 row)     app public PRISM UUID (created by BLOB)
 users.glass_private_prism_id  per-user private PRISM
 ```
 
-
-
 ### MediaStorage abstraction
 
 Application code shall depend on a **MediaStorage** interface (upload, download URL, delete/unlink), not raw GLASS HTTP scattered through controllers. GLASS is the production implementation; local/dev may use a filesystem stub behind the same interface.
 
 ### PRISM strategy (v1 lock)
 
-
 | Content                                                        | PRISM                                                                                                                                                                                                                                                                                               |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Approved **public** derived assets (and public downloads)      | **App-owned public PRISM** — BLOB creates one GLASS PRISM (`is_public: true`) via `glass-ts`, persists it in the disjoint `public_prism` table (singleton `key=default`), and caches the UUID in-process. **Do not** configure a public PRISM UUID via env. Anonymous `GET` / `HEAD` on that prism. |
 | Originals, pending/rejected, **private** / **unlisted** assets | **Per-user private PRISM** — created on first upload for that user; UUID on `users.glass_private_prism_id`. Service key or signed object/PRISM JWT                                                                                                                                                  |
 | Generated prints                                               | Private or public per product need; default **private** with signed download for the requester, or public if the pack is public — **lock:** use private PRISM + short-lived download JWT/path token for downloads unless pack is public, in which case the app public PRISM is allowed              |
-
 
 **Public PRISM lifecycle (locked):**
 
@@ -703,8 +615,6 @@ Uploads use GLASS `PUT` (simple or multipart) with `prism_id` and SHA-256 checks
 
 ---
 
-
-
 ## 16. Statistics
 
 v1: **aggregate counters only** on `stickers` (and pack-level later if needed). No eternal per-view event log.
@@ -712,8 +622,6 @@ v1: **aggregate counters only** on `stickers` (and pack-level later if needed). 
 Increment on meaningful actions (view detail, download, favourite/like tally, share, search impression) with reasonable debouncing left to implementation—but do not build a full analytics warehouse.
 
 ---
-
-
 
 ## 17. API surface
 
@@ -794,8 +702,6 @@ Flutter client contract: [`docs/flutter/api-contract.md`](flutter/api-contract.m
 
 ---
 
-
-
 ## 18. Hard rules (pitfalls → requirements)
 
 1. Retain originals in `assets` → GLASS; do not keep only processed derivatives.
@@ -817,11 +723,7 @@ Flutter client contract: [`docs/flutter/api-contract.md`](flutter/api-contract.m
 
 ---
 
-
-
 ## 19. v1 checklist
-
-
 
 ### Must have
 
@@ -853,29 +755,25 @@ Flutter client contract: [`docs/flutter/api-contract.md`](flutter/api-contract.m
 - [x] Favourite sticker sheets / packs
 - [x] Collections may contain sheets / packs
 
-
-
 ### Should have (after Must)
 
-- [ ] Flutter editor shell consuming published Dart package and APIs exposed for Flutter app with chat keyboard optimized APIs — see [`docs/flutter/`](flutter/) (member scope; on-device WhatsApp pack export; admin stays web)
+- [x] Flutter editor shell consuming published Dart package and APIs exposed for Flutter app with chat keyboard optimized APIs — see [`docs/flutter/`](flutter/) (member scope; on-device WhatsApp pack export; admin stays web)
 - [x] Flutter-facing REST gaps: `GET /api/stickers/{id}`, `GET /api/categories`, `GET|PATCH /api/me`, `GET /api/keyboard/stickers`, `mine`+`status` library filters
 - [x] App version / cohort gates (`app_groups`, public default, exclusive membership, `GET /api/app-version/check`, superadmin CMS `/profile/app-version`) — portable `modules/app-version`
 - [x] Public APK/IPA upload (superadmin) + home store/direct download links + `GET /api/app-version/download`
 - [x] Gate presentation: per-cohort `heading` / `message` / optional icon + background; optional `github_url` (self-build — no guarantees)
 - [x] Deep links: `deep_link_config` + `/.well-known/assetlinks.json` + `/.well-known/apple-app-site-association` + CMS form
-- [ ] Server composer parity hardening / golden-image tests across platforms
+- [x] Server composer parity hardening / golden-image tests across platforms
 - [x] Tag aliases table + expansion in search
 - [x] **Meilisearch** search (replace/augment PG FTS)
 - [x] Related stickers
 
 ---
 
-
-
 ## 19b. Flutter app version + cohorts (locked)
 
 - Version format: `major.minor.bugfix+build` (all integers).
-- Table `app_groups`: per-cohort `min_version` / `latest_version` (+ optional store URLs / `heading` / `message` / `github_url` / icon + background object ids). Immutable default key **`public`**.
+- Table `app_groups`: per-cohort `min_version` / `latest_version` (+ optional store URLs / `heading` / `message` / `github_url` / icon + background object ids). Immutable default key `public`.
 - `users.app_group_id` NOT NULL — **exactly one group per user**. Signup assigns `public`. Moving a user overwrites membership (CMS warns; server enforces).
 - `GET /api/app-version/check?platform=android|ios&version=…`: anonymous → public policy; signed-in → user’s group. Responses: `force_update` (below min), `suggest_update` (below latest), `ok`. Payload includes `heading`, `message`, `storeUrl`, `githubUrl`, `iconUrl`, `backgroundUrl` when set. Prefer `storeUrl` for in-app update CTA.
 - **Public binaries:** superadmin uploads one current APK and one current IPA for `public` only (replace prior GLASS object). Upload requires a version string and sets public `latest_version` (leaves `min_version` alone). `GET /api/app-version/download?platform=android|ios` serves the current file. Home shows public store links **and** direct APK/IPA links when present; optional `github_url` with locked copy that self-built / older checkouts are **unsupported — no guarantees**.
@@ -886,8 +784,6 @@ Flutter client contract: [`docs/flutter/api-contract.md`](flutter/api-contract.m
 Flutter product + HTTP docs: [`docs/flutter/requirements.md`](flutter/requirements.md), [`docs/flutter/api-contract.md`](flutter/api-contract.md).
 
 ---
-
-
 
 ## 20. Platform assumptions
 
@@ -903,8 +799,6 @@ Flutter product + HTTP docs: [`docs/flutter/requirements.md`](flutter/requiremen
 - Deployment: web (Next.js, optionally multi-instance behind LB sharing one Postgres + one Meili) + at least one media/print worker; do not rely on Next.js alone for CPU-heavy processing. Compose split: `docker-compose.data.yml` + `docker-compose.app.yml` (root compose includes both)
 
 ---
-
-
 
 ## 21. Domain sketch
 
