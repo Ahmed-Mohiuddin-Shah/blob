@@ -817,7 +817,7 @@ Flutter product + HTTP docs: [`docs/flutter/requirements.md`](flutter/requiremen
 - App: Next.js (App Router), Node.js runtime for Route Handlers that talk to GLASS / Postgres
 - Composition: portable core (TS → npm; Dart → Flutter) + web viewport (e.g. react-konva) + worker render; Flutter client **Should**
 - DB: PostgreSQL via `DATABASE_URL` (Prisma migrate or equivalent); enable `pg_trgm` extension
-- Queue: Postgres jobs + WSS workers (+ LISTEN/NOTIFY across app replicas); claim with `FOR UPDATE SKIP LOCKED`; local/reindex ownership via `owner_app_instance_id` + lease. Workers must run in deployment (not serverless-only for FFmpeg/ImageMagick). Ops: `GET /api/health`, `/profile/workers` — control plane, fleet, Meili probe, catalog reindex owner, job queue counts (`app_instances` / worker heartbeats)
+- Queue: Postgres jobs + WSS workers (+ LISTEN/NOTIFY across app replicas); claim with `FOR UPDATE SKIP LOCKED`; local/reindex ownership via `owner_app_instance_id` + lease. Workers must run in deployment (not serverless-only for FFmpeg/ImageMagick). Ops: `GET /api/health`, `/profile/workers` — control plane, fleet, connection probes (Postgres, Redis, Meili, Glass, Ollama, CLIP, Zitadel), catalog reindex owner, job queue counts (`app_instances` / worker heartbeats)
 - Search: single shared Meilisearch (no HA replicas in compose); Prisma `contains` fallback when Meili is unset or unhealthy
 - Auth env: Zitadel domain + Web client id/secret + API client id (`ZITADEL_API_CLIENT_ID` audience); service-account PAT + org id + project id for Management API; callback URL aligned with `AUTH_URL`
 - Session store: thin httpOnly access/refresh/id cookies (no app `sessions` table; see DBML). Identity via JWKS-verified access token — not an Auth.js session JWT

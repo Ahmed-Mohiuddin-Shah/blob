@@ -10,6 +10,8 @@ services:
   app:
     build: .
     restart: unless-stopped
+    # Stable container hostname so APP_INSTANCE_ID can default to it across recreates.
+    hostname: ${APP_INSTANCE_ID:-blob-app}
     env_file: .env
     environment:
       # When included with docker-compose.data.yml these hostnames resolve on the

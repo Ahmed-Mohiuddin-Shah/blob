@@ -51,7 +51,8 @@ export type WorkerKeyRow = {
   createdAt: string;
 };
 
-export type MeiliStatsRow = {
+export type ConnStatsRow = {
+  name: string;
   configured: boolean;
   host: string | null;
   ok: boolean | null;
@@ -182,7 +183,7 @@ export function WorkersAdmin({
   workers,
   keys,
   isSuperadmin,
-  meili,
+  connections,
   reindex,
   jobs,
   selfAppInstanceId,
@@ -191,7 +192,7 @@ export function WorkersAdmin({
   workers: WorkerRow[];
   keys: WorkerKeyRow[];
   isSuperadmin: boolean;
-  meili: MeiliStatsRow;
+  connections: ConnStatsRow[];
   reindex: ReindexStatsRow;
   jobs: JobQueueRow;
   selfAppInstanceId: string;
@@ -200,33 +201,40 @@ export function WorkersAdmin({
     <div className="space-y-10">
       <section>
         <h2 className="text-sm font-semibold text-secondary">
-          Search
+          Connections
         </h2>
-        <div className="mt-3 rounded-card bg-surface px-5 py-4">
-          {!meili.configured ? (
-            <p className="text-sm text-secondary">
-              Meilisearch not configured — Prisma text fallback only.
-            </p>
-          ) : (
-            <>
+        <ul className="mt-3 divide-y divide-divider rounded-card bg-surface">
+          {connections.map((c) => (
+            <li key={c.name} className="px-5 py-4">
               <p className="font-semibold">
                 <span
                   className={`mr-2 inline-block h-2 w-2 rounded-full ${
-                    meili.ok ? "bg-emerald-500" : "bg-red-500"
+                    !c.configured
+                      ? "bg-inactive"
+                      : c.ok
+                        ? "bg-emerald-500"
+                        : "bg-red-500"
                   }`}
                 />
-                {meili.ok ? "Meilisearch up" : "Meilisearch down"}
+                {!c.configured
+                  ? `${c.name} not configured`
+                  : c.ok
+                    ? `${c.name} up`
+                    : `${c.name} down`}
               </p>
               <p className="mt-1 break-all text-xs text-secondary">
-                {meili.host}
-                {meili.latencyMs != null ? ` · ${meili.latencyMs} ms` : ""}
-                {!meili.ok
+                {c.host ?? "—"}
+                {c.latencyMs != null ? ` · ${c.latencyMs} ms` : ""}
+                {c.name === "Meilisearch" && c.configured && !c.ok
                   ? " · browse/search falls back to Prisma contains"
                   : ""}
+                {c.name === "Redis" && !c.configured
+                  ? " · public cache stays off"
+                  : ""}
               </p>
-            </>
-          )}
-        </div>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section>

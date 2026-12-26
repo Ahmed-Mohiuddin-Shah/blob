@@ -35,13 +35,13 @@ Host ports (from `.env`):
 - Meili: `MEILI_PUBLISH_PORT` → 7700 (default 7700)
 - DB: `DB_PUBLISH_PORT` → 5432 (default 5433)
 
-Health: `GET /api/health` on the app (db + meili status, online apps/workers, job counts). Compose `app` healthcheck curls that route. Meili/db keep their own healthchecks.
+Health: `GET /api/health` on the app (Postgres, Redis, Meili, Glass, Ollama, CLIP, Zitadel, online apps/workers, job counts). `/profile/workers` shows the same connection probes. Compose `app` healthcheck curls that route. Meili/db keep their own healthchecks.
 
 ## Multi-app / load balancer
 
 1. Run **one** data stack (`docker-compose.data.yml`) — shared Postgres + **one** Meilisearch (no Meili HA replicas; Prisma `contains` is the search fallback).
 2. Run one or more apps (`docker-compose.app.yml`) with the same `DATABASE_URL` / `MEILI_HOST` pointing at that data host (published ports or private network / tunnel).
-3. Optional stable id per replica: `APP_INSTANCE_ID=app-1` (otherwise auto-generated). See `/profile/workers` → Control plane.
+3. Stable id per replica: `APP_INSTANCE_ID` (Compose hostname defaults to `blob-app`). See `/profile/workers` → Control plane.
 4. Point workers’ `BLOB_URL` at the **load balancer** (Cloudflare Tunnel LB, nginx, etc.). Workers claim via WSS (`FOR UPDATE SKIP LOCKED`); apps sync the queue through Postgres LISTEN/NOTIFY.
 5. Local encode fallback runs only when **no** capable worker has a fresh DB heartbeat (not “no sockets on this process”). Local runs set `jobs.owner_app_instance_id` + lease so a dead app’s work can reclaim.
 6. `catalog_reindex` is app-local: one shared job row; whichever online app claims it owns the run (visible under `/profile/workers` → Catalog reindex).
