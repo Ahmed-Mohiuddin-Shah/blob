@@ -1,6 +1,6 @@
 # Host-side diff: simplified composition editor
 
-Packages: `blob-editor-ts` (npm `blob-editor`) and `blob_editor_flutter`. Host currently pins local `file:../blob-editor-ts` (0.6.0) because npm publish failed; prefer published `^0.6.0` once it is on the registry.
+Packages: `blob-editor-ts` (npm `blob-editor`) and `blob_editor_flutter`. Host consumes published `blob-editor` `^0.6.0`.
 Quick-edit only — image ⊃ gif ⊃ video. Complicated edits go elsewhere.
 
 ---

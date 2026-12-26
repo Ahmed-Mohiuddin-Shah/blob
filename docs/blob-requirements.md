@@ -51,7 +51,7 @@ Search must find what the user typed (title, aliases, tags, categories, keywords
 | Preview ≡ export        | One composition engine / draw contract; browser preview, Flutter preview, and server derivatives share the same document semantics.                                                                                                                                                                                                    |
 | Preview sizes           | Live previews and stored derivatives: **chat** 128×128, **thumbnail** 256×256, **full** (`image`) 1024×1024.                                                                                                                                                                                                                           |
 | Remix                   | Edit from a deep-copy of the parent composition; on save the server copies each parent original and mask into **new** `assets` rows owned by the remixer. The document stays editable, and GIFs and videos stay animated. Dual provenance: `stickers.remixed_from_sticker_id` (immediate parent, UI) **and** `composition_parents`. Parent binaries and later edits stay untouched.                                 |
-| Portable packages       | Consume published `blob-editor` (npm) / Flutter package — do not vend or fork. Schema + core ops + React `BlobEditor`; Node worker uses `blob-editor/encode` only (never in client bundles). Host docs: `[docs/diff.md](diff.md)`, `[docs/print-layout-host.md](print-layout-host.md)`. Until `blob-editor` 0.6.0 is published (npm 401), the host pins local `file:../blob-editor-ts`.                                                |
+| Portable packages       | Consume published `blob-editor` (npm) / Flutter package — do not vend or fork. Schema + core ops + React `BlobEditor`; Node worker uses `blob-editor/encode` only (never in client bundles). Host docs: `[docs/diff.md](diff.md)`, `[docs/print-layout-host.md](print-layout-host.md)`.                                                |
 | Moderation previews     | Open queues (pending / needs_edit) may show still diffs (previous vs current revision). **No** JSON document-diff UI. On **approve**, discard `media_assets` (and GLASS objects) for non-current revisions. Admin history is action + note only — no retained preview images.                                                          |
 | Prints UI               | Sheets-first: `PrintLayout` create flow, packs of sheets, PDF/PNG downloads, favourites + collections membership.                                                                                                                                                                                                                      |
 | Mobile-first editor     | Phone / narrow viewports first-class: touch gestures, ~44px targets, no hover-only controls, bottom sheets / compact bars; three previews usable on small screens.                                                                                                                                                                     |
@@ -319,7 +319,7 @@ Do not maintain a separate “pretty preview” path that diverges from export.
 
 ### 7.6 Portable packages (extractability)
 
-Cross-platform contract = Composition JSON **v2** + `version`. Host consumes published packages — do not vend or fork. Current pin: `file:../blob-editor-ts` (local 0.6.0) because npm publish of 0.6.0 failed; restore `^0.6.0` after the registry package lands.
+Cross-platform contract = Composition JSON **v2** + `version`. Host consumes published packages — do not vend or fork. Current pin: `blob-editor` `^0.6.0`.
 
 | Package               | Entry                | Role                                                                |
 | --------------------- | -------------------- | ------------------------------------------------------------------- |
@@ -418,7 +418,7 @@ Composition save: client → API → `composition_revisions` + enqueue render. W
 - After a successful GIF encode, delete leftover `video` media so the sticker is not classified as VIDEO.
 - Unmuted video with an audio stream stays the square MP4 matrix.
 - GIF-source stickers stay ≤10 s / 3 MiB.
-- Host consumes local `blob-editor` 0.6.0 (`file:../blob-editor-ts`) until the published package is available. Leftover `video` is dropped only after GIF is ready.
+- Host consumes published `blob-editor` `^0.6.0`. Leftover `video` is dropped only after GIF is ready.
 
 ### 9.2 GIF
 
