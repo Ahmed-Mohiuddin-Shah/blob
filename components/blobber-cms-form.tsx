@@ -43,6 +43,9 @@ export function BlobberCmsForm({
     seed.avatarGlassObjectId ?? "",
   );
   const [showStickers, setShowStickers] = useState(seed.showStickers);
+  const [showPosters, setShowPosters] = useState(seed.showPosters);
+  const [showClips, setShowClips] = useState(seed.showClips);
+  const [showPosts, setShowPosts] = useState(seed.showPosts);
   const [showCollections, setShowCollections] = useState(seed.showCollections);
   const [showStickerSheets, setShowSheets] = useState(seed.showStickerSheets);
   const [socialLinks, setSocialLinks] = useState(seed.socialLinks);
@@ -60,6 +63,9 @@ export function BlobberCmsForm({
       bannerGlassObjectId: bannerGlassObjectId.trim() || null,
       avatarGlassObjectId: avatarGlassObjectId.trim() || null,
       showStickers,
+      showPosters,
+      showClips,
+      showPosts,
       showCollections,
       showStickerSheets,
       socialLinks,
@@ -167,6 +173,9 @@ export function BlobberCmsForm({
         {(
           [
             ["Stickers", showStickers, setShowStickers],
+            ["Posters", showPosters, setShowPosters],
+            ["Clips", showClips, setShowClips],
+            ["Posts", showPosts, setShowPosts],
             ["Collections", showCollections, setShowCollections],
             ["Sticker sheets", showStickerSheets, setShowSheets],
           ] as const

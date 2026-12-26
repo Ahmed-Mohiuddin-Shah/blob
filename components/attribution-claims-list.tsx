@@ -21,7 +21,7 @@ export type AttributionClaimItem = {
   proposedBlobberLabel: string;
   proposedSourceUrl: string | null;
   createdAt: string;
-  sticker: { id: string; title: string; slug: string; thumbUrl: string };
+  sticker: { id: string; title: string; slug: string; thumbUrl: string; href?: string };
   claimant: { username: string; displayName: string };
 };
 
@@ -137,7 +137,7 @@ export function AttributionClaimsList({ items }: { items: AttributionClaimItem[]
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                 <Link
-                  href={`/stickers/${item.sticker.slug}`}
+                  href={item.sticker.href ?? `/stickers/${item.sticker.slug}`}
                   className="h-20 w-20 shrink-0 overflow-hidden rounded-field bg-badge"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -150,7 +150,7 @@ export function AttributionClaimsList({ items }: { items: AttributionClaimItem[]
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">
                     <Link
-                      href={`/stickers/${item.sticker.slug}`}
+                      href={item.sticker.href ?? `/stickers/${item.sticker.slug}`}
                       className="hover:text-pink-text"
                     >
                       {item.sticker.title}

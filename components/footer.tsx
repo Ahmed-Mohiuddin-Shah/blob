@@ -16,6 +16,12 @@ export function Footer() {
           <Link href="/stickers" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
             Stickers
           </Link>
+          <Link href="/posters" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
+            Posters
+          </Link>
+          <Link href="/clips" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
+            Clips
+          </Link>
           <Link href="/blobbers" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
             Blobbers
           </Link>

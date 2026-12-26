@@ -7,7 +7,7 @@ import {
 import {
   getCatalogReindexStats,
   getJobQueueStats,
-  probeMeili,
+  probeConnections,
 } from "@/lib/jobs/ops-stats";
 import {
   isHeartbeatFresh,
@@ -77,7 +77,7 @@ export default async function ProfileWorkersPage() {
     accountStatus: user.accountStatus,
   });
 
-  const [workers, keys, appInstances, meili, reindex, jobs] = await Promise.all([
+  const [workers, keys, appInstances, connections, reindex, jobs] = await Promise.all([
     prisma.worker.findMany({
       // Hide offline workers whose key was revoked; keep offline if key still valid.
       where: {
@@ -97,7 +97,7 @@ export default async function ProfileWorkersPage() {
         })
       : Promise.resolve([]),
     listAppInstances(),
-    probeMeili(),
+    probeConnections(),
     getCatalogReindexStats(),
     getJobQueueStats(),
   ]);
@@ -154,7 +154,7 @@ export default async function ProfileWorkersPage() {
         <WorkersAdmin
           isSuperadmin={isSuperadmin}
           selfAppInstanceId={getAppInstanceId()}
-          meili={meili}
+          connections={connections}
           reindex={reindex}
           jobs={jobs}
           appInstances={appInstances.map((a) => ({

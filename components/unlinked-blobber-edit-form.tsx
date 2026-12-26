@@ -29,6 +29,9 @@ export function UnlinkedBlobberEditForm({ blobberId, slug, initial }: Props) {
   const [bannerId, setBannerId] = useState(initial.bannerGlassObjectId);
   const [avatarId, setAvatarId] = useState(initial.avatarGlassObjectId);
   const [showStickers, setShowStickers] = useState(initial.showStickers);
+  const [showPosters, setShowPosters] = useState(initial.showPosters);
+  const [showClips, setShowClips] = useState(initial.showClips);
+  const [showPosts, setShowPosts] = useState(initial.showPosts);
   const [showCollections, setShowCollections] = useState(initial.showCollections);
   const [showStickerSheets, setShowSheets] = useState(initial.showStickerSheets);
   const [socialLinks, setSocialLinks] = useState(initial.socialLinks);
@@ -64,6 +67,9 @@ export function UnlinkedBlobberEditForm({ blobberId, slug, initial }: Props) {
       bannerGlassObjectId: bannerId,
       avatarGlassObjectId: avatarId,
       showStickers,
+      showPosters,
+      showClips,
+      showPosts,
       showCollections,
       showStickerSheets,
       socialLinks,
@@ -160,6 +166,9 @@ export function UnlinkedBlobberEditForm({ blobberId, slug, initial }: Props) {
         {(
           [
             ["Stickers", showStickers, setShowStickers],
+            ["Posters", showPosters, setShowPosters],
+            ["Clips", showClips, setShowClips],
+            ["Posts", showPosts, setShowPosts],
             ["Collections", showCollections, setShowCollections],
             ["Sticker sheets", showStickerSheets, setShowSheets],
           ] as const

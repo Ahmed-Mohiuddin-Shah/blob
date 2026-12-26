@@ -11,6 +11,8 @@ import { CollectionDetailActions } from "@/components/collection-detail-actions"
 import { CollectionPrintActions } from "@/components/collection-print-actions";
 import { RemoveFromCollectionButton } from "@/components/remove-from-collection-button";
 import { StickerGrid } from "@/components/sticker-grid";
+import { LibraryGrid } from "@/components/library-grid";
+import { resolveCollectionCards } from "@/lib/collection-items";
 import { getSession, signInUrl } from "@/lib/auth";
 import { COLLECTION_ITEM, subjectsInUserCollections } from "@/lib/collections";
 import { FAVORITE_SUBJECT } from "@/lib/favorites";
@@ -144,6 +146,14 @@ export default async function CollectionDetailPage({
     inCollectionStickerIds = inColl;
   }
 
+  const mixedCards = (await resolveCollectionCards(collection.items)).filter(
+    (c) =>
+      c.subjectType === COLLECTION_ITEM.poster ||
+      c.subjectType === COLLECTION_ITEM.clip ||
+      c.subjectType === COLLECTION_ITEM.post ||
+      c.subjectType === COLLECTION_ITEM.postSlide,
+  );
+
   const signInHref = signInUrl({
     redirectTo: `/collections/${collection.slug}`,
   });
@@ -194,8 +204,10 @@ export default async function CollectionDetailPage({
           className="w-44 shrink-0 sm:w-56 lg:w-72"
         >
           <CollectionCollage
-            urls={stickerCards
-              .map((s) => s.thumbUrl)
+            urls={[
+              ...stickerCards.map((s) => s.thumbUrl),
+              ...mixedCards.map((c) => c.thumbUrl),
+            ]
               .filter((u): u is string => !!u)
               .slice(0, 5)}
             seed={collection.id.toString()}
@@ -322,6 +334,32 @@ export default async function CollectionDetailPage({
       <div className="mt-14">
         <StickerGrid items={stickerCards} />
       </div>
+      {mixedCards.length ? (
+        <div className="mt-14">
+          <LibraryGrid
+            items={mixedCards.map((c) => ({
+              id: c.id,
+              title: c.title,
+              href: c.href,
+              thumbUrl: c.thumbUrl,
+              author: c.author,
+              blobberHref: c.blobberHref,
+              subjectType:
+                c.subjectType === COLLECTION_ITEM.poster
+                  ? FAVORITE_SUBJECT.poster
+                  : c.subjectType === COLLECTION_ITEM.clip
+                    ? FAVORITE_SUBJECT.clip
+                    : c.subjectType === COLLECTION_ITEM.postSlide
+                      ? COLLECTION_ITEM.postSlide
+                      : FAVORITE_SUBJECT.post,
+              kindLabel: c.type,
+              signedIn,
+              signInHref,
+              showActions: true,
+            }))}
+          />
+        </div>
+      ) : null}
     </section>
   );
 }

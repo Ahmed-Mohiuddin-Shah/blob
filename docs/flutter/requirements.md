@@ -36,20 +36,20 @@ Anonymous checks use the **`public`** cohort. Signed-in checks use the user’s 
 
 ### Public
 
-- Landing-equivalent home (featured/categories via public list APIs / curated browse).
-- Stickers browse + detail (incl. related/similar).
+- Landing-equivalent home (featured stickers/posters/clips via public list APIs / curated browse). Empty featured lists = latest.
+- Stickers, posters, and clips/posts browse + detail.
 - Collections browse + detail.
 - Prints (sheets/packs) browse + detail + PNG/PDF download.
 - Blobbers directory + profile.
-- Keyword search; semantic/hybrid/visual/agent per role capabilities (same as web).
+- Keyword search; semantic/hybrid/visual/agent per role capabilities (same as web). Tabs All / Stickers / Posters / Clips / Collections / Prints / Blobbers, page size 24. Clips tab includes videos and posts.
 - About / terms / privacy via `GET /api/legal/{about|terms|privacy}` (app-specific JSON); web pages remain at `/about`, `/terms`, `/privacy`.
 
 ### Signed-in
 
 - Profile: blobatar(`username`), role/status; `PATCH` username via `/api/me`.
-- Favourites (sticker | collection | sheet | pack).
-- Own uploads / pending / needs-edit lists (`GET /api/stickers?mine=1&status=`).
-- Create sticker: assets → stickers + composition (editor-required).
+- Favourites (sticker | poster | clip | post | collection | sheet | pack).
+- Own uploads / pending / needs-edit lists (`GET /api/stickers?mine=1&status=` and the poster/clip/post equivalents).
+- Create: pick Sticker / Poster / Clip / Post. Sticker stays composition editor. Poster PNG/SVG, clip video, post 1–20 stills. No reclassify.
 - Edit metadata; compose/revise; remix.
 - Collections create / manage items (1–60).
 - Attribution claim create.
@@ -67,7 +67,7 @@ Anonymous checks use the **`public`** cohort. Signed-in checks use the user’s 
 
 ## WhatsApp sticker-pack export (extra, app-only)
 
-- User selects approved stickers → build pack **on device**.
+- User selects approved stickers and post slides → build pack **on device**. Collection WhatsApp export includes stickers and slides, 3–30.
 - Source media: download `image` (1024 still) → resize/encode **512×512 WebP** (+ tray ~96²) per Meta sticker rules.
 - Install via platform WhatsApp APIs (Android ContentProvider / iOS sticker APIs).
 - **v1:** static WebP. **Should:** animated from `gif`/`video`.
@@ -81,7 +81,7 @@ Anonymous checks use the **`public`** cohort. Signed-in checks use the user’s 
 ## Responsive UI
 
 - Phone / tablet × portrait / landscape as one adaptive system (not two apps).
-- Narrow: bottom nav (Stickers / Blobbers / Prints / Collections / Search); stacked editor chrome.
+- Narrow: bottom nav (Stickers / Posters / Clips / Collections / Prints); Search blob always, stacked above Add when Add is allowed. Stacked editor chrome.
 - Wide / tablet: nav rail or top links; editor tools \| stage \| previews; denser grids (3 → 4 → 6).
 - Print detail: stacked → split media/meta.
 - Orientation changes must not orphan actions under the keyboard/safe areas.

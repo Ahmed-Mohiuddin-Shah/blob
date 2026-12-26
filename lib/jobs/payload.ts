@@ -12,11 +12,15 @@ import { JOB_TYPE, type JobType } from "@/lib/jobs/types";
 import { prisma } from "@/lib/prisma";
 import { pickSearchEnrichMedia } from "@/lib/search/enrich";
 import {
-  maxDurationMsForKind,
   MEDIA_ASSET_STATUS,
   MEDIA_KIND,
   primaryMediaKind,
 } from "@/lib/stickers";
+import {
+  sourceHasAudioStream,
+  stickerEncodeDurationMs,
+  stickerWantsMuteGif,
+} from "@/lib/mute-gif";
 
 export type {
   CatalogReindexJobPayload,
@@ -136,9 +140,15 @@ async function buildCompositionPayload(
     null;
   const prismId = await encodePrismIdForSticker(stickerId, fallbackPrismId);
 
-  const maxDurationMs = maxDurationMsForKind(
-    primaryMediaKind(revision.documentJson),
-  );
+  const hasAudioStream = await sourceHasAudioStream(revision.documentJson);
+  const muteGif = stickerWantsMuteGif({
+    documentJson: revision.documentJson,
+    hasAudioStream,
+  });
+  const maxDurationMs = stickerEncodeDurationMs({
+    kind: primaryMediaKind(revision.documentJson),
+    muteGif,
+  });
 
   return {
     kind: JOB_TYPE.compositionEncode,
@@ -148,6 +158,7 @@ async function buildCompositionPayload(
     revisionId: revision.id.toString(),
     documentJson: revision.documentJson,
     maxDurationMs: maxDurationMs ?? null,
+    muteGif,
     prismId,
     assets: assets.map((a) => ({
       id: a.id.toString(),

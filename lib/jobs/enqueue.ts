@@ -25,13 +25,23 @@ function subjectTypeFor(type: JobType) {
     return JOB_SUBJECT.sticker;
   }
   if (type === JOB_TYPE.sheetEncode) return JOB_SUBJECT.stickerSheet;
+  if (type === JOB_TYPE.posterProcess) return JOB_SUBJECT.poster;
+  if (type === JOB_TYPE.clipEncode) return JOB_SUBJECT.clip;
+  if (type === JOB_TYPE.postThumbs) return JOB_SUBJECT.post;
   if (type === JOB_TYPE.catalogReindex) return JOB_SUBJECT.catalog;
   return JOB_SUBJECT.stickerPack;
 }
 
-/** catalog_reindex is Prisma+Meili — always app-local. Else local only if no fresh remote worker. */
+/** catalog_reindex + library thumbs/encodes stay on the app (sharp/ffmpeg + Prisma). */
 export async function mustRunLocal(type: JobType): Promise<boolean> {
-  if (type === JOB_TYPE.catalogReindex) return true;
+  if (
+    type === JOB_TYPE.catalogReindex ||
+    type === JOB_TYPE.posterProcess ||
+    type === JOB_TYPE.clipEncode ||
+    type === JOB_TYPE.postThumbs
+  ) {
+    return true;
+  }
   return !(await dbHasCapable(type));
 }
 

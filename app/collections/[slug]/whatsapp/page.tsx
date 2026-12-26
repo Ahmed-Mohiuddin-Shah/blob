@@ -6,7 +6,9 @@ import { AppWindow, Smartphone } from "lucide-react";
 import { BackLink } from "@/components/back-link";
 import { CollectionCollage } from "@/components/collection-collage";
 import { getDeepLinkConfig } from "@/lib/app-version/deep-links";
-import { COLLECTION_ITEM, MIN_WHATSAPP_STICKERS } from "@/lib/collections";
+import { COLLECTION_ITEM } from "@/lib/collections";
+import { collectionWhatsAppItems, whatsappPackCountError } from "@/lib/collection-whatsapp";
+import { MIN_WHATSAPP_PACK } from "@/lib/library";
 import { MODERATION_STATUS } from "@/lib/moderation";
 import { prisma } from "@/lib/prisma";
 import { publicSiteUrl } from "@/lib/site-url";
@@ -34,14 +36,18 @@ export default async function CollectionWhatsappPage({ params }: Params) {
   });
   if (!collection) notFound();
 
-  const [stickers, app, links, reqHeaders] = await Promise.all([
+  const packItems = collectionWhatsAppItems(collection.items);
+  const stickerIds = packItems
+    .filter((i) => i.subjectType === COLLECTION_ITEM.sticker)
+    .map((i) => BigInt(i.subjectId));
+  const slideIds = packItems
+    .filter((i) => i.subjectType === COLLECTION_ITEM.postSlide)
+    .map((i) => BigInt(i.subjectId));
+
+  const [stickers, slides, app, links, reqHeaders] = await Promise.all([
     prisma.sticker.findMany({
       where: {
-        id: {
-          in: collection.items
-            .filter((i) => i.subjectType === COLLECTION_ITEM.sticker)
-            .map((i) => i.subjectId),
-        },
+        id: { in: stickerIds },
         visibility: VISIBILITY.public,
         moderationStatus: MODERATION_STATUS.approved,
         processingStatus: PROCESSING_STATUS.ready,
@@ -51,6 +57,19 @@ export default async function CollectionWhatsappPage({ params }: Params) {
         media: { select: { kind: true, status: true, mimeType: true } },
       },
     }),
+    slideIds.length
+      ? prisma.postSlide.findMany({
+          where: {
+            id: { in: slideIds },
+            post: {
+              visibility: VISIBILITY.public,
+              moderationStatus: MODERATION_STATUS.approved,
+              processingStatus: PROCESSING_STATUS.ready,
+            },
+          },
+          select: { id: true, postId: true },
+        })
+      : Promise.resolve([]),
     prisma.appGroup.findUnique({
       where: { key: DEFAULT_APP_GROUP_KEY },
       select: {
@@ -63,7 +82,9 @@ export default async function CollectionWhatsappPage({ params }: Params) {
     headers(),
   ]);
 
-  const missing = MIN_WHATSAPP_STICKERS - stickers.length;
+  const packCount = stickers.length + slides.length;
+  const packError = whatsappPackCountError(packCount);
+  const missing = MIN_WHATSAPP_PACK - packCount;
   const page = new URL(`/collections/${slug}/whatsapp`, publicSiteUrl());
   const android = /android/i.test(reqHeaders.get("user-agent") ?? "");
   // A plain link to our own site stays in the browser. This form asks Android for the app.
@@ -78,8 +99,12 @@ export default async function CollectionWhatsappPage({ params }: Params) {
       <div className="mt-6 grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <div className="mx-auto w-full max-w-[26rem] lg:order-2">
           <CollectionCollage
-            urls={stickers
-              .map((s) => stickerPreviewUrl(s.id, s.media))
+            urls={[
+              ...stickers.map((s) => stickerPreviewUrl(s.id, s.media)),
+              ...slides.map(
+                (s) => `/api/posts/${s.postId}/slides/${s.id}/media/thumbnail`,
+              ),
+            ]
               .filter((u): u is string => !!u)
               .slice(0, 5)}
             seed={collection.id.toString()}
@@ -90,11 +115,12 @@ export default async function CollectionWhatsappPage({ params }: Params) {
           <h1 className="section-title !text-[clamp(3rem,8vw,6rem)]">
             WhatsApp pack
           </h1>
-          {missing > 0 ? (
+          {packError ? (
             <>
               <p className="mt-5 max-w-lg text-lg leading-8">
-                WhatsApp needs at least {MIN_WHATSAPP_STICKERS} stickers in a
-                pack. Add {missing} more to {collection.name} first.
+                {missing > 0
+                  ? `WhatsApp needs at least ${MIN_WHATSAPP_PACK} stickers or slides in a pack. Add ${missing} more to ${collection.name} first.`
+                  : packError}
               </p>
               <Link href="/stickers" className="btn btn-accent mt-7">
                 Browse stickers
@@ -135,7 +161,8 @@ export default async function CollectionWhatsappPage({ params }: Params) {
                 ) : null}
               </div>
               <p className="mt-6 max-w-lg text-sm leading-6 text-secondary">
-                Sheets and packs for printing are left out. Older versions of
+                Posters, clips, whole posts, sheets and packs are left out.
+                Individual post slides can join the pack. Older versions of
                 WhatsApp add the stickers without sound.
               </p>
             </>

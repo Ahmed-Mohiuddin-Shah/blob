@@ -25,6 +25,7 @@ import {
   type CapabilityUser,
   type SearchUiMode,
 } from "@/lib/capabilities";
+import { SEARCH_PAGE_SIZE, SEARCH_SCOPE, type SearchScope } from "@/lib/library";
 import {
   fileToSearchMedia,
   takeImageHandoff,
@@ -61,8 +62,28 @@ const MODES = [
   { id: "agent" as const, label: "Agent" },
 ];
 
+const SEARCH_TABS: { key: SearchScope; label: string }[] = [
+  { key: SEARCH_SCOPE.all, label: "All" },
+  { key: SEARCH_SCOPE.stickers, label: "Stickers" },
+  { key: SEARCH_SCOPE.posters, label: "Posters" },
+  { key: SEARCH_SCOPE.clips, label: "Clips" },
+  { key: SEARCH_SCOPE.collections, label: "Collections" },
+  { key: SEARCH_SCOPE.prints, label: "Prints" },
+  { key: SEARCH_SCOPE.blobbers, label: "Blobbers" },
+];
+
+function parseScope(raw: string | null): SearchScope {
+  return SEARCH_TABS.some((t) => t.key === raw) ? (raw as SearchScope) : SEARCH_SCOPE.all;
+}
+
 function hrefFor(hit: Hit): string {
   if (hit.index === "stickers" && hit.slug) return `/stickers/${hit.slug}`;
+  if (hit.index === "posters" && hit.slug) return `/posters/${hit.slug}`;
+  if (hit.index === "clips" && hit.slug) {
+    return hit.kind === "post" || hit.id.startsWith("post-")
+      ? `/posts/${hit.slug}`
+      : `/clips/${hit.slug}`;
+  }
   if (hit.index === "collections" && hit.slug) return `/collections/${hit.slug}`;
   if (hit.index === "prints" && hit.slug) {
     return hit.kind === "pack"
@@ -167,6 +188,10 @@ export function SiteSearch({
   const [mode, setMode] = useState<SearchUiMode>(() =>
     clampMode(initialMode || params.get("mode") || undefined, allowed, fallback),
   );
+  const [scope, setScope] = useState<SearchScope>(() =>
+    parseScope(params.get("scope")),
+  );
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
   const [hits, setHits] = useState<Hit[]>([]);
   const [facets, setFacets] = useState<Record<string, Record<string, number>>>({});
   const [engine, setEngine] = useState<string>("");
@@ -269,8 +294,12 @@ export function SiteSearch({
     hits?: unknown;
     facetDistribution?: unknown;
     engine?: unknown;
+    nextOffset?: unknown;
   }, engineFallback = "") {
     setHits((data.hits as Hit[]) ?? []);
+    setNextOffset(
+      typeof data.nextOffset === "number" ? data.nextOffset : null,
+    );
     setFacets(
       (data.facetDistribution as Record<string, Record<string, number>>) ?? {},
     );
@@ -361,7 +390,12 @@ export function SiteSearch({
     });
   }
 
-  function runSearch(nextQ = q, nextMode: SearchUiMode = mode) {
+  function runSearch(
+    nextQ = q,
+    nextMode: SearchUiMode = mode,
+    nextScope: SearchScope = scope,
+    offset = 0,
+  ) {
     if (!allowed.has(nextMode)) {
       setError(`“${nextMode}” search needs a higher account tier`);
       return;
@@ -394,16 +428,29 @@ export function SiteSearch({
     const url = new URLSearchParams();
     if (nextQ) url.set("q", nextQ);
     url.set("mode", nextMode);
+    if (nextScope !== SEARCH_SCOPE.all) url.set("scope", nextScope);
     router.replace(`/search?${url.toString()}`);
     beginThought(nextMode);
     startTransition(async () => {
       try {
-        const res = await fetch(
-          `/api/search?q=${encodeURIComponent(nextQ)}&mode=${encodeURIComponent(nextMode)}&limit=5`,
-        );
+        const qs = new URLSearchParams({
+          q: nextQ,
+          mode: nextMode,
+          limit: String(SEARCH_PAGE_SIZE),
+          offset: String(offset),
+        });
+        if (nextScope !== SEARCH_SCOPE.all) qs.set("scope", nextScope);
+        const res = await fetch(`/api/search?${qs}`);
         const data = await parseJsonResponse(res);
         if (!res.ok) throw new Error(String(data.error || "Search failed"));
-        applyResult(data);
+        if (offset > 0) {
+          setHits((prev) => [...prev, ...((data.hits as Hit[]) ?? [])]);
+          setNextOffset(
+            typeof data.nextOffset === "number" ? data.nextOffset : null,
+          );
+        } else {
+          applyResult(data);
+        }
         finishThought({
           nextMode,
           engineName: String(data.engine ?? ""),
@@ -468,12 +515,12 @@ export function SiteSearch({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount / URL seed only
   }, []);
 
-  const byIndex = {
-    stickers: hits.filter((h) => h.index === "stickers"),
-    collections: hits.filter((h) => h.index === "collections"),
-    prints: hits.filter((h) => h.index === "prints"),
-    blobbers: hits.filter((h) => h.index === "blobbers"),
-  };
+  const visible =
+    scope === SEARCH_SCOPE.all
+      ? hits
+      : hits.filter((h) =>
+          scope === SEARCH_SCOPE.clips ? h.index === "clips" : h.index === scope,
+        );
 
   const upsellText = !capUser
     ? "Sign in for semantic search. Members unlock hybrid, visual, and agent."
@@ -495,7 +542,7 @@ export function SiteSearch({
         busy={pending}
         showCamera={canVisual}
         showAgent={canAgent}
-        placeholder="Stickers, collections, prints, blobbers…"
+        placeholder="Stickers, posters, clips, collections…"
         imagePreviewUrl={imagePreview}
         imagePreviewMime={imageMedia?.mime ?? null}
         onClearImagePreview={clearImage}
@@ -685,58 +732,71 @@ export function SiteSearch({
         </div>
       ) : null}
 
-      {(
-        [
-          ["stickers", byIndex.stickers],
-          ["collections", byIndex.collections],
-          ["prints", byIndex.prints],
-          ["blobbers", byIndex.blobbers],
-        ] as const
-      ).map(([section, list]) =>
-        list.length ? (
-          <section key={section} className="mt-10">
-            <h2 className="section-title">{section}</h2>
-            <ul className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {list.slice(0, 5).map((hit) => (
-                <li
-                  key={`${hit.index}-${hit.id}`}
-                  className="w-[11.5rem] shrink-0 snap-start"
-                >
-                  <Link
-                    href={hrefFor(hit)}
-                    className="group flex h-full flex-col gap-3"
-                  >
-                    <BlobWell id={hit.id}>
-                      {hit.previewUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={hit.previewUrl}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full rounded-media object-contain"
-                        />
-                      ) : (
-                        <span
-                          className="flex h-full items-center justify-center text-5xl font-light lowercase text-secondary"
-                          aria-hidden
-                        >
-                          {labelFor(hit).slice(0, 1)}
-                        </span>
-                      )}
-                    </BlobWell>
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-foreground">
-                        {labelFor(hit)}
-                      </p>
-                      <p className="text-xs text-inactive">{hit.kind || section}</p>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null,
-      )}
+      <LiquidTabs
+        id="search-scope"
+        label="Result type"
+        className="mt-8"
+        active={scope}
+        tabs={SEARCH_TABS}
+        onSelect={(key) => {
+          const next = key as SearchScope;
+          setScope(next);
+          if (q.trim() || imageMedia) runSearch(q, mode, next, 0);
+        }}
+      />
+
+      {visible.length ? (
+        <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-6 md:grid-cols-4">
+          {visible.map((hit) => (
+            <li key={`${hit.index}-${hit.id}`}>
+              <Link
+                href={hrefFor(hit)}
+                className="group flex h-full flex-col gap-3"
+              >
+                <BlobWell id={hit.id}>
+                  {hit.previewUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={hit.previewUrl}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full rounded-media object-contain"
+                    />
+                  ) : (
+                    <span
+                      className="flex h-full items-center justify-center text-5xl font-light lowercase text-secondary"
+                      aria-hidden
+                    >
+                      {labelFor(hit).slice(0, 1)}
+                    </span>
+                  )}
+                </BlobWell>
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-foreground">
+                    {labelFor(hit)}
+                  </p>
+                  <p className="text-xs text-inactive">
+                    {hit.kind || hit.index}
+                  </p>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {nextOffset != null ? (
+        <div className="mt-10 flex justify-center">
+          <button
+            type="button"
+            className="btn btn-quiet"
+            disabled={pending}
+            onClick={() => runSearch(q, mode, scope, nextOffset)}
+          >
+            Load more
+          </button>
+        </div>
+      ) : null}
 
       {!pending && !hits.length && (q || mode === "visual") ? (
         <p className="mt-12 text-center text-secondary">No results.</p>

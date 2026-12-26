@@ -51,7 +51,12 @@ export async function POST(
   const { id } = await context.params;
   const claim = await prisma.attributionClaim.findUnique({
     where: { id: BigInt(id) },
-    include: { sticker: { select: { title: true } } },
+    include: {
+      sticker: { select: { title: true } },
+      poster: { select: { title: true } },
+      clip: { select: { title: true } },
+      post: { select: { title: true } },
+    },
   });
   if (!claim) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -73,7 +78,7 @@ export async function POST(
   await recordModerationEvent({
     subjectType: MODERATION_SUBJECT.attributionClaim,
     subjectId: claim.id,
-    subjectTitle: `${claim.sticker.title} · ${claim.reason}`,
+    subjectTitle: `${claim.sticker?.title ?? claim.poster?.title ?? claim.clip?.title ?? claim.post?.title ?? "item"} · ${claim.reason}`,
     action: MODERATION_ACTION.claimRejected,
     actorId: admin.id,
     note,

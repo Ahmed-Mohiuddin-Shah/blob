@@ -41,33 +41,52 @@ export async function GET(request: Request) {
   };
 
   if (q) {
-    const [matchingStickers, matchingCollections, matchingSheets, matchingPacks] =
-      await Promise.all([
-        prisma.sticker.findMany({
-          where: { title: { contains: q, mode: "insensitive" } },
-          select: { id: true },
-          take: 200,
-        }),
-        prisma.collection.findMany({
-          where: { name: { contains: q, mode: "insensitive" } },
-          select: { id: true },
-          take: 200,
-        }),
-        prisma.stickerSheet.findMany({
-          where: { name: { contains: q, mode: "insensitive" } },
-          select: { id: true },
-          take: 200,
-        }),
-        prisma.stickerPack.findMany({
-          where: { name: { contains: q, mode: "insensitive" } },
-          select: { id: true },
-          take: 200,
-        }),
-      ]);
+    const titleQ = { title: { contains: q, mode: "insensitive" as const } };
+    const [
+      matchingStickers,
+      matchingPosters,
+      matchingClips,
+      matchingPosts,
+      matchingCollections,
+      matchingSheets,
+      matchingPacks,
+    ] = await Promise.all([
+      prisma.sticker.findMany({ where: titleQ, select: { id: true }, take: 200 }),
+      prisma.poster.findMany({ where: titleQ, select: { id: true }, take: 200 }),
+      prisma.clip.findMany({ where: titleQ, select: { id: true }, take: 200 }),
+      prisma.post.findMany({ where: titleQ, select: { id: true }, take: 200 }),
+      prisma.collection.findMany({
+        where: { name: { contains: q, mode: "insensitive" } },
+        select: { id: true },
+        take: 200,
+      }),
+      prisma.stickerSheet.findMany({
+        where: { name: { contains: q, mode: "insensitive" } },
+        select: { id: true },
+        take: 200,
+      }),
+      prisma.stickerPack.findMany({
+        where: { name: { contains: q, mode: "insensitive" } },
+        select: { id: true },
+        take: 200,
+      }),
+    ]);
     where.OR = [
       {
         subjectType: FAVORITE_SUBJECT.sticker,
         subjectId: { in: matchingStickers.map((s) => s.id) },
+      },
+      {
+        subjectType: FAVORITE_SUBJECT.poster,
+        subjectId: { in: matchingPosters.map((s) => s.id) },
+      },
+      {
+        subjectType: FAVORITE_SUBJECT.clip,
+        subjectId: { in: matchingClips.map((s) => s.id) },
+      },
+      {
+        subjectType: FAVORITE_SUBJECT.post,
+        subjectId: { in: matchingPosts.map((s) => s.id) },
       },
       {
         subjectType: FAVORITE_SUBJECT.collection,
@@ -106,8 +125,17 @@ export async function GET(request: Request) {
   const packIds = page
     .filter((f) => f.subjectType === FAVORITE_SUBJECT.stickerPack)
     .map((f) => f.subjectId);
+  const posterIds = page
+    .filter((f) => f.subjectType === FAVORITE_SUBJECT.poster)
+    .map((f) => f.subjectId);
+  const clipIds = page
+    .filter((f) => f.subjectType === FAVORITE_SUBJECT.clip)
+    .map((f) => f.subjectId);
+  const postIds = page
+    .filter((f) => f.subjectType === FAVORITE_SUBJECT.post)
+    .map((f) => f.subjectId);
 
-  const [stickers, collections, sheets, packs] = await Promise.all([
+  const [stickers, collections, sheets, packs, posters, clips, posts] = await Promise.all([
     stickerIds.length
       ? prisma.sticker.findMany({
           where: { id: { in: stickerIds } },
@@ -151,12 +179,40 @@ export async function GET(request: Request) {
           },
         })
       : Promise.resolve([]),
+    posterIds.length
+      ? prisma.poster.findMany({
+          where: { id: { in: posterIds } },
+          include: {
+            blobber: { select: { id: true, displayName: true, slug: true } },
+          },
+        })
+      : Promise.resolve([]),
+    clipIds.length
+      ? prisma.clip.findMany({
+          where: { id: { in: clipIds } },
+          include: {
+            blobber: { select: { id: true, displayName: true, slug: true } },
+          },
+        })
+      : Promise.resolve([]),
+    postIds.length
+      ? prisma.post.findMany({
+          where: { id: { in: postIds } },
+          include: {
+            blobber: { select: { id: true, displayName: true, slug: true } },
+            slides: { orderBy: { sortOrder: "asc" }, take: 1 },
+          },
+        })
+      : Promise.resolve([]),
   ]);
 
   const stickerMap = new Map(stickers.map((s) => [s.id.toString(), s]));
   const collectionMap = new Map(collections.map((c) => [c.id.toString(), c]));
   const sheetMap = new Map(sheets.map((s) => [s.id.toString(), s]));
   const packMap = new Map(packs.map((p) => [p.id.toString(), p]));
+  const posterMap = new Map(posters.map((s) => [s.id.toString(), s]));
+  const clipMap = new Map(clips.map((s) => [s.id.toString(), s]));
+  const postMap = new Map(posts.map((s) => [s.id.toString(), s]));
 
   const items = page
     .map((f) => {
@@ -174,6 +230,58 @@ export async function GET(request: Request) {
           hasAudio: videoHasAudio(s.media),
           author: s.blobber?.displayName ?? "",
           blobberHref: s.blobber ? blobberPublicHref(s.blobber) : null,
+          createdAt: f.createdAt.toISOString(),
+        };
+      }
+      if (f.subjectType === FAVORITE_SUBJECT.poster) {
+        const p = posterMap.get(f.subjectId.toString());
+        if (!p) return null;
+        return {
+          id: f.id.toString(),
+          subjectType: FAVORITE_SUBJECT.poster,
+          subjectId: f.subjectId.toString(),
+          title: p.title,
+          href: `/posters/${p.slug}`,
+          thumbUrl: `/api/posters/${p.id}/media/thumbnail`,
+          type: "POSTER",
+          author: p.blobber?.displayName ?? "",
+          blobberHref: p.blobber ? blobberPublicHref(p.blobber) : null,
+          createdAt: f.createdAt.toISOString(),
+        };
+      }
+      if (f.subjectType === FAVORITE_SUBJECT.clip) {
+        const c = clipMap.get(f.subjectId.toString());
+        if (!c) return null;
+        return {
+          id: f.id.toString(),
+          subjectType: FAVORITE_SUBJECT.clip,
+          subjectId: f.subjectId.toString(),
+          title: c.title,
+          href: `/clips/${c.slug}`,
+          thumbUrl: `/api/clips/${c.id}/media/thumbnail`,
+          type: "CLIP",
+          hasAudio: c.hasAudio,
+          author: c.blobber?.displayName ?? "",
+          blobberHref: c.blobber ? blobberPublicHref(c.blobber) : null,
+          createdAt: f.createdAt.toISOString(),
+        };
+      }
+      if (f.subjectType === FAVORITE_SUBJECT.post) {
+        const p = postMap.get(f.subjectId.toString());
+        if (!p) return null;
+        const cover = p.slides[0];
+        return {
+          id: f.id.toString(),
+          subjectType: FAVORITE_SUBJECT.post,
+          subjectId: f.subjectId.toString(),
+          title: p.title,
+          href: `/posts/${p.slug}`,
+          thumbUrl: cover
+            ? `/api/posts/${p.id}/slides/${cover.id}/media/thumbnail`
+            : null,
+          type: "POST",
+          author: p.blobber?.displayName ?? "",
+          blobberHref: p.blobber ? blobberPublicHref(p.blobber) : null,
           createdAt: f.createdAt.toISOString(),
         };
       }
@@ -255,7 +363,7 @@ export async function PUT(request: Request) {
     return NextResponse.json(
       {
         error:
-          "subjectType must be sticker, collection, sticker_sheet, or sticker_pack",
+          "subjectType must be sticker, poster, clip, post, collection, sticker_sheet, or sticker_pack",
       },
       { status: 400 },
     );
@@ -272,6 +380,21 @@ export async function PUT(request: Request) {
     const s = await prisma.sticker.findUnique({ where: { id: subjectId } });
     if (!s) {
       return NextResponse.json({ error: "Sticker not found" }, { status: 404 });
+    }
+  } else if (subjectType === FAVORITE_SUBJECT.poster) {
+    const s = await prisma.poster.findUnique({ where: { id: subjectId } });
+    if (!s) {
+      return NextResponse.json({ error: "Poster not found" }, { status: 404 });
+    }
+  } else if (subjectType === FAVORITE_SUBJECT.clip) {
+    const s = await prisma.clip.findUnique({ where: { id: subjectId } });
+    if (!s) {
+      return NextResponse.json({ error: "Clip not found" }, { status: 404 });
+    }
+  } else if (subjectType === FAVORITE_SUBJECT.post) {
+    const s = await prisma.post.findUnique({ where: { id: subjectId } });
+    if (!s) {
+      return NextResponse.json({ error: "Post not found" }, { status: 404 });
     }
   } else if (subjectType === FAVORITE_SUBJECT.collection) {
     const c = await prisma.collection.findUnique({ where: { id: subjectId } });
@@ -339,7 +462,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json(
       {
         error:
-          "subjectType must be sticker, collection, sticker_sheet, or sticker_pack",
+          "subjectType must be sticker, poster, clip, post, collection, sticker_sheet, or sticker_pack",
       },
       { status: 400 },
     );

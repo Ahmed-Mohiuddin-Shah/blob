@@ -6,6 +6,8 @@ import { LiquidMarker } from "./liquid";
 
 const LINKS = [
   { href: "/stickers", label: "Stickers" },
+  { href: "/posters", label: "Posters" },
+  { href: "/clips", label: "Clips" },
   { href: "/blobbers", label: "Blobbers" },
   { href: "/prints", label: "Prints" },
   { href: "/collections", label: "Collections" },

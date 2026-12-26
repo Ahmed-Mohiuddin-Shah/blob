@@ -38,7 +38,10 @@ export async function DELETE(request: Request, ctx: Ctx) {
   }
   if (!subjectType) {
     return NextResponse.json(
-      { error: "subjectType must be sticker, sticker_sheet, or sticker_pack" },
+      {
+        error:
+          "subjectType must be sticker, poster, clip, post, post_slide, sticker_sheet, or sticker_pack",
+      },
       { status: 400 },
     );
   }

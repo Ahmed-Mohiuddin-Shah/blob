@@ -1,3 +1,4 @@
+import { LibraryModerationList } from "@/components/library-moderation-list";
 import { SearchMetaModerationList } from "@/components/search-meta-moderation-list";
 import { StickerModerationList } from "@/components/sticker-moderation-list";
 import { canManageUsers } from "@/lib/capabilities";
@@ -21,18 +22,42 @@ export default async function ProfilePendingPage() {
     accountStatus: user.accountStatus,
   });
 
-  const stickers = await prisma.sticker.findMany({
-    where: {
-      moderationStatus: MODERATION_STATUS.pendingReview,
-      ...(isAdmin ? {} : { uploadedById: user.id }),
-    },
-    orderBy: { createdAt: "desc" },
-    take: 100,
-    include: {
-      uploadedBy: { select: { displayName: true, username: true } },
-      media: { select: { kind: true } },
-    },
-  });
+  const pendingWhere = {
+    moderationStatus: MODERATION_STATUS.pendingReview,
+    ...(isAdmin ? {} : { uploadedById: user.id }),
+  };
+  const [stickers, posters, clips, posts] = await Promise.all([
+    prisma.sticker.findMany({
+      where: pendingWhere,
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: {
+        uploadedBy: { select: { displayName: true, username: true } },
+        media: { select: { kind: true } },
+      },
+    }),
+    prisma.poster.findMany({
+      where: pendingWhere,
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: { uploadedBy: { select: { displayName: true, username: true } } },
+    }),
+    prisma.clip.findMany({
+      where: pendingWhere,
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: { uploadedBy: { select: { displayName: true, username: true } } },
+    }),
+    prisma.post.findMany({
+      where: pendingWhere,
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: {
+        uploadedBy: { select: { displayName: true, username: true } },
+        slides: { orderBy: { sortOrder: "asc" }, take: 1 },
+      },
+    }),
+  ]);
 
   const searchMeta =
     isAdmin
@@ -86,6 +111,44 @@ export default async function ProfilePendingPage() {
           })}
         />
       </div>
+
+      <LibraryModerationList
+        canModerate={isAdmin}
+        items={[
+          ...posters.map((p) => ({
+            id: p.id.toString(),
+            kind: "poster" as const,
+            title: p.title,
+            href: `/posters/${p.slug}`,
+            thumbUrl: `/api/posters/${p.id}/media/thumbnail`,
+            author: p.uploadedBy.displayName || p.uploadedBy.username,
+            status: p.moderationStatus,
+            processingStatus: p.processingStatus,
+          })),
+          ...clips.map((c) => ({
+            id: c.id.toString(),
+            kind: "clip" as const,
+            title: c.title,
+            href: `/clips/${c.slug}`,
+            thumbUrl: `/api/clips/${c.id}/media/thumbnail`,
+            author: c.uploadedBy.displayName || c.uploadedBy.username,
+            status: c.moderationStatus,
+            processingStatus: c.processingStatus,
+          })),
+          ...posts.map((p) => ({
+            id: p.id.toString(),
+            kind: "post" as const,
+            title: p.title,
+            href: `/posts/${p.slug}`,
+            thumbUrl: p.slides[0]
+              ? `/api/posts/${p.id}/slides/${p.slides[0].id}/media/thumbnail`
+              : null,
+            author: p.uploadedBy.displayName || p.uploadedBy.username,
+            status: p.moderationStatus,
+            processingStatus: p.processingStatus,
+          })),
+        ]}
+      />
 
       {isAdmin ? (
         <div className="mt-14">

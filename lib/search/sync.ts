@@ -4,9 +4,13 @@ import { MEILI_INDEX } from "@/lib/meili/indexes";
 import { logMeiliError } from "@/lib/processing-log";
 import {
   buildBlobberSearchDoc,
+  buildClipSearchDoc,
   buildCollectionSearchDoc,
+  buildPostSearchDoc,
+  buildPosterSearchDoc,
   buildPrintSearchDoc,
   buildStickerSearchDoc,
+  clipSearchDocId,
   printSearchDocId,
 } from "@/lib/search/documents";
 import { prisma } from "@/lib/prisma";
@@ -97,6 +101,84 @@ export async function upsertBlobberSearch(blobberId: bigint): Promise<void> {
   const doc = await buildBlobberSearchDoc(blobberId);
   if (!doc) return;
   await meili.index(MEILI_INDEX.blobbers).addDocuments([doc]);
+}
+
+export async function deletePosterSearch(posterId: bigint): Promise<void> {
+  const meili = await ready();
+  if (!meili) return;
+  await meili
+    .index(MEILI_INDEX.posters)
+    .deleteDocument(posterId.toString())
+    .catch(() => {});
+}
+
+export async function deleteClipSearch(docId: string): Promise<void> {
+  const meili = await ready();
+  if (!meili) return;
+  await meili.index(MEILI_INDEX.clips).deleteDocument(docId).catch(() => {});
+}
+
+export async function upsertPosterSearch(posterId: bigint): Promise<void> {
+  const meili = await ready();
+  if (!meili) return;
+  const doc = await buildPosterSearchDoc(posterId);
+  if (!doc) {
+    await meili
+      .index(MEILI_INDEX.posters)
+      .deleteDocument(posterId.toString())
+      .catch(() => {});
+    return;
+  }
+  await meili.index(MEILI_INDEX.posters).addDocuments([doc]);
+}
+
+export async function upsertClipSearch(clipId: bigint): Promise<void> {
+  const meili = await ready();
+  if (!meili) return;
+  const doc = await buildClipSearchDoc(clipId);
+  if (!doc) {
+    await meili
+      .index(MEILI_INDEX.clips)
+      .deleteDocument(clipSearchDocId("clip", clipId))
+      .catch(() => {});
+    return;
+  }
+  await meili.index(MEILI_INDEX.clips).addDocuments([doc]);
+}
+
+export async function upsertPostSearch(postId: bigint): Promise<void> {
+  const meili = await ready();
+  if (!meili) return;
+  const doc = await buildPostSearchDoc(postId);
+  if (!doc) {
+    await meili
+      .index(MEILI_INDEX.clips)
+      .deleteDocument(clipSearchDocId("post", postId))
+      .catch(() => {});
+    return;
+  }
+  await meili.index(MEILI_INDEX.clips).addDocuments([doc]);
+}
+
+export function syncPosterSearch(posterId: bigint): void {
+  void upsertPosterSearch(posterId).catch((err) => {
+    console.error("upsertPosterSearch", posterId.toString(), err);
+    logMeiliError(`upsert poster ${posterId}`, err);
+  });
+}
+
+export function syncClipSearch(clipId: bigint): void {
+  void upsertClipSearch(clipId).catch((err) => {
+    console.error("upsertClipSearch", clipId.toString(), err);
+    logMeiliError(`upsert clip ${clipId}`, err);
+  });
+}
+
+export function syncPostSearch(postId: bigint): void {
+  void upsertPostSearch(postId).catch((err) => {
+    console.error("upsertPostSearch", postId.toString(), err);
+    logMeiliError(`upsert post ${postId}`, err);
+  });
 }
 
 export function syncStickerSearch(stickerId: bigint): void {

@@ -1,5 +1,7 @@
 export const MEILI_INDEX = {
   stickers: "stickers",
+  posters: "posters",
+  clips: "clips",
   collections: "collections",
   prints: "prints",
   blobbers: "blobbers",

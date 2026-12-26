@@ -7,13 +7,19 @@ import {
 } from "@/lib/stickers";
 import {
   upsertBlobberSearch,
+  upsertClipSearch,
   upsertCollectionSearch,
+  upsertPostSearch,
+  upsertPosterSearch,
   upsertPrintSearch,
   upsertStickerSearch,
 } from "@/lib/search/sync";
 
 export type ReindexResult = {
   stickers: number;
+  posters: number;
+  clips: number;
+  posts: number;
   collections: number;
   sheets: number;
   packs: number;
@@ -27,6 +33,9 @@ const BATCH = 40;
 export async function reindexCatalogSearch(): Promise<ReindexResult> {
   const result: ReindexResult = {
     stickers: 0,
+    posters: 0,
+    clips: 0,
+    posts: 0,
     collections: 0,
     sheets: 0,
     packs: 0,
@@ -57,6 +66,81 @@ export async function reindexCatalogSearch(): Promise<ReindexResult> {
       }
     }
     stickerCursor = batch[batch.length - 1]!.id;
+  }
+
+  const publicReady = {
+    moderationStatus: MODERATION_STATUS.approved,
+    visibility: VISIBILITY.public,
+    processingStatus: PROCESSING_STATUS.ready,
+  };
+
+  let posterCursor: bigint | undefined;
+  for (;;) {
+    const batch = await prisma.poster.findMany({
+      where: {
+        ...publicReady,
+        ...(posterCursor ? { id: { gt: posterCursor } } : {}),
+      },
+      orderBy: { id: "asc" },
+      take: BATCH,
+      select: { id: true },
+    });
+    if (!batch.length) break;
+    for (const row of batch) {
+      try {
+        await upsertPosterSearch(row.id);
+        result.posters += 1;
+      } catch {
+        result.errors += 1;
+      }
+    }
+    posterCursor = batch[batch.length - 1]!.id;
+  }
+
+  let clipCursor: bigint | undefined;
+  for (;;) {
+    const batch = await prisma.clip.findMany({
+      where: {
+        ...publicReady,
+        ...(clipCursor ? { id: { gt: clipCursor } } : {}),
+      },
+      orderBy: { id: "asc" },
+      take: BATCH,
+      select: { id: true },
+    });
+    if (!batch.length) break;
+    for (const row of batch) {
+      try {
+        await upsertClipSearch(row.id);
+        result.clips += 1;
+      } catch {
+        result.errors += 1;
+      }
+    }
+    clipCursor = batch[batch.length - 1]!.id;
+  }
+
+  let postCursor: bigint | undefined;
+  for (;;) {
+    const batch = await prisma.post.findMany({
+      where: {
+        ...publicReady,
+        ...(postCursor ? { id: { gt: postCursor } } : {}),
+      },
+      orderBy: { id: "asc" },
+      take: BATCH,
+      select: { id: true },
+    });
+    if (!batch.length) break;
+    for (const row of batch) {
+      try {
+        await upsertPostSearch(row.id);
+        result.posts += 1;
+      } catch {
+        result.errors += 1;
+      }
+    }
+    postCursor = batch[batch.length - 1]!.id;
   }
 
   let collectionCursor: bigint | undefined;

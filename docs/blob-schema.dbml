@@ -24,9 +24,11 @@ blobber_request_status: pending | approved | rejected | needs_edit
 social_link_type: youtube | instagram | internet | merch | other
 print_format: pdf | png
 print_status: pending | ready | failed
-collection_item_type: sticker | sticker_sheet | sticker_pack
-favorite_subject_type: sticker | collection | sticker_sheet | sticker_pack
-job_type: composition_encode | sheet_encode | pack_encode
+collection_item_type: sticker | poster | clip | post | post_slide | sticker_sheet | sticker_pack
+favorite_subject_type: sticker | poster | clip | post | collection | sticker_sheet | sticker_pack
+job_type: composition_encode | sheet_encode | pack_encode | poster_process | clip_encode | post_thumbs | search_enrich | catalog_reindex
+poster_format: png | svg
+ratio_bucket: 9:16 | 16:9 | 3:4 | 4:3 | 1:1 | 21:9 | other
 job_status: pending | leased | running | succeeded | failed
 worker_status: online | offline
 
@@ -113,6 +115,8 @@ Table landing_config {
   featured_sticker_ids bigint[] [not null, default: '[]', note: 'Ordered public sticker ids for home Featured; empty = auto latest']
   category_ids bigint[] [not null, default: '[]', note: 'Ordered category ids for home Categories; empty = first 6 roots']
   featured_sheet_ids bigint[] [not null, default: '[]', note: 'Up to 2 ordered sheet ids for the home prints section; free places = latest']
+  featured_poster_ids bigint[] [not null, default: '[]', note: 'Up to 6 ordered poster ids; empty = latest']
+  featured_clip_ids text[] [not null, default: '[]', note: 'Up to 6 clip:{id} / post:{id}; empty = latest mix']
   updated_at timestamptz [not null]
   updated_by_id bigint [null, note: 'Superadmin who last saved']
 
@@ -299,7 +303,7 @@ Table moderation_events {
 
 Table processing_logs {
   id bigserial [pk]
-  subject_type varchar(40) [not null, note: 'sticker | sticker_sheet | sticker_pack — polymorphic, NO FK']
+  subject_type varchar(40) [not null, note: 'sticker | poster | clip | post | post_slide | sticker_sheet | sticker_pack — polymorphic, NO FK']
   subject_id bigint [not null, note: 'Polymorphic — NO FK']
   subject_title varchar(220) [not null]
   message text [not null]
@@ -455,7 +459,10 @@ Ref: composition_parents.parent_composition_id > compositions.id [delete: Cascad
 
 Table attribution_claims {
   id bigserial [pk]
-  sticker_id bigint [not null]
+  sticker_id bigint [null]
+  poster_id bigint [null]
+  clip_id bigint [null]
+  post_id bigint [null]
   claimant_id bigint [not null, ref: > users.id, note: 'Signed-in user only']
   reason varchar(20) [not null, note: 'missing | mislabeled']
   contact_name varchar(200) [not null]
@@ -483,6 +490,9 @@ Table attribution_claims {
 }
 
 Ref: attribution_claims.sticker_id > stickers.id [delete: Cascade]
+Ref: attribution_claims.poster_id > posters.id [delete: Cascade]
+Ref: attribution_claims.clip_id > clips.id [delete: Cascade]
+Ref: attribution_claims.post_id > posts.id [delete: Cascade]
 Ref: attribution_claims.proposed_blobber_id > blobbers.id [delete: SetNull]
 
 Table sticker_tags {
@@ -535,7 +545,7 @@ Ref: media_assets.composition_revision_id > composition_revisions.id [delete: Se
 Table favorites {
   id bigserial [pk]
   user_id bigint [not null]
-  subject_type varchar(40) [not null, note: 'sticker | collection | sticker_sheet | sticker_pack — polymorphic, NO FK']
+  subject_type varchar(40) [not null, note: 'sticker | poster | clip | post | collection | sticker_sheet | sticker_pack — polymorphic, NO FK']
   subject_id bigint [not null, note: 'Polymorphic — NO FK']
   created_at timestamptz [not null]
 
@@ -575,7 +585,7 @@ Ref: collections.user_id > users.id [delete: Cascade]
 
 Table collection_items {
   collection_id bigint [not null]
-  subject_type varchar(40) [not null, note: 'sticker | sticker_sheet | sticker_pack — polymorphic, NO FK']
+  subject_type varchar(40) [not null, note: 'sticker | poster | clip | post | post_slide | sticker_sheet | sticker_pack — polymorphic, NO FK']
   subject_id bigint [not null, note: 'Polymorphic — NO FK']
   sort_order integer [not null, default: 0]
   added_at timestamptz [not null]
@@ -757,7 +767,7 @@ Ref: workers.api_key_id > worker_api_keys.id [delete: Cascade]
 Table jobs {
   id bigserial [pk]
   type varchar(40) [not null, note: 'composition_encode | sheet_encode | pack_encode | search_enrich | catalog_reindex']
-  subject_type varchar(40) [not null, note: 'sticker | sticker_sheet | sticker_pack | catalog — polymorphic, NO FK']
+  subject_type varchar(40) [not null, note: 'sticker | poster | clip | post | sticker_sheet | sticker_pack | catalog — polymorphic, NO FK']
   subject_id bigint [not null, note: 'Polymorphic — NO FK; catalog_reindex uses 0']
   status varchar(20) [not null, default: 'pending', note: 'pending | leased | running | succeeded | failed']
   idempotency_key varchar(120) [unique, not null]
@@ -782,3 +792,146 @@ Table jobs {
 }
 
 Ref: jobs.worker_id > workers.id [delete: SetNull]
+
+# ---------------------------------------------------------------------------
+# Posters, clips, posts
+# ---------------------------------------------------------------------------
+
+Table posters {
+  id bigserial [pk]
+  title varchar(200) [not null]
+  description text [null]
+  slug varchar(220) [unique, not null]
+  created_by bigint [not null, ref: > users.id]
+  uploaded_by bigint [not null, ref: > users.id]
+  category_id bigint [null, ref: > categories.id]
+  blobber_id bigint [null, ref: > blobbers.id]
+  source_url varchar(2048) [null]
+  visibility varchar(20) [not null, default: 'public']
+  moderation_status varchar(30) [not null, default: 'pending_review']
+  moderation_note text [null]
+  processing_status varchar(20) [not null, default: 'processing']
+  processing_error text [null]
+  original_asset_id bigint [not null, ref: > assets.id]
+  source_format varchar(10) [not null, note: 'png | svg']
+  width integer [null]
+  height integer [null]
+  ratio_bucket varchar(16) [not null]
+  thumbnail_glass_object_id uuid [null]
+  thumbnail_glass_prism_id uuid [null]
+  thumbnail_mime_type varchar(100) [null]
+  display_glass_object_id uuid [null]
+  display_glass_prism_id uuid [null]
+  display_mime_type varchar(100) [null]
+  views_count bigint [not null, default: 0]
+  downloads_count bigint [not null, default: 0]
+  likes_count bigint [not null, default: 0]
+  published_at timestamptz [null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  Note: 'Wallpaper / poster. PNG or sanitized SVG master. No composition editor.'
+}
+
+Table poster_tags {
+  poster_id bigint [not null]
+  tag_id bigint [not null]
+  indexes { (poster_id, tag_id) [pk] }
+}
+Ref: poster_tags.poster_id > posters.id [delete: Cascade]
+Ref: poster_tags.tag_id > tags.id [delete: Cascade]
+
+Table clips {
+  id bigserial [pk]
+  title varchar(200) [not null]
+  description text [null]
+  slug varchar(220) [unique, not null]
+  created_by bigint [not null, ref: > users.id]
+  uploaded_by bigint [not null, ref: > users.id]
+  category_id bigint [null, ref: > categories.id]
+  blobber_id bigint [null, ref: > blobbers.id]
+  source_url varchar(2048) [null]
+  visibility varchar(20) [not null, default: 'public']
+  moderation_status varchar(30) [not null, default: 'pending_review']
+  moderation_note text [null]
+  processing_status varchar(20) [not null, default: 'processing']
+  processing_error text [null]
+  original_asset_id bigint [not null, ref: > assets.id]
+  width integer [null]
+  height integer [null]
+  duration_ms integer [null]
+  has_audio boolean [not null, default: false]
+  playback_glass_object_id uuid [null]
+  playback_glass_prism_id uuid [null]
+  playback_mime_type varchar(100) [null]
+  playback_size_bytes bigint [null]
+  thumbnail_glass_object_id uuid [null]
+  thumbnail_glass_prism_id uuid [null]
+  thumbnail_mime_type varchar(100) [null]
+  views_count bigint [not null, default: 0]
+  downloads_count bigint [not null, default: 0]
+  likes_count bigint [not null, default: 0]
+  published_at timestamptz [null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  Note: 'Native-ratio video. Playback MP4 + first-frame thumbnail.'
+}
+
+Table clip_tags {
+  clip_id bigint [not null]
+  tag_id bigint [not null]
+  indexes { (clip_id, tag_id) [pk] }
+}
+Ref: clip_tags.clip_id > clips.id [delete: Cascade]
+Ref: clip_tags.tag_id > tags.id [delete: Cascade]
+
+Table posts {
+  id bigserial [pk]
+  title varchar(200) [not null]
+  description text [null]
+  slug varchar(220) [unique, not null]
+  created_by bigint [not null, ref: > users.id]
+  uploaded_by bigint [not null, ref: > users.id]
+  category_id bigint [null, ref: > categories.id]
+  blobber_id bigint [null, ref: > blobbers.id]
+  source_url varchar(2048) [null]
+  visibility varchar(20) [not null, default: 'public']
+  moderation_status varchar(30) [not null, default: 'pending_review']
+  moderation_note text [null]
+  processing_status varchar(20) [not null, default: 'processing']
+  processing_error text [null]
+  views_count bigint [not null, default: 0]
+  downloads_count bigint [not null, default: 0]
+  likes_count bigint [not null, default: 0]
+  published_at timestamptz [null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  Note: '1–20 still slides. Cover = slide 1. Likes apply to the whole post.'
+}
+
+Table post_tags {
+  post_id bigint [not null]
+  tag_id bigint [not null]
+  indexes { (post_id, tag_id) [pk] }
+}
+Ref: post_tags.post_id > posts.id [delete: Cascade]
+Ref: post_tags.tag_id > tags.id [delete: Cascade]
+
+Table post_slides {
+  id bigserial [pk]
+  post_id bigint [not null, ref: > posts.id]
+  sort_order integer [not null]
+  original_asset_id bigint [not null, ref: > assets.id]
+  mime_type varchar(100) [not null]
+  width integer [null]
+  height integer [null]
+  size_bytes bigint [not null, default: 0]
+  thumbnail_glass_object_id uuid [null]
+  thumbnail_glass_prism_id uuid [null]
+  thumbnail_mime_type varchar(100) [null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes { (post_id, sort_order) [unique] }
+}

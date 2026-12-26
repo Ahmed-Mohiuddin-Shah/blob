@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
-import { StickerCreateForm } from "@/components/sticker-create-form";
+import { UploadPicker } from "@/components/upload-picker";
 import { canUpload } from "@/lib/capabilities";
 import { prisma } from "@/lib/prisma";
 import { requireSessionUser } from "@/lib/require-user";
 
-export const metadata = { title: "Create a sticker" };
+export const metadata = { title: "Create" };
 
 export default async function UploadPage() {
   const { user } = await requireSessionUser();
@@ -18,7 +18,7 @@ export default async function UploadPage() {
   });
 
   return (
-    <StickerCreateForm
+    <UploadPicker
       categories={categories.map((c) => ({
         id: c.id.toString(),
         name: c.name,

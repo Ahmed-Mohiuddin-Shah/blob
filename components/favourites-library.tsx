@@ -97,8 +97,8 @@ export function FavouritesLibrary({ initialQ }: { initialQ: string }) {
     <div>
       <h1 className="section-title">Favourites</h1>
       <p className="mt-1 text-sm text-secondary">
-        Private bookmarks — stickers, collections, sheets, and packs you want to
-        find again.
+        Private bookmarks — stickers, posters, clips, posts, collections,
+        sheets, and packs you want to find again.
       </p>
 
       <form onSubmit={submit} className="mt-6 max-w-md">

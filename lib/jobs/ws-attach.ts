@@ -17,7 +17,12 @@ import { prisma } from "@/lib/prisma";
 const WS_PATH = "/api/workers/ws";
 
 /** Jobs that only run in the Next process — never register on remote workers. */
-const APP_LOCAL_JOB_TYPES = new Set<string>([JOB_TYPE.catalogReindex]);
+const APP_LOCAL_JOB_TYPES = new Set<string>([
+  JOB_TYPE.catalogReindex,
+  JOB_TYPE.posterProcess,
+  JOB_TYPE.clipEncode,
+  JOB_TYPE.postThumbs,
+]);
 
 function parseCapabilities(raw: unknown): Set<string> {
   const allowed = new Set<string>(JOB_TYPES);

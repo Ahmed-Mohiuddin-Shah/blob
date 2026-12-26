@@ -14,6 +14,7 @@ type Props = {
   defaults?: { contactName: string; contactEmail: string };
   initialBlobber?: BlobberPick | null;
   alreadyPending?: boolean;
+  endpoint?: string;
 };
 
 export function AttributionClaimForm({
@@ -23,6 +24,7 @@ export function AttributionClaimForm({
   defaults,
   initialBlobber = null,
   alreadyPending,
+  endpoint,
 }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -91,7 +93,7 @@ export function AttributionClaimForm({
       message: String(fd.get("message") ?? ""),
     };
     try {
-      const res = await fetch(`/api/stickers/${stickerId}/attribution-claims`, {
+      const res = await fetch(endpoint ?? `/api/stickers/${stickerId}/attribution-claims`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

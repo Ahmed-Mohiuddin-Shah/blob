@@ -116,6 +116,8 @@ export async function ensureMeiliIndexes(): Promise<boolean> {
     const imageEmbedder = multimodalEmbedderSettings();
 
     await meili.createIndex(MEILI_INDEX.stickers, { primaryKey: "id" }).catch(() => {});
+    await meili.createIndex(MEILI_INDEX.posters, { primaryKey: "id" }).catch(() => {});
+    await meili.createIndex(MEILI_INDEX.clips, { primaryKey: "id" }).catch(() => {});
     await meili.createIndex(MEILI_INDEX.collections, { primaryKey: "id" }).catch(() => {});
     await meili.createIndex(MEILI_INDEX.prints, { primaryKey: "id" }).catch(() => {});
     await meili.createIndex(MEILI_INDEX.blobbers, { primaryKey: "id" }).catch(() => {});
@@ -162,6 +164,23 @@ export async function ensureMeiliIndexes(): Promise<boolean> {
         cats: ["cat"],
       },
     });
+
+    const librarySearch = {
+      searchableAttributes: ["title", "description", "tags", "category", "blobber"],
+      filterableAttributes: ["kind", "ratioBucket", "hasAudio"],
+      sortableAttributes: ["likesCount", "publishedAt", "createdAt"],
+      rankingRules: [
+        "words",
+        "typo",
+        "proximity",
+        "attribute",
+        "sort",
+        "exactness",
+        "likesCount:desc",
+      ],
+    };
+    await meili.index(MEILI_INDEX.posters).updateSettings(librarySearch);
+    await meili.index(MEILI_INDEX.clips).updateSettings(librarySearch);
 
     await meili.index(MEILI_INDEX.collections).updateSettings({
       searchableAttributes: ["name", "description", "memberText"],
@@ -241,7 +260,12 @@ export async function ensureMeiliIndexes(): Promise<boolean> {
       }
     }
     if (memberText) {
-      for (const uid of [MEILI_INDEX.collections, MEILI_INDEX.prints]) {
+      for (const uid of [
+        MEILI_INDEX.collections,
+        MEILI_INDEX.prints,
+        MEILI_INDEX.posters,
+        MEILI_INDEX.clips,
+      ]) {
         try {
           await applyEmbedder(uid, MEILI_EMBEDDER.text, memberText);
         } catch (err) {

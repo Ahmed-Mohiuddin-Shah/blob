@@ -2,7 +2,6 @@
  * This control-plane process's presence row in app_instances.
  */
 
-import { randomBytes } from "crypto";
 import { hostname as osHostname } from "os";
 import {
   APP_INSTANCE_STATUS,
@@ -21,16 +20,22 @@ type BootState = {
   timer?: NodeJS.Timeout;
 };
 
+/** Stable process id: APP_INSTANCE_ID, else hostname. No random suffix. */
+export function resolveAppInstanceId(
+  envId = process.env.APP_INSTANCE_ID,
+  host = osHostname(),
+): string {
+  const fromEnv = envId?.trim().slice(0, 64);
+  if (fromEnv) return fromEnv;
+  return host.trim().slice(0, 64) || "app";
+}
+
 function boot(): BootState {
   const g = globalThis as unknown as { __blobAppInstance?: BootState };
   if (!g.__blobAppInstance) {
     const host = osHostname().slice(0, 120);
-    const fromEnv = process.env.APP_INSTANCE_ID?.trim().slice(0, 64);
-    const id =
-      fromEnv ||
-      `${host.slice(0, 48)}-${randomBytes(4).toString("hex")}`.slice(0, 64);
     g.__blobAppInstance = {
-      id,
+      id: resolveAppInstanceId(process.env.APP_INSTANCE_ID, host),
       hostname: host,
       version: (
         process.env.APP_VERSION ||
@@ -118,6 +123,17 @@ export type AppInstanceRow = {
 export async function listAppInstances(): Promise<AppInstanceRow[]> {
   const selfId = getAppInstanceId();
   const now = Date.now();
+  // Drop dead random-id rows from older boots so Control plane stays one live id.
+  await prisma.appInstance
+    .deleteMany({
+      where: {
+        id: { not: selfId },
+        lastHeartbeatAt: { lt: new Date(now - onlineSeconds() * 1000) },
+      },
+    })
+    .catch(() => {
+      /* list still works if prune fails */
+    });
   const rows = await prisma.appInstance.findMany({
     orderBy: { lastHeartbeatAt: "desc" },
     take: 50,

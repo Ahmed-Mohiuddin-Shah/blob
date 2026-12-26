@@ -23,13 +23,19 @@ import {
 import {
   WHATSAPP_OG_MAX_BYTES,
   maxBytesForMime,
-  maxDurationMsForKind,
   MEDIA_ASSET_STATUS,
   MEDIA_KIND,
   mimeToExt,
   primaryMediaKind,
   PROCESSING_STATUS,
 } from "@/lib/stickers";
+import {
+  dropLeftoverVideoIfMuteGif,
+  maxBytesForStickerMime,
+  sourceHasAudioStream,
+  stickerEncodeDurationMs,
+  stickerWantsMuteGif,
+} from "@/lib/mute-gif";
 import { encodeWhatsAppOg } from "@/lib/whatsapp-og-encode";
 
 // napi Image is CanvasImageSource-compatible at runtime; DOM typings disagree.
@@ -126,9 +132,15 @@ async function processComposition(stickerId: bigint): Promise<void> {
     return fail(stickerId, sticker.title, "Missing composition revision");
   }
 
-  const maxDurationMs = maxDurationMsForKind(
-    primaryMediaKind(revision.documentJson),
-  );
+  const hasAudioStream = await sourceHasAudioStream(revision.documentJson);
+  const muteGif = stickerWantsMuteGif({
+    documentJson: revision.documentJson,
+    hasAudioStream,
+  });
+  const maxDurationMs = stickerEncodeDurationMs({
+    kind: primaryMediaKind(revision.documentJson),
+    muteGif,
+  });
   const durationOpts =
     maxDurationMs != null ? { maxDurationMs } : undefined;
 
@@ -193,18 +205,26 @@ async function processComposition(stickerId: bigint): Promise<void> {
     );
 
     const mimes = encoded.meta.mimeTypes;
-    assertDerivativeBudget("image", encoded.exports.full, maxBytesForMime(mimes.full));
-    assertDerivativeBudget("chat", encoded.exports.chat, maxBytesForMime(mimes.chat));
+    assertDerivativeBudget(
+      "image",
+      encoded.exports.full,
+      maxBytesForMime(mimes.full, muteGif),
+    );
+    assertDerivativeBudget(
+      "chat",
+      encoded.exports.chat,
+      maxBytesForMime(mimes.chat, muteGif),
+    );
     assertDerivativeBudget(
       "thumbnail",
       encoded.exports.thumbnail,
-      maxBytesForMime(mimes.thumbnail),
+      maxBytesForMime(mimes.thumbnail, muteGif),
     );
     if (encoded.exports.gif) {
       assertDerivativeBudget(
         "gif",
         encoded.exports.gif,
-        maxBytesForMime(mimes.gif ?? "image/gif"),
+        maxBytesForStickerMime(mimes.gif ?? "image/gif", muteGif),
       );
     }
     if (encoded.exports.video) {
@@ -289,7 +309,7 @@ async function processComposition(stickerId: bigint): Promise<void> {
         ext: "gif",
       });
     }
-    if (encoded.exports.video) {
+    if (encoded.exports.video && !(muteGif && encoded.exports.gif)) {
       kinds.push({
         kind: MEDIA_KIND.video,
         bytes: encoded.exports.video,
@@ -378,6 +398,11 @@ async function processComposition(stickerId: bigint): Promise<void> {
         },
       });
     }
+
+    await dropLeftoverVideoIfMuteGif(stickerId, {
+      muteGif,
+      gifReady: !!encoded.exports.gif,
+    });
 
     if (encoded.exports.gif || encoded.exports.video) {
       try {

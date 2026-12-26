@@ -7,7 +7,7 @@ import {
 import {
   getCatalogReindexStats,
   getJobQueueStats,
-  probeMeili,
+  probeConnections,
 } from "@/lib/jobs/ops-stats";
 import { dbHasCapable } from "@/lib/jobs/presence";
 import {
@@ -20,15 +20,17 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  let dbOk = false;
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    dbOk = true;
-  } catch {
-    dbOk = false;
-  }
-
-  const meili = await probeMeili();
+  const connections = await probeConnections();
+  const postgres = connections.find((c) => c.name === "Postgres")!;
+  const redis = connections.find((c) => c.name === "Redis")!;
+  const meiliRow = connections.find((c) => c.name === "Meilisearch")!;
+  const dbOk = postgres.ok === true;
+  const meili = {
+    configured: meiliRow.configured,
+    host: meiliRow.host,
+    ok: meiliRow.ok,
+    latencyMs: meiliRow.latencyMs,
+  };
   const ok = dbOk;
   const now = Date.now();
   const since = new Date(now - onlineSeconds() * 1000);
@@ -71,7 +73,10 @@ export async function GET() {
   const body = {
     ok,
     db: dbOk,
+    postgres,
+    redis,
     meili,
+    connections,
     reindex,
     appInstanceId: getAppInstanceId(),
     onlineWindowSeconds: onlineSeconds(),

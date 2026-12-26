@@ -322,15 +322,27 @@ async function runComposition(
   );
 
   const mimes = encoded.meta.mimeTypes;
-  assertBudget("image", encoded.exports.full, maxBytesForMime(mimes.full));
-  assertBudget("chat", encoded.exports.chat, maxBytesForMime(mimes.chat));
+  assertBudget(
+    "image",
+    encoded.exports.full,
+    maxBytesForMime(mimes.full, !!payload.muteGif),
+  );
+  assertBudget(
+    "chat",
+    encoded.exports.chat,
+    maxBytesForMime(mimes.chat, !!payload.muteGif),
+  );
   assertBudget(
     "thumbnail",
     encoded.exports.thumbnail,
-    maxBytesForMime(mimes.thumbnail),
+    maxBytesForMime(mimes.thumbnail, !!payload.muteGif),
   );
   if (encoded.exports.gif) {
-    assertBudget("gif", encoded.exports.gif, maxBytesForMime(mimes.gif ?? "image/gif"));
+    assertBudget(
+      "gif",
+      encoded.exports.gif,
+      maxBytesForMime(mimes.gif ?? "image/gif", !!payload.muteGif),
+    );
   }
   if (encoded.exports.video) {
     assertBudget(
@@ -389,7 +401,7 @@ async function runComposition(
       ext: "gif",
     });
   }
-  if (encoded.exports.video) {
+  if (encoded.exports.video && !(payload.muteGif && encoded.exports.gif)) {
     kinds.push({
       kind: MEDIA_KIND.video,
       bytes: encoded.exports.video,
