@@ -45,3 +45,13 @@ export async function probeDurationSec(
   const { stderr } = await run(ffmpeg, ["-i", path]);
   return Math.max(0.1, parseDurationSec(stderr) ?? 1);
 }
+
+/**
+ * Some apps write "reserved" as the colour matrix. Players ignore it, but FFmpeg
+ * refuses to convert such frames. Options to put before `-i` so it is read as
+ * "not specified". Takes what `ffmpeg -i` printed about the file.
+ */
+export function colourFixArgs(stderr: string): string[] {
+  const codec = /Video: (h264|hevc)\b[^\n]*\((?:tv|pc), reserved\b/.exec(stderr)?.[1];
+  return codec ? ["-bsf:v", `${codec}_metadata=matrix_coefficients=2`] : [];
+}
