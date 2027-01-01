@@ -158,7 +158,7 @@ function SupportNote({ onShowCats }: { onShowCats?: () => void }) {
           </p>
           <button
             type="button"
-            className="btn btn-quiet inline-flex items-center gap-2"
+            className="btn bg-background inline-flex items-center gap-2"
             onClick={onShowCats}
           >
             <CatFace />

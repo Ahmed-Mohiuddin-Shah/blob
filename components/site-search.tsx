@@ -216,6 +216,8 @@ export function SiteSearch({
   const [doneLabel, setDoneLabel] = useState("Thought for");
   const [thoughtFailed, setThoughtFailed] = useState(false);
   const [showThought, setShowThought] = useState(false);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [endedAt, setEndedAt] = useState<number | null>(null);
 
   const canVisual = allowed.has("visual");
   const canAgent = allowed.has("agent");
@@ -240,8 +242,15 @@ export function SiteSearch({
     return () => clearTimeout(t);
   }, [q]);
 
-  function beginThought(nextMode: string) {
-    setAnswer(null);
+  function beginThought(nextMode: string, sameQuery = false) {
+    // Load more and the result tabs keep the helpline link on the page.
+    setAnswer((prev) =>
+      sameQuery && prev?.supportNote
+        ? { message: "", actions: [], supportNote: true }
+        : null,
+    );
+    setStartedAt(performance.now());
+    setEndedAt(null);
     setShowThought(true);
     setThoughtFailed(false);
     setThoughtLabel(
@@ -262,6 +271,7 @@ export function SiteSearch({
     hitCount: number;
     fallback?: boolean;
   }) {
+    setEndedAt(performance.now());
     const eng = opts.engineName || "search";
     const prismaFallback = eng === "prisma";
     const failed = Boolean(opts.fallback || prismaFallback);
@@ -392,6 +402,7 @@ export function SiteSearch({
         setError(e instanceof Error ? e.message : "Search failed");
         setHits([]);
         setThoughtFailed(true);
+        setEndedAt(performance.now());
         setDoneLabel("Oop — search tripped");
         setSteps((prev) => [
           ...prev.map((s) => ({ ...s, done: true })),
@@ -445,7 +456,7 @@ export function SiteSearch({
     url.set("mode", nextMode);
     if (nextScope !== SEARCH_SCOPE.all) url.set("scope", nextScope);
     router.replace(`/search?${url.toString()}`);
-    beginThought(nextMode);
+    beginThought(nextMode, nextQ === params.get("q"));
     startTransition(async () => {
       try {
         const qs = new URLSearchParams({
@@ -476,6 +487,7 @@ export function SiteSearch({
         setError(e instanceof Error ? e.message : "Search failed");
         setHits([]);
         setThoughtFailed(true);
+        setEndedAt(performance.now());
         setDoneLabel("Oop — search tripped");
         setSteps((prev) => [
           ...prev.map((s) => ({ ...s, done: true })),
@@ -639,6 +651,8 @@ export function SiteSearch({
             label={thoughtLabel}
             doneLabel={doneLabel}
             steps={steps}
+            startedAt={startedAt}
+            endedAt={endedAt}
           />
         </div>
       ) : null}

@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { getSession } from "@/lib/auth";
 import { canManageAdmins } from "@/lib/capabilities";
 import { prisma } from "@/lib/prisma";
+import { setResultsWithSupportNote } from "@/lib/search/config";
 import {
   LLM_PROMPT_KEY,
   loadPromptFormBodies,
@@ -116,6 +117,20 @@ export async function applySearchPromptsAction(
     return {
       error: err instanceof Error ? err.message : "Apply failed",
     };
+  }
+}
+
+export async function applySupportNoteAction(
+  _prev: PromptApplyState,
+  formData: FormData,
+): Promise<PromptApplyState> {
+  const user = await requireSuperadminUser();
+  if (!user) return { error: "Forbidden" };
+  try {
+    await setResultsWithSupportNote(formData.get("showResults") === "1", user.id);
+    return { ok: true };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Save failed" };
   }
 }
 

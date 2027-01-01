@@ -15,6 +15,7 @@ import {
   type AgentPlan,
 } from "@/lib/search/agent-tools";
 import type { ProposedAction } from "@/lib/search/agent-types";
+import { resultsWithSupportNote } from "@/lib/search/config";
 import { CONTENT_TYPES } from "@/lib/search/filters";
 import { prepareSearchMedia, type SearchMediaIn } from "@/lib/search/prepare-media";
 import type { ResolvedSearchPrompts } from "@/lib/search/prompt-defaults";
@@ -196,11 +197,11 @@ export async function runAgentSearch(opts: {
     }
 
     // No text search happened, so search the user's own words. Keep any reply:
-    // it can matter more than the results. Someone in distress gets the note
-    // alone: matching their words could turn up dark jokes.
-    const planFallback = !ctx.answer && !ctx.plan && !ctx.supportNote;
-    if (planFallback) {
-      step("agent shrugged; searching your words as-is…");
+    // it can matter more than the results.
+    const showHits = !ctx.supportNote || (await resultsWithSupportNote());
+    const neverSearched = !ctx.answer && !ctx.plan;
+    if (neverSearched && showHits) {
+      if (!ctx.supportNote) step("agent shrugged; searching your words as-is…");
       recordHits(
         ctx,
         await meiliFederatedSearch({
@@ -214,14 +215,17 @@ export async function runAgentSearch(opts: {
     return {
       plan: ctx.plan ?? { q: userQ, mode: "hybrid", filter: "" },
       engine: ctx.engine,
-      hits: ctx.answer?.hits ?? mergeRrfHits(ctx.lists, DEFAULT_RESULTS),
+      hits: showHits
+        ? (ctx.answer?.hits ?? mergeRrfHits(ctx.lists, DEFAULT_RESULTS))
+        : [],
       message: ctx.answer?.message ?? message,
       actions: ctx.actions,
       supportNote: ctx.supportNote,
-      facetDistribution: ctx.facets,
+      facetDistribution: showHits ? ctx.facets : undefined,
       thoughtSteps: [],
       usedTools,
-      planFallback,
+      // With the note, not searching was the right call, not a failure.
+      planFallback: neverSearched && !ctx.supportNote,
       usedVisual: Boolean(media),
       processedImage,
     };

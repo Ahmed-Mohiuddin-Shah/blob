@@ -462,7 +462,7 @@ export const AGENT_TOOLS: AgentTool[] = [
       ctx.supportNote = true;
       return {
         ok: true,
-        note: "Shown with your message, above the results. Keep your message kind and short, and give no phone numbers. The page already offers cute cats with a button, so ask no questions and offer nothing. Search only if the user asked for something to look at.",
+        note: "Shown with your message, above the results. Keep your message kind and short, and give no phone numbers. The page already offers cute cats with a button, so ask no questions and offer nothing.",
       };
     },
   },

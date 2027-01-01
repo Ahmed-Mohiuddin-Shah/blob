@@ -287,6 +287,18 @@ model DeepLinkConfig {
   @@map("deep_link_config")
 }
 
+/// Singleton search settings.
+model SearchConfig {
+  id                     BigInt   @id @default(autoincrement())
+  key                    String   @unique @default("default") @db.VarChar(32)
+  /// Show search results under the agent's support note.
+  resultsWithSupportNote Boolean  @default(true) @map("results_with_support_note")
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedById            BigInt?  @map("updated_by_id")
+
+  @@map("search_config")
+}
+
 model Category {
   id          BigInt    @id @default(autoincrement())
   parentId    BigInt?   @map("parent_id")

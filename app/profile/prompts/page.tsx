@@ -1,10 +1,15 @@
 import { PromptsAdmin } from "@/components/prompts-admin";
+import { SupportNoteSetting } from "@/components/support-note-setting";
 import { requireSuperadmin } from "@/lib/require-user";
+import { resultsWithSupportNote } from "@/lib/search/config";
 import { loadPromptFormBodies } from "@/lib/search/prompts";
 
 export default async function ProfilePromptsPage() {
   await requireSuperadmin();
-  const bodies = await loadPromptFormBodies();
+  const [bodies, showResults] = await Promise.all([
+    loadPromptFormBodies(),
+    resultsWithSupportNote(),
+  ]);
 
   return (
     <div>
@@ -14,8 +19,9 @@ export default async function ProfilePromptsPage() {
         photo or query before applying — workers pick up applied prompts on the
         next enrich job.
       </p>
-      <div className="mt-8">
+      <div className="mt-8 space-y-8">
         <PromptsAdmin initial={bodies} />
+        <SupportNoteSetting initial={showResults} />
       </div>
     </div>
   );

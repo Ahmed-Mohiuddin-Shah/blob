@@ -4,6 +4,7 @@ import type { FederatedHit } from "@/lib/search/query";
 const search = vi.fn();
 const findCollection = vi.fn();
 const log = vi.fn();
+const config = vi.fn();
 
 vi.mock("@/lib/search/query", async (original) => ({
   ...(await original<typeof import("@/lib/search/query")>()),
@@ -12,6 +13,7 @@ vi.mock("@/lib/search/query", async (original) => ({
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     llmPrompt: { findUnique: async () => null },
+    searchConfig: { findUnique: async () => config() },
     processingLog: { create: async (a: unknown) => log(a) },
     collection: {
       findFirst: (...a: unknown[]) => findCollection(...a),
@@ -50,6 +52,7 @@ beforeEach(() => {
   turns = [];
   search.mockReset();
   log.mockReset();
+  config.mockReset();
   findCollection.mockReset();
   search.mockResolvedValue({ engine: "meili", hits: [hit("1"), hit("2")] });
   vi.stubEnv("OLLAMA_BASE_URL", "http://ollama.test");
@@ -199,10 +202,23 @@ describe("search agent", () => {
     expect(out.supportNote).toBe(true);
     expect(out.message).toBe("I'm sorry it's this hard right now.");
 
-    // No search on words like these, and it isn't a failure.
-    expect(search).not.toHaveBeenCalled();
+    // Results still show, and not searching isn't a failure.
+    expect(out.hits).toHaveLength(2);
     expect(out.planFallback).toBe(false);
     expect(log).not.toHaveBeenCalled();
+
+    // An admin can show the note alone.
+    search.mockClear();
+    config.mockReturnValue({ resultsWithSupportNote: false });
+    turns = [[{ name: "show_support_note", arguments: {} }], "Take care."];
+    const alone = await run("i can't do this anymore");
+    expect(alone).toMatchObject({ supportNote: true, hits: [], message: "Take care." });
+    expect(search).not.toHaveBeenCalled();
+
+    // A settings failure never costs the note.
+    config.mockRejectedValue(new Error("db down"));
+    turns = [[{ name: "show_support_note", arguments: {} }], "Take care."];
+    expect(await run("i can't do this anymore")).toMatchObject({ supportNote: true });
 
     // The note survives the model failing afterwards.
     turns = [[{ name: "show_support_note", arguments: {} }]];
