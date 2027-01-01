@@ -108,22 +108,65 @@ function Suggestion({ action }: { action: ProposedAction }) {
   );
 }
 
-/** Fixed wording: the agent decides when to show it, never what it says. */
-function SupportNote() {
+function CatFace() {
   return (
-    <p className="text-foreground">
-      If you or someone you know is having a hard time, you don&apos;t have to
-      handle it alone. You can find a free helpline in your country at{" "}
-      <a
-        href="https://findahelpline.com"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="font-semibold underline"
-      >
-        findahelpline.com
-      </a>
-      . If anyone is in danger right now, call your local emergency number.
-    </p>
+    <svg viewBox="0 0 32 32" className="size-7 shrink-0" aria-hidden>
+      <path
+        d="M5 4.5c0-1.2 1.4-1.8 2.3-1L12 7.6a14 14 0 0 1 8 0l4.7-4.1c.9-.8 2.3-.2 2.3 1V17c0 6-4.9 10.5-11 10.5S5 23 5 17Z"
+        fill="#fdaf26"
+      />
+      <path d="M7.5 7v4.5L11 9.2ZM24.5 7v4.5L21 9.2Z" fill="#ff8fb5" />
+      <circle cx="11.5" cy="16" r="1.9" fill="#1a1a1a" />
+      <circle cx="20.5" cy="16" r="1.9" fill="#1a1a1a" />
+      <circle cx="12.2" cy="15.3" r=".6" fill="#fff" />
+      <circle cx="21.2" cy="15.3" r=".6" fill="#fff" />
+      <ellipse cx="8.8" cy="19.5" rx="1.7" ry="1" fill="#ff8fb5" />
+      <ellipse cx="23.2" cy="19.5" rx="1.7" ry="1" fill="#ff8fb5" />
+      <path d="M14.8 18.6h2.4L16 20Z" fill="#ff2e7a" />
+      <path
+        d="M16 20c0 2.2-3 2.4-3.4.6M16 20c0 2.2 3 2.4 3.4.6"
+        fill="none"
+        stroke="#1a1a1a"
+        strokeWidth="1"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** Fixed wording: the agent decides when to show it, never what it says. */
+function SupportNote({ onShowCats }: { onShowCats?: () => void }) {
+  return (
+    <>
+      <p className="text-foreground">
+        If you or someone you know is having a hard time, you don&apos;t have to
+        handle it alone. You can find a free helpline in your country at{" "}
+        <a
+          href="https://findahelpline.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold underline"
+        >
+          findahelpline.com
+        </a>
+        . If anyone is in danger right now, call your local emergency number.
+      </p>
+      {onShowCats ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-foreground">
+            Would some cute cats help for a moment?
+          </p>
+          <button
+            type="button"
+            className="btn btn-quiet inline-flex items-center gap-2"
+            onClick={onShowCats}
+          >
+            <CatFace />
+            Yes, show me cats
+          </button>
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -132,10 +175,13 @@ export function AgentSuggestions({
   message,
   actions,
   supportNote,
+  onShowCats,
 }: {
   message: string;
   actions: ProposedAction[];
   supportNote: boolean;
+  /** Leave out to hide the cat button. */
+  onShowCats?: () => void;
 }) {
   if (!message && !actions.length && !supportNote) return null;
   return (
@@ -144,7 +190,7 @@ export function AgentSuggestions({
       aria-live="polite"
     >
       {message ? <p className="text-foreground">{message}</p> : null}
-      {supportNote ? <SupportNote /> : null}
+      {supportNote ? <SupportNote onShowCats={onShowCats} /> : null}
       {actions.length ? (
         <ul className="space-y-4">
           {actions.map((a, i) => (

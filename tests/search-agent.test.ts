@@ -199,6 +199,11 @@ describe("search agent", () => {
     expect(out.supportNote).toBe(true);
     expect(out.message).toBe("I'm sorry it's this hard right now.");
 
+    // No search on words like these, and it isn't a failure.
+    expect(search).not.toHaveBeenCalled();
+    expect(out.planFallback).toBe(false);
+    expect(log).not.toHaveBeenCalled();
+
     // The note survives the model failing afterwards.
     turns = [[{ name: "show_support_note", arguments: {} }]];
     expect((await run("i can't do this anymore")).supportNote).toBe(true);

@@ -489,6 +489,18 @@ export function SiteSearch({
     });
   }
 
+  /** From the support note. A plain search, so no wait for the model. */
+  function showCats() {
+    const nextMode = allowed.has("hybrid") ? "hybrid" : fallback;
+    clearImage();
+    setQ("cute cats");
+    setMode(nextMode);
+    setScope(SEARCH_SCOPE.all);
+    runSearch("cute cats", nextMode, SEARCH_SCOPE.all);
+    // Keep the helpline link on the page; starting a search clears it.
+    setAnswer({ message: "", actions: [], supportNote: true });
+  }
+
   function runVisualSearch(media: ImageHandoff, textQ = q) {
     if (!canVisual) {
       setError("Visual search requires a member account");
@@ -719,7 +731,12 @@ export function SiteSearch({
         </p>
       ) : null}
 
-      {answer && !pending ? <AgentSuggestions {...answer} /> : null}
+      {answer && !pending ? (
+        <AgentSuggestions
+          {...answer}
+          onShowCats={mode === "agent" ? showCats : undefined}
+        />
+      ) : null}
 
       {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
 
@@ -813,7 +830,10 @@ export function SiteSearch({
         </div>
       ) : null}
 
-      {!pending && !hits.length && (q || mode === "visual") ? (
+      {!pending &&
+      !hits.length &&
+      !answer?.supportNote &&
+      (q || mode === "visual") ? (
         <p className="mt-12 text-center text-secondary">No results.</p>
       ) : null}
     </div>

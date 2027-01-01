@@ -162,7 +162,7 @@ export async function runAgentSearch(opts: {
         messages.push(turn.message);
         if (!turn.toolCalls.length) {
           message = cleanMessage(turn.content);
-          if (!ctx.plan) {
+          if (!ctx.plan && !ctx.supportNote) {
             // No query text here: people type personal things into search.
             logSearchError(
               "agent didn't search",
@@ -196,8 +196,9 @@ export async function runAgentSearch(opts: {
     }
 
     // No text search happened, so search the user's own words. Keep any reply:
-    // it can matter more than the results.
-    const planFallback = !ctx.answer && !ctx.plan;
+    // it can matter more than the results. Someone in distress gets the note
+    // alone: matching their words could turn up dark jokes.
+    const planFallback = !ctx.answer && !ctx.plan && !ctx.supportNote;
     if (planFallback) {
       step("agent shrugged; searching your words as-is…");
       recordHits(
