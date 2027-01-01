@@ -15,28 +15,11 @@ import type {
   CompositionJobPayload,
   JobPayload,
   PackJobPayload,
-  SearchEnrichJobPayload,
   SheetJobPayload,
 } from "../lib/jobs/payload-types";
 import { JOB_TYPE } from "../lib/jobs/types";
 import { ensureNodeCanvas } from "../lib/node-canvas";
-import { visionImageBase64 } from "../lib/search/vision-image";
-import {
-  defaultResolvedMetaPrompts,
-  structurePromptFromResolved,
-  visionJsonPromptFromResolved,
-  type ResolvedMetaPrompts,
-} from "../lib/search/prompt-defaults";
-import {
-  describePromptFromResolved,
-  isSparseEnrich,
-  parseVisionEnrichResult,
-} from "../lib/search/vision-parse";
-import {
-  isOllamaRepeatLimitError,
-  ollamaChatOptions,
-  type OllamaChatOptions,
-} from "../lib/ollama/client";
+import { runEnrich } from "../lib/search/enrich-run";
 import { encodeWhatsAppOg } from "../lib/whatsapp-og-encode";
 import {
   MAX_OG_BYTES,
@@ -72,12 +55,15 @@ export async function runWorkerJob(
   glassUrl: string,
   glassKey: string,
 ): Promise<unknown> {
-  if (payload.kind === JOB_TYPE.searchEnrich) {
-    return runSearchEnrich(payload, glassUrl, glassKey);
+  const glass = glassClient(glassUrl, glassKey);
+  if ("subject" in payload) {
+    return runEnrich(payload, async (objectId) => {
+      const res = await glass.objects.download(objectId);
+      return Buffer.from(await res.arrayBuffer());
+    });
   }
 
   ensureNodeCanvas();
-  const glass = glassClient(glassUrl, glassKey);
 
   if (payload.kind === JOB_TYPE.compositionEncode) {
     return runComposition(payload, glass);
@@ -91,176 +77,6 @@ export async function runWorkerJob(
   throw new Error(
     `Job type ${payload.kind} is app-local only and cannot run on remote workers`,
   );
-}
-
-async function ollamaChatWorker(opts: {
-  base: string;
-  headers: Record<string, string>;
-  model: string;
-  content: string;
-  images?: string[];
-  options?: OllamaChatOptions;
-}): Promise<string> {
-  const opt = opts.options ?? ollamaChatOptions("describe");
-  const chatRes = await fetch(`${opts.base}/api/chat`, {
-    method: "POST",
-    headers: opts.headers,
-    body: JSON.stringify({
-      model: opts.model,
-      stream: false,
-      messages: [
-        {
-          role: "user",
-          content: opts.content,
-          ...(opts.images?.length ? { images: opts.images } : {}),
-        },
-      ],
-      options: {
-        num_predict: opt.numPredict ?? 220,
-        temperature: opt.temperature ?? 0.2,
-        repeat_penalty: opt.repeatPenalty ?? 1.3,
-      },
-    }),
-  });
-  if (!chatRes.ok) {
-    throw new Error(`Ollama chat ${chatRes.status}: ${await chatRes.text()}`);
-  }
-  const data = (await chatRes.json()) as { message?: { content?: string } };
-  return data.message?.content?.trim() ?? "";
-}
-
-async function ollamaChatWorkerSafe(
-  opts: Parameters<typeof ollamaChatWorker>[0],
-): Promise<string | null> {
-  try {
-    return await ollamaChatWorker(opts);
-  } catch (err) {
-    if (isOllamaRepeatLimitError(err)) return null;
-    throw err;
-  }
-}
-
-async function runSearchEnrich(
-  payload: SearchEnrichJobPayload,
-  glassUrl: string,
-  glassKey: string,
-): Promise<{
-  aiCaption: string;
-  aiScenario: string;
-  aiVisualTags: string[];
-}> {
-  const ollamaBase = (process.env.OLLAMA_BASE_URL || "").replace(/\/$/, "");
-  if (!ollamaBase) throw new Error("OLLAMA_BASE_URL is not set on worker");
-  const visionModel =
-    process.env.OLLAMA_VISION_MODEL?.trim() || "qwen2.5vl:3b";
-  const agentModel = process.env.OLLAMA_AGENT_MODEL?.trim() || "qwen2.5:3b";
-
-  const glass = glassClient(glassUrl, glassKey);
-  const res = await glass.objects.download(payload.glassObjectId);
-  const rawBytes = Buffer.from(await res.arrayBuffer());
-  const mime = payload.mimeType || "image/png";
-  const { isMotionMime, storyboardBase64 } = await import(
-    "../lib/search/storyboard"
-  );
-  const storyboard = isMotionMime(mime);
-  const b64 = storyboard
-    ? await storyboardBase64(rawBytes, mime)
-    : await visionImageBase64(rawBytes);
-
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-  const key = process.env.OLLAMA_API_KEY?.trim();
-  if (key) headers.Authorization = `Bearer ${key}`;
-
-  const prompts: ResolvedMetaPrompts = {
-    ...defaultResolvedMetaPrompts(),
-    ...(payload.prompts ?? {}),
-  };
-  const describe = describePromptFromResolved(prompts, visionModel, {
-    storyboard,
-  });
-
-  const chatOnce = () =>
-    ollamaChatWorkerSafe({
-      base: ollamaBase,
-      headers,
-      model: visionModel,
-      content: describe,
-      images: [b64],
-      options: ollamaChatOptions("describe"),
-    });
-  let prose = ((await chatOnce()) ?? "").trim();
-  if (!prose) prose = ((await chatOnce()) ?? "").trim();
-  if (!prose) {
-    throw new Error(
-      `Vision description empty (${visionModel}) — check Ollama vision model`,
-    );
-  }
-
-  const tryParse = (raw: string | null) => {
-    if (!raw) return null;
-    try {
-      return parseVisionEnrichResult(raw);
-    } catch {
-      return null;
-    }
-  };
-
-  const structureOnce = structurePromptFromResolved(prompts, prose);
-  const jsonOpts = ollamaChatOptions("json");
-  let result = tryParse(
-    await ollamaChatWorkerSafe({
-      base: ollamaBase,
-      headers,
-      model: agentModel,
-      content: structureOnce,
-      options: jsonOpts,
-    }),
-  );
-  if (!result || isSparseEnrich(result)) {
-    result = tryParse(
-      await ollamaChatWorkerSafe({
-        base: ollamaBase,
-        headers,
-        model: agentModel,
-        content: `${structureOnce}\n\nYour previous reply was missing scenario or tags. Fill ALL three fields.`,
-        options: jsonOpts,
-      }),
-    );
-  }
-  if (!result || isSparseEnrich(result)) {
-    result = tryParse(
-      await ollamaChatWorkerSafe({
-        base: ollamaBase,
-        headers,
-        model: visionModel,
-        content: visionJsonPromptFromResolved(prompts, { storyboard }),
-        images: [b64],
-        options: jsonOpts,
-      }),
-    );
-  }
-  if (result && !isSparseEnrich(result)) return result;
-  if (result) {
-    if (!result.aiScenario.trim()) {
-      result.aiScenario = "Reaction sticker in chat";
-    }
-    if (result.aiVisualTags.length < 3) {
-      result.aiVisualTags = [
-        ...result.aiVisualTags,
-        "STICKER",
-        "REACTION",
-        "CHAT",
-      ].filter((t, i, a) => a.indexOf(t) === i);
-    }
-    return result;
-  }
-  return {
-    aiCaption: prose.slice(0, 1000),
-    aiScenario: "Reaction sticker in chat",
-    aiVisualTags: ["STICKER", "REACTION", "CHAT"],
-  };
 }
 
 async function runComposition(

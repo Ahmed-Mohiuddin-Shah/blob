@@ -1,12 +1,12 @@
 import { processCompositionEncode } from "@/lib/composition-encode";
-import { JOB_TYPE, type JobType } from "@/lib/jobs/types";
+import { enrichSubjectOf, JOB_TYPE, type JobType } from "@/lib/jobs/types";
 import {
   processClip,
   processPostThumbs,
   processPoster,
 } from "@/lib/library-process";
 import { processPackEncode, processSheetEncode } from "@/lib/print-encode";
-import { processSearchEnrichLocal } from "@/lib/search/enrich";
+import { processEnrichLocal } from "@/lib/search/enrich";
 import { reindexCatalogSearch } from "@/lib/search/reindex";
 
 /** Run encode / enrich / catalog reindex cores in-process (local fallback only). */
@@ -22,8 +22,9 @@ export async function runLocalJob(
     await processSheetEncode(subjectId);
     return;
   }
-  if (type === JOB_TYPE.searchEnrich) {
-    await processSearchEnrichLocal(subjectId);
+  const enrichSubject = enrichSubjectOf(type);
+  if (enrichSubject) {
+    await processEnrichLocal(enrichSubject, subjectId);
     return;
   }
   if (type === JOB_TYPE.catalogReindex) {

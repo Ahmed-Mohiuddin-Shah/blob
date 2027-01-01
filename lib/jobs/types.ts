@@ -4,7 +4,11 @@ export const JOB_TYPE = {
   compositionEncode: "composition_encode",
   sheetEncode: "sheet_encode",
   packEncode: "pack_encode",
+  /** Stickers. Each type has its own job because identity is `type:subjectId`. */
   searchEnrich: "search_enrich",
+  posterEnrich: "poster_enrich",
+  clipEnrich: "clip_enrich",
+  postEnrich: "post_enrich",
   posterProcess: "poster_process",
   clipEncode: "clip_encode",
   postThumbs: "post_thumbs",
@@ -19,11 +23,37 @@ export const JOB_TYPES = [
   JOB_TYPE.sheetEncode,
   JOB_TYPE.packEncode,
   JOB_TYPE.searchEnrich,
+  JOB_TYPE.posterEnrich,
+  JOB_TYPE.clipEnrich,
+  JOB_TYPE.postEnrich,
   JOB_TYPE.posterProcess,
   JOB_TYPE.clipEncode,
   JOB_TYPE.postThumbs,
   JOB_TYPE.catalogReindex,
 ] as const;
+
+/** AI caption jobs by content type. */
+export const ENRICH_JOB = {
+  sticker: JOB_TYPE.searchEnrich,
+  poster: JOB_TYPE.posterEnrich,
+  clip: JOB_TYPE.clipEnrich,
+  post: JOB_TYPE.postEnrich,
+} as const;
+
+export type EnrichJobType = (typeof ENRICH_JOB)[keyof typeof ENRICH_JOB];
+
+export const ENRICH_JOB_TYPES: readonly EnrichJobType[] =
+  Object.values(ENRICH_JOB);
+
+/** Content type of an AI caption job, or null for every other job. */
+export function enrichSubjectOf(
+  type: string,
+): keyof typeof ENRICH_JOB | null {
+  for (const [subject, job] of Object.entries(ENRICH_JOB)) {
+    if (job === type) return subject as keyof typeof ENRICH_JOB;
+  }
+  return null;
+}
 
 /** Sentinel subjectId for single-flight catalog_reindex jobs. */
 export const CATALOG_REINDEX_SUBJECT_ID = BigInt(0);
