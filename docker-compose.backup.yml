@@ -1,0 +1,29 @@
+# Daily backups of a Postgres that runs on another server.
+# Single box / data host: not needed, docker-compose.data.yml already has pgbackups.
+# Set DB_HOST, DB_PORT, DB_VERSION and DB_* in .env to the same database as DATABASE_URL, then:
+#   docker compose -f docker-compose.backup.yml up -d
+#   docker compose -f docker-compose.backup.yml exec pgbackups /backup.sh   # back up now
+# Files: ./storage/backups/postgres/
+
+# Own project name, so `--remove-orphans` on the app stack can't remove it.
+name: blob-backup
+
+services:
+  pgbackups:
+    # Same major version as the server: older tools can't dump it, and newer ones
+    # write dumps it may refuse to restore.
+    image: prodrigestivill/postgres-backup-local:${DB_VERSION:-16}-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: ${DB_HOST:?set DB_HOST in .env}
+      POSTGRES_PORT: ${DB_PORT:-5432}
+      POSTGRES_DB: ${DB_DATABASE:?set DB_DATABASE in .env}
+      POSTGRES_USER: ${DB_USERNAME:?set DB_USERNAME in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      POSTGRES_EXTRA_OPTS: "-Z9"
+      SCHEDULE: "@daily"
+      BACKUP_KEEP_DAYS: 14
+      BACKUP_KEEP_WEEKS: 0
+      BACKUP_KEEP_MONTHS: 0
+    volumes:
+      - ./storage/backups/postgres:/backups

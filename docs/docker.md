@@ -7,6 +7,7 @@
 | `docker-compose.yml` | includes data + app | **Single box** — `docker compose up -d --build` |
 | `docker-compose.data.yml` | `db`, `meilisearch`, `pgbackups` | Shared data plane (one host) |
 | `docker-compose.app.yml` | `app` (+ `/api/health` healthcheck) | One or more app hosts behind a LB |
+| `docker-compose.backup.yml` | `pgbackups` | Daily backups when Postgres is on another server |
 | `docker-compose.worker.yml` | encode worker | Remote workers (outbound WSS) |
 | `docker-compose.ai.mac.yml` | key-checking proxies | Mac AI host; Ollama and Whisper run natively |
 | `docker-compose.ai.yml` | Ollama, Whisper, CLIP, proxies | Linux + NVIDIA AI host |
@@ -163,6 +164,26 @@ Automatic daily via `pgbackups`. Files land under:
 storage/backups/postgres/daily/
 storage/backups/postgres/last/
 ```
+
+### Postgres on another server
+
+Set `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` in `.env` to the same database as `DATABASE_URL`, and `DB_VERSION` to the server's major version if it isn't 16. Then:
+
+```bash
+docker compose -f docker-compose.backup.yml up -d
+docker compose -f docker-compose.backup.yml exec pgbackups /backup.sh   # back up now
+```
+
+`npm run db:restore` only works with the compose `db` service. For a remote server, restore into a new, empty database, then point `DATABASE_URL` at it:
+
+```bash
+BACKUP="docker compose -f docker-compose.backup.yml exec -T pgbackups sh -c"
+$BACKUP 'PGPASSWORD="$POSTGRES_PASSWORD" createdb -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" blob_restored'
+gunzip -c storage/backups/postgres/last/blob-latest.sql.gz \
+  | $BACKUP 'PGPASSWORD="$POSTGRES_PASSWORD" psql -v ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d blob_restored'
+```
+
+The database user needs permission to create databases.
 
 ## Restore
 
