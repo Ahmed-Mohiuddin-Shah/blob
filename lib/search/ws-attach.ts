@@ -11,9 +11,11 @@ export const SEARCH_WS_PATH = "/api/search/ws";
 // ponytail: lazy-import auth + runners — keep ws boot light; tsx boots
 // server.ts as CJS and crashes on top-level import (ERR_PACKAGE_PATH_NOT_EXPORTED).
 
+type SearchUser = CapabilityUser & { id: bigint };
+
 async function sessionUser(
   req: IncomingMessage,
-): Promise<CapabilityUser | null> {
+): Promise<SearchUser | null> {
   const { getSession } = await import("@/lib/auth");
   const cookie = req.headers.cookie ?? "";
   const session = await getSession(
@@ -23,6 +25,7 @@ async function sessionUser(
   );
   if (!session?.user?.id) return null;
   return {
+    id: BigInt(session.user.id),
     role: session.user.role ?? "user",
     accountStatus: session.user.accountStatus ?? "active",
   };
@@ -43,7 +46,7 @@ export function attachSearchWebSocket(server: HttpServer): WebSocketServer {
 
   wss.on(
     "connection",
-    (ws: WebSocket, _req: IncomingMessage, user: CapabilityUser | null) => {
+    (ws: WebSocket, _req: IncomingMessage, user: SearchUser | null) => {
       const send = (obj: unknown) => {
         if (ws.readyState === ws.OPEN) {
           ws.send(JSON.stringify(obj));
@@ -143,13 +146,15 @@ export function attachSearchWebSocket(server: HttpServer): WebSocketServer {
               const result = await runAgentSearch({
                 q,
                 media,
-                user,
+                userId: user?.id ?? null,
                 onStep: (label) => send({ type: "step", label }),
               });
               send({
                 type: "result",
                 mode: "agent",
                 plan: result.plan,
+                message: result.message,
+                actions: result.actions,
                 engine: result.engine,
                 hits: result.hits,
                 facetDistribution: result.facetDistribution,

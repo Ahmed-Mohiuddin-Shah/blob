@@ -10,7 +10,9 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import { MeiliTypeahead } from "@/components/meili-typeahead";
+import { AgentSuggestions } from "@/components/agent-suggestions";
+import { MeiliTypeahead, SuggestionChip } from "@/components/meili-typeahead";
+import type { ProposedAction } from "@/lib/search/agent-types";
 import { BlobWell } from "@/components/blob-well";
 import { LiquidTabs } from "@/components/liquid-tabs";
 import { SearchBar } from "@/components/search-bar";
@@ -44,6 +46,8 @@ type Hit = {
   kind?: string;
   previewUrl?: string;
 };
+
+type Suggestion = { id: string; slug?: string; title?: string; type?: string };
 
 type AgentPlan = { q: string; mode: string; filter: string };
 
@@ -195,8 +199,12 @@ export function SiteSearch({
   const [hits, setHits] = useState<Hit[]>([]);
   const [facets, setFacets] = useState<Record<string, Record<string, number>>>({});
   const [engine, setEngine] = useState<string>("");
+  const [answer, setAnswer] = useState<{
+    message: string;
+    actions: ProposedAction[];
+  } | null>(null);
   const [suggestions, setSuggestions] = useState<
-    { id: string; slug?: string; title?: string }[]
+    Suggestion[]
   >([]);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageMedia, setImageMedia] = useState<ImageHandoff | null>(null);
@@ -222,7 +230,7 @@ export function SiteSearch({
         .then((r) => parseJsonResponse(r))
         .then((d) =>
           setSuggestions(
-            (d.suggestions as { id: string; slug?: string; title?: string }[]) ??
+            (d.suggestions as Suggestion[]) ??
               [],
           ),
         )
@@ -232,6 +240,7 @@ export function SiteSearch({
   }, [q]);
 
   function beginThought(nextMode: string) {
+    setAnswer(null);
     setShowThought(true);
     setThoughtFailed(false);
     setThoughtLabel(
@@ -350,6 +359,7 @@ export function SiteSearch({
           }),
         );
         applyResult(data, "meili");
+        setAnswer({ message: data.message ?? "", actions: data.actions ?? [] });
         if (data.processedImage) {
           // Storyboard JPEG — update mime so <video> isn't used for a still.
           setImageMedia((prev) =>
@@ -634,21 +644,19 @@ export function SiteSearch({
       {!process.env.NEXT_PUBLIC_MEILI_HOST && suggestions.length > 0 ? (
         <ul className="mt-3 flex flex-wrap gap-2">
           {suggestions.map((s) => (
-            <li key={s.id}>
-              <button
-                type="button"
-                className="rounded-full bg-surface px-3 py-1.5 text-xs text-secondary hover:bg-badge hover:text-pink-text"
-                onClick={() => {
-                  setQ(s.title || "");
+            <li key={`${s.type}-${s.id}`}>
+              <SuggestionChip
+                title={s.title || ""}
+                type={s.type}
+                onPick={(title) => {
+                  setQ(title);
                   if (imageMedia && canVisual) {
-                    runVisualSearch(imageMedia, s.title || "");
+                    runVisualSearch(imageMedia, title);
                     return;
                   }
-                  runSearch(s.title || "", mode === "visual" ? fallback : mode);
+                  runSearch(title, mode === "visual" ? fallback : mode);
                 }}
-              >
-                {s.title}
-              </button>
+              />
             </li>
           ))}
         </ul>
@@ -705,6 +713,8 @@ export function SiteSearch({
           ) : null}
         </p>
       ) : null}
+
+      {answer && !pending ? <AgentSuggestions {...answer} /> : null}
 
       {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
 

@@ -1,5 +1,7 @@
 /** Browser helper: one-shot search over /api/search/ws with live steps. */
 
+import type { ProposedAction } from "@/lib/search/agent-types";
+
 export type SearchWsStep = { type: "step"; label: string };
 export type SearchWsResult = {
   type: "result";
@@ -8,6 +10,10 @@ export type SearchWsResult = {
   hits?: unknown[];
   facetDistribution?: Record<string, Record<string, number>>;
   plan?: { q: string; mode: string; filter: string };
+  /** Agent only: short plain-text answer. */
+  message?: string;
+  /** Agent only: suggestions the user can confirm. */
+  actions?: ProposedAction[];
   usedTools?: boolean;
   planFallback?: boolean;
   usedVisual?: boolean;
