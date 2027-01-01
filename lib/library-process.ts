@@ -1,9 +1,9 @@
-import { mkdtemp, readFile, writeFile } from "fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import { createHash } from "crypto";
 import { getGlass } from "@/lib/glass";
-import { resolveFfmpeg, run, probeDurationSec } from "@/lib/ffmpeg";
+import { colourFixArgs, probeDurationSec, resolveFfmpeg, run } from "@/lib/ffmpeg";
 import {
   MAX_CLIP_DURATION_MS,
   MAX_CLIP_LONG_EDGE,
@@ -180,13 +180,13 @@ export async function processClip(clipId: bigint): Promise<void> {
       throw new Error("Clip long edge must be ≤ 3840");
     }
     const hasAudio = ffmpegHasAudio(probe.stderr);
+    const input = [...colourFixArgs(probe.stderr), "-i", inPath];
     const audioArgs = hasAudio ? ["-c:a", "aac", "-b:a", "128k"] : ["-an"];
     const enc = await run(
       ffmpeg,
       [
         "-y",
-        "-i",
-        inPath,
+        ...input,
         "-t",
         "90",
         "-c:v",
@@ -203,8 +203,7 @@ export async function processClip(clipId: bigint): Promise<void> {
     if (enc.code !== 0) throw new Error(enc.stderr.slice(-400) || "Clip encode failed");
     const thumb = await run(ffmpeg, [
       "-y",
-      "-i",
-      inPath,
+      ...input,
       "-frames:v",
       "1",
       "-q:v",
@@ -274,6 +273,8 @@ export async function processClip(clipId: bigint): Promise<void> {
       message,
     });
     throw err;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
 }
 

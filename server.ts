@@ -15,6 +15,9 @@ import {
 import { startPgListen, stopPgListen } from "@/lib/jobs/pg-listen";
 import { attachWorkerWebSocket } from "@/lib/jobs/ws-attach";
 import { attachSearchWebSocket } from "@/lib/search/ws-attach";
+import { claimTempRoot } from "@/lib/temp-root";
+
+claimTempRoot();
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = process.env.HOSTNAME || "0.0.0.0";

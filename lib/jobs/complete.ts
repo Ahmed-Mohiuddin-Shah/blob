@@ -121,6 +121,7 @@ export async function failJob(opts: {
         workerId: null,
         leaseExpiresAt: null,
         lastError: "no free slots (requeued)",
+        attempts: { decrement: 1 }, // never started
       },
     });
     return;

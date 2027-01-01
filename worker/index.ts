@@ -9,12 +9,14 @@ import WebSocket from "ws";
 import { loadWorkerEnv, wsUrl } from "./env";
 import { runWorkerJob } from "./run-job";
 import type { JobPayload } from "../lib/jobs/payload-types";
+import { claimTempRoot } from "../lib/temp-root";
 
 const WORKER_VERSION = process.env.WORKER_VERSION || "0.1.0";
 /** Renew job lease while encode runs — must stay well under WORKER_LEASE_SECONDS. */
 const JOB_PROGRESS_MS = 30_000;
 
 const env = loadWorkerEnv();
+claimTempRoot();
 const instanceId = process.env.WORKER_INSTANCE_ID || randomUUID().slice(0, 32);
 
 let activeSlots = 0;
