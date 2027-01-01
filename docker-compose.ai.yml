@@ -1,0 +1,127 @@
+# Linux + NVIDIA AI host: Ollama, Whisper and CLIP in one stack.
+#
+#   cp .env.ai.example .env.ai        # set AI_API_KEYS
+#   cp .env.clip.example .env.clip    # set CLIP_API_KEY
+#   docker compose --env-file .env.ai -f docker-compose.ai.yml up -d --build
+#
+# Needs the NVIDIA Container Toolkit (see docker-compose.clip.yml). The Whisper
+# image is built for CUDA 13, which needs driver 580 or newer.
+# Ollama and Whisper have no login of their own, so only the proxies and CLIP
+# publish ports. The first start downloads about 6 GB of models.
+
+name: blob-ai
+
+x-gpu: &gpu
+  runtime: nvidia
+  restart: unless-stopped
+
+x-proxy: &proxy
+  build: ./ollama-auth-proxy
+  restart: unless-stopped
+
+services:
+  ollama:
+    <<: *gpu
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.26}
+    environment:
+      NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-all}
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-2}
+    volumes:
+      - blob_ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  ollama-models:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.26}
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c"]
+    command:
+      - ollama pull ${OLLAMA_MODEL:-qwen3.5:4b} && ollama pull ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+
+  whisper-model:
+    image: curlimages/curl:8.17.0
+    restart: "no"
+    user: root
+    volumes:
+      - blob_whisper:/models
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        cd /models && { [ -f ggml-large-v3-turbo.bin ] ||
+        { curl -fL --retry 5 -o part.bin
+        https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin
+        && mv part.bin ggml-large-v3-turbo.bin; }; }
+
+  whisper:
+    <<: *gpu
+    image: ${WHISPER_IMAGE:-ghcr.io/ggml-org/whisper.cpp:main-cuda}
+    depends_on:
+      whisper-model:
+        condition: service_completed_successfully
+    environment:
+      NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-all}
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    volumes:
+      - blob_whisper:/models:ro
+    # The image's entrypoint is `bash -c`, so this is one string.
+    command:
+      - whisper-server -m /models/ggml-large-v3-turbo.bin -l auto --host 0.0.0.0 --port 8178
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8178/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 60s
+
+  clip:
+    <<: *gpu
+    build: ./clip-server
+    env_file: .env.clip
+    environment:
+      NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-all}
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    ports:
+      - "${CLIP_PUBLISH_PORT:-8081}:8080"
+    volumes:
+      - blob_clip_cache:/root/.cache
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 90s
+
+  ollama-proxy:
+    <<: *proxy
+    environment:
+      OLLAMA_PROXY_API_KEYS: ${AI_API_KEYS:?set AI_API_KEYS in .env.ai}
+      LISTEN_PORT: "11435"
+      UPSTREAM_HOST: ollama
+      UPSTREAM_PORT: "11434"
+    ports:
+      - "${OLLAMA_PROXY_PORT:-11435}:11435"
+
+  whisper-proxy:
+    <<: *proxy
+    environment:
+      OLLAMA_PROXY_API_KEYS: ${AI_API_KEYS:?set AI_API_KEYS in .env.ai}
+      LISTEN_PORT: "11436"
+      UPSTREAM_HOST: whisper
+      UPSTREAM_PORT: "8178"
+    ports:
+      - "${WHISPER_PROXY_PORT:-11436}:11436"
+
+volumes:
+  blob_ollama:
+  blob_whisper:
+  blob_clip_cache:

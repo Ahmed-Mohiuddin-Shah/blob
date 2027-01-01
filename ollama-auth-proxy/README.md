@@ -74,7 +74,8 @@ After restart (optional warm):
 
 ```bash
 curl http://127.0.0.1:11434/api/chat -d '{
-  "model": "qwen2.5vl:3b",
+  "model": "qwen3.5:4b",
+  "think": false,
   "keep_alive": -1,
   "stream": false,
   "messages": [{"role": "user", "content": "hi"}]

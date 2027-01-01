@@ -50,11 +50,14 @@ http
       },
     );
     up.on("error", (err) => {
+      if (res.destroyed) return;
       if (!res.headersSent) {
         res.writeHead(502, { "Content-Type": "application/json" });
       }
       res.end(JSON.stringify({ error: "bad_gateway", detail: String(err.message) }));
     });
+    // The caller gave up: stop generating, or the next request waits behind it.
+    res.on("close", () => up.destroy());
     req.pipe(up);
   })
   .listen(listenPort, "0.0.0.0", () => {

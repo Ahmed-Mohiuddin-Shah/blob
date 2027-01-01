@@ -150,6 +150,10 @@ Signed-in: favourites-first then public ready stickers. Anonymous: public ready 
 
 Query: `q`, `mode`, `scope` (`all|stickers|posters|clips|collections|prints|blobbers`), `limit` (default 24), `offset`. Response is Meili-shaped: `{ engine, hits, nextOffset }` (not `{ items, nextCursor }`). Flutter paginates with `offset` / `nextOffset`. Clips scope includes clip and post docs whose ids are `clip-{id}` / `post-{id}`; clients strip the prefix before detail/favourite calls.
 
+Filters that work on every type, all optional: `types` (comma-separated `sticker,poster,clip,post,collection,print,blobber`), `category` (slug), `tags` (comma-separated, matches any), `mediaKind` (`image|gif|video`), `hasAudio` (`true|false`), `blobberId`. Collections, prints and blobbers are left out when any filter other than `types` is set. The older raw `filter` still applies to stickers only.
+
+`facetDistribution` counts cover stickers, posters, clips and posts. With `suggest=1`, suggestions cover every type: `{ engine, suggestions: [{ id, slug, title, type }] }`.
+
 ---
 
 ## Posters / clips / posts
@@ -182,6 +186,21 @@ Favourites: `subjectType` `poster` \| `clip` \| `post`. Collections also accept 
 Admin approve/reject/request-edit/reprocess exist on the web for each type.
 
 ### `POST /api/search/agent` (member+) — optional; heavy
+
+Body: `{ q?, media?: { mime, data } }`. Can take up to about 45 seconds. Response adds to the search shape:
+
+- `message`: one or two sentences. Plain text from a model, so never render it as HTML or Markdown.
+- `actions`: suggestions, empty unless the user asked to save something. **Nothing has been changed**; show a button and call the normal favourites or collections API when the user taps it.
+
+```json
+[
+  { "type": "favourite", "items": [{ "subjectType": "clip", "subjectId": "5", "title": "…" }] },
+  { "type": "add_to_collection", "collection": { "slug": "party", "name": "Party" }, "items": [] },
+  { "type": "create_collection", "name": "Birthday", "items": [] }
+]
+```
+
+Collections are public and can't be deleted, so say that before creating one.
 
 ---
 

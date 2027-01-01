@@ -99,14 +99,15 @@ Site search is Meilisearch-first (`/search`, landing bar, library pages). If `ME
 
 | Layer                 | Env                                                                                      | What you get                                                                                                              |
 | --------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Prisma only**       | Leave `MEILI_HOST` empty                                                                 | Text search on stickers/collections/prints (legacy). No `/search` facets, hybrid, or image search.                        |
-| **Meili keyword**     | `MEILI_HOST`, `MEILI_MASTER_KEY` (compose starts `meilisearch`)                          | Full-text + facets + popularity ranking once documents are indexed. Indexing still needs search-meta approve (see flows). |
+| **Prisma only**       | Leave `MEILI_HOST` empty | Plain text search over every type. No facets, hybrid, or image search. |
+| **Meili keyword**     | `MEILI_HOST`, `MEILI_MASTER_KEY` (compose starts `meilisearch`) | Full-text, facets and ranking. Items are searchable as soon as their content is approved. |
 | **+ Ollama text**     | `OLLAMA_BASE_URL`, `OLLAMA_EMBED_MODEL=nomic-embed-text`                                 | Hybrid / semantic text search (Meili `ollama` embedder).                                                                  |
 | **+ Ollama auth**     | `OLLAMA_API_KEY` + `docker-compose.proxy.yml` on Ollama host                             | Bearer proxy on `:11435` → local Ollama `:11434` (optional; see below).                                                   |
-| **+ Ollama vision**   | `OLLAMA_VISION_MODEL=moondream` (+ worker or local enrich)                               | AI captions → admin meta review → richer searchable text.                                                                 |
+| **+ AI captions**     | `OLLAMA_MODEL=qwen3.5:4b` (+ worker or local) | Captions for stickers, posters, clips and posts → admin review → richer search. |
 | **+ CLIP multimodal** | `MEILI_MULTIMODAL_URL`, `MEILI_MULTIMODAL_MODEL` + `docker-compose.clip.yml` on GPU host | Meili native text→image / image→image (`media` search).                                                                   |
-| **+ Agent**           | `OLLAMA_AGENT_MODEL=qwen2.5:3b`                                                          | `/search` Agent mode plans a Meili query via Ollama.                                                                      |
-| **InstantSearch UI**  | `NEXT_PUBLIC_MEILI_HOST`, `NEXT_PUBLIC_MEILI_SEARCH_KEY`                                 | Browser typeahead via InstantSearch; otherwise `/api/search?suggest=1`.                                                   |
+| **+ Agent**           | Same `OLLAMA_MODEL` | `/search` Agent mode: searches with tools, answers briefly, and can suggest saving results. |
+| **+ Speech**          | `WHISPER_BASE_URL`, `WHISPER_API_KEY` | Clip speech becomes searchable after review. It is never shown publicly. |
+| **InstantSearch UI**  | `NEXT_PUBLIC_MEILI_HOST`, `NEXT_PUBLIC_MEILI_SEARCH_KEY` | Browser typeahead; otherwise `/api/search?suggest=1`. The key must allow `search` on all six indexes. |
 
 
 Compose always runs Meili when you `docker compose up`. Generate a master key:
@@ -130,13 +131,17 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-**2. GPU / Ollama host** (same machine for Ollama + CLIP — e.g. `ollama.example.com`):
+**2. AI host.** The quick way sets up Ollama and Whisper together, behind one key:
+
+- Apple Silicon Mac: `./ai-host/mac-setup.sh`
+- Linux with NVIDIA: `docker-compose.ai.yml` (also runs CLIP)
+
+See [docs/docker.md](docs/docker.md#ai-host). Or set up each service by hand (same machine for Ollama + CLIP — e.g. `ollama.example.com`):
 
 ```bash
-# Ollama already running; pull models used by Blob
+# Ollama 0.31.2 or newer, already running; pull models used by Blob
 ollama pull nomic-embed-text
-ollama pull moondream
-ollama pull qwen2.5:3b
+ollama pull qwen3.5:4b
 
 # CLIP server from this repo (copy clip-server + compose file, or clone the repo)
 # Needs NVIDIA Container Toolkit + driver (compose uses runtime: nvidia, not gpus: all —
@@ -191,8 +196,11 @@ TLS: `https://ollama.example.com` → `127.0.0.1:11435`. Put the same hex in Blo
 OLLAMA_BASE_URL=https://ollama.example.com   # → :11434 direct, or → :11435 if using the proxy
 # OLLAMA_API_KEY=<key>                       # required when proxy is in front
 OLLAMA_EMBED_MODEL=nomic-embed-text
-OLLAMA_VISION_MODEL=qwen2.5vl:3b # Peviously moondream
-OLLAMA_AGENT_MODEL=qwen2.5:3b
+OLLAMA_MODEL=qwen3.5:4b
+# Remove old OLLAMA_VISION_MODEL / OLLAMA_AGENT_MODEL lines: they override OLLAMA_MODEL
+
+WHISPER_BASE_URL=http://ai-host:11436        # optional, clip speech
+# WHISPER_API_KEY=<key>
 
 MEILI_MULTIMODAL_URL=https://clip.example.com
 MEILI_MULTIMODAL_MODEL=openclip-vit-b-32
@@ -201,11 +209,11 @@ MEILI_MULTIMODAL_MODEL=openclip-vit-b-32
 
 Restart app (and ensure Meili can egress to those URLs). Meili also fetches sticker `previewUrl`s on `AUTH_URL` when building image embeddings.
 
-**4. Optional workers** on GPU or elsewhere — `.env.worker` with `search_enrich` in `WORKER_CAPABILITIES` and the same `OLLAMA_`* / Glass keys. See Flow C below.
+**4. Optional workers** on GPU or elsewhere — `.env.worker` with the `*_enrich` types in `WORKER_CAPABILITIES` and the same `OLLAMA_*` / `WHISPER_*` / Glass keys. See Flow C below.
 
 **5. Smoke the product path**
 
-1. Upload sticker → admin **content approve** → enrich (local or worker) → **Search meta review** → approve.
+1. Upload a sticker, poster, clip or post → admin **content approve** (searchable now) → caption job → **Search meta review** → approve (AI text searchable).
 2. `/search?q=…` Hybrid — keyword + Ollama text vectors.
 3. `/search` Image mode — upload a picture (needs CLIP).
 4. Sticker detail — related + popularity.
@@ -222,50 +230,34 @@ For each sticker:
 
 Updated on favourite toggle, collection membership, and sheet/pack membership. Synced to Meili as a sortable attribute (no re-embed).
 
-### Flow A — without Ollama and without workers
+### How AI text gets into search
 
-1. Admin **content-approves** a sticker at `/profile/pending` (browseable as today).
-2. App enqueues `search_enrich`. With **no capable worker** and **no Ollama**, enrich fails or stays stuck — stickers are **not** search-indexed until search meta is approved.
-3. Practical path without Ollama: after content approve, admin opens **Search meta review** on `/profile/pending`, fills caption/scenario/tags manually (or leaves empty), **Approve search meta** → Meili upsert (keyword fields only; no auto-embed unless Ollama/CLIP configured).
-4. Users search via `/search` or library `?q=` → Meili keyword (or Prisma fallback).
+1. An admin approves content. It is searchable straight away by title, description and tags.
+2. The app queues a caption job for its type. A capable worker takes it, or the app runs it itself.
+3. The draft waits in **Search meta review** (`/profile/pending`). Search never uses drafts.
+4. On approval the item is reindexed, along with collections, sheets and packs that contain it.
 
-Encode jobs (`composition_encode`, etc.) still use the app’s **in-process local fallback** when no worker is online — that is separate from search enrich.
+| Type    | Job             | What the model sees                                  |
+| ------- | --------------- | ---------------------------------------------------- |
+| Sticker | `search_enrich` | The image, or 6 frames                               |
+| Poster  | `poster_enrich` | Display image at 1024 px                             |
+| Clip    | `clip_enrich`   | 9 frames, plus speech from Whisper when it has audio |
+| Post    | `post_enrich`   | Every slide, merged into one caption                 |
 
-### Flow B — with Ollama, without remote workers
+A failed or repeated caption never removes approved text. Without Ollama, step 2 fails and items stay searchable by their human-written text.
 
-1. Set `OLLAMA_BASE_URL` (and models) on the **app** `.env`.
-2. Content approve → `search_enrich` runs via **local fallback** in the Next process (`lib/jobs/run-local.ts` → Ollama `moondream` caption).
-3. Sticker moves to `pending_search_meta`; admin edits AI fields → **Approve search meta** → Meili document upsert.
-4. Meili calls Ollama for text embeddings (hybrid/semantic) if embed model is set; CLIP URL enables image search.
-5. Subsequent content edits mark search meta `stale`; re-enrich runs only on the next content re-approve (not every draft save).
+**Workers:** mint a key at `/profile/workers`, copy `.env.worker.example` to `.env.worker`, then `docker compose -f docker-compose.worker.yml up -d --build`. Leave the `*_enrich` types out of `WORKER_CAPABILITIES` on machines that should only encode. Workers take encodes before captions.
 
+### Upgrading to one model for every type
 
+1. Set up the AI host and confirm Ollama, Whisper and CLIP are green in `/profile/workers`.
+2. In `.env`, set `OLLAMA_MODEL` and remove `OLLAMA_VISION_MODEL` and `OLLAMA_AGENT_MODEL`. Add the new job types to `WORKER_CAPABILITIES` if you set it.
+3. Record a baseline: `node scripts/search-quality.mjs cases.json --save before.json`.
+4. Deploy the app and workers together, then run a catalog reindex from `/profile/logs`.
+5. Compare search with `--compare before.json`, and read `npx tsx scripts/compare-captions.ts > captions.md`.
+6. If both look good, press **Redo all captions** in `/profile/logs` at a quiet time. Every draft still needs approval.
 
-### Flow C — with remote workers (+ Ollama on worker)
-
-1. Mint a worker key at `/profile/workers`; copy `.env.worker.example` → `.env.worker`.
-2. Include `search_enrich` in `WORKER_CAPABILITIES` (with encode types as needed). Set `OLLAMA_*` and Glass on the worker host.
-3. `docker compose -f docker-compose.worker.yml up -d --build` (or `npm run worker`).
-4. Content approve → hub claims `search_enrich` on a capable worker → caption written → same admin meta review → Meili index.
-5. Encode-heavy machines can omit `search_enrich`; enrich-capable machines can omit encode types. If no worker claims the job, the app still tries local fallback.
-
-```mermaid
-flowchart TD
-  contentApprove[Content approve] --> enrich[search_enrich]
-  enrich -->|worker or local| ollamaVision[Ollama moondream]
-  ollamaVision --> metaQueue[pending_search_meta]
-  metaQueue --> adminEdit[Admin edit AI fields]
-  adminEdit --> searchApprove[Approve search meta]
-  searchApprove --> meili[Meili upsert]
-  meili --> textEmbed[Optional Ollama nomic embed]
-  meili --> clipEmbed[Optional CLIP multimodal]
-  textEmbed --> searchUI["/search and libraries"]
-  clipEmbed --> searchUI
-```
-
-
-
-
+To go back, set `OLLAMA_VISION_MODEL` and `OLLAMA_AGENT_MODEL` to the old models.
 
 ### User-facing search modes (`/search`)
 
@@ -275,7 +267,7 @@ flowchart TD
 | Keywords          | Meili (or Prisma fallback)   |
 | Hybrid / Semantic | Meili + Ollama embed         |
 | Image             | Meili + CLIP multimodal REST |
-| Agent             | Meili + Ollama agent model   |
+| Agent             | Meili + Ollama (`OLLAMA_MODEL`) |
 
 
 Landing search submits to `/search`. Sticker detail shows related hits (Meili semantic when available) and popularity breakdown.
