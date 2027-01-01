@@ -190,6 +190,23 @@ describe("search agent", () => {
     expect(down.planFallback).toBe(true);
   });
 
+  it("shows the support note only when the model asks for it", async () => {
+    turns = [
+      [{ name: "show_support_note", arguments: {} }],
+      "I'm sorry it's this hard right now.",
+    ];
+    const out = await run("i can't do this anymore");
+    expect(out.supportNote).toBe(true);
+    expect(out.message).toBe("I'm sorry it's this hard right now.");
+
+    // The note survives the model failing afterwards.
+    turns = [[{ name: "show_support_note", arguments: {} }]];
+    expect((await run("i can't do this anymore")).supportNote).toBe(true);
+
+    turns = ["Nothing to add."];
+    expect((await run("monday mood")).supportNote).toBe(false);
+  });
+
   it("stops after five rounds and keeps what it found", async () => {
     turns = Array.from({ length: 9 }, () => [
       { name: "search", arguments: { q: "again" } },

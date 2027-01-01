@@ -61,6 +61,7 @@ export type SearchPromptTest = {
   hits: Array<{ id?: string; title?: string; slug?: string }>;
   message: string;
   actions: ProposedAction[];
+  supportNote: boolean;
   processedImage?: string;
   usedVisual?: boolean;
   agentSkipped?: boolean;
@@ -82,6 +83,7 @@ export async function testSearchPrompts(
         plan: { q: "", mode: "visual", filter: "" },
         message: "",
         actions: [],
+        supportNote: false,
         planFallback: false,
       }
     : await runAgentSearch({ q, media, userId, prompts });
@@ -94,6 +96,7 @@ export async function testSearchPrompts(
     })),
     message: out.message,
     actions: out.actions,
+    supportNote: out.supportNote,
     processedImage: out.processedImage,
     usedVisual: out.usedVisual,
     agentSkipped: visualOnly,

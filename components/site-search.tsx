@@ -202,6 +202,7 @@ export function SiteSearch({
   const [answer, setAnswer] = useState<{
     message: string;
     actions: ProposedAction[];
+    supportNote: boolean;
   } | null>(null);
   const [suggestions, setSuggestions] = useState<
     Suggestion[]
@@ -359,7 +360,11 @@ export function SiteSearch({
           }),
         );
         applyResult(data, "meili");
-        setAnswer({ message: data.message ?? "", actions: data.actions ?? [] });
+        setAnswer({
+          message: data.message ?? "",
+          actions: data.actions ?? [],
+          supportNote: Boolean(data.supportNote),
+        });
         if (data.processedImage) {
           // Storyboard JPEG — update mime so <video> isn't used for a still.
           setImageMedia((prev) =>

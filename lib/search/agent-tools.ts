@@ -47,6 +47,8 @@ export type AgentContext = {
   facets?: Record<string, Record<string, number>>;
   plan: AgentPlan | null;
   actions: ProposedAction[];
+  /** Set by show_support_note. The page owns the wording. */
+  supportNote: boolean;
   /** Set by present_results; ends the run. */
   answer: { message: string; hits: FederatedHit[] } | null;
 };
@@ -62,6 +64,7 @@ export function createAgentContext(opts: {
     engine: "meili",
     plan: null,
     actions: [],
+    supportNote: false,
     answer: null,
   };
 }
@@ -446,6 +449,21 @@ export const AGENT_TOOLS: AgentTool[] = [
       throw new ToolError(
         "action must be favourite, add_to_collection or create_collection.",
       );
+    },
+  },
+  {
+    def: def(
+      "show_support_note",
+      "Show a short note with a link to free helplines. Call it when the user seems to be in real distress about themselves or someone they know: suicidal thoughts, self-harm, abuse, or feeling unable to cope. Don't call it for jokes, memes, slang, or ordinary sad or tired moods.",
+    ),
+    available: () => true,
+    step: () => "taking this one gently…",
+    async run(ctx) {
+      ctx.supportNote = true;
+      return {
+        ok: true,
+        note: "Shown with your message, above the results. Keep your message kind and short, and give no phone numbers. Show only gentle, comforting items, or none.",
+      };
     },
   },
   {

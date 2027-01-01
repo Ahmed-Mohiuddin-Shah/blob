@@ -108,20 +108,45 @@ function Suggestion({ action }: { action: ProposedAction }) {
   );
 }
 
+/** Fixed wording: the agent decides when to show it, never what it says. */
+function SupportNote() {
+  return (
+    <p className="text-foreground">
+      If you or someone you know is having a hard time, you don&apos;t have to
+      handle it alone. You can find a free helpline in your country at{" "}
+      <a
+        href="https://findahelpline.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-semibold underline"
+      >
+        findahelpline.com
+      </a>
+      . If anyone is in danger right now, call your local emergency number.
+    </p>
+  );
+}
+
 /** The agent's short answer and the actions it suggests. Model text is plain text. */
 export function AgentSuggestions({
   message,
   actions,
+  supportNote,
 }: {
   message: string;
   actions: ProposedAction[];
+  supportNote: boolean;
 }) {
-  if (!message && !actions.length) return null;
+  if (!message && !actions.length && !supportNote) return null;
   return (
-    <div className="mt-4 rounded-[24px] bg-surface px-4 py-3" aria-live="polite">
+    <div
+      className="mt-4 space-y-3 rounded-[24px] bg-surface px-4 py-3"
+      aria-live="polite"
+    >
       {message ? <p className="text-foreground">{message}</p> : null}
+      {supportNote ? <SupportNote /> : null}
       {actions.length ? (
-        <ul className={message ? "mt-3 space-y-4" : "space-y-4"}>
+        <ul className="space-y-4">
           {actions.map((a, i) => (
             <Suggestion key={`${i}-${label(a)}`} action={a} />
           ))}

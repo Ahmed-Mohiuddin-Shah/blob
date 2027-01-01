@@ -14,6 +14,8 @@ export type SearchWsResult = {
   message?: string;
   /** Agent only: suggestions the user can confirm. */
   actions?: ProposedAction[];
+  /** Agent only: show the helpline note. */
+  supportNote?: boolean;
   usedTools?: boolean;
   planFallback?: boolean;
   usedVisual?: boolean;

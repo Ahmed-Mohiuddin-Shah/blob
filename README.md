@@ -105,7 +105,7 @@ Site search is Meilisearch-first (`/search`, landing bar, library pages). If `ME
 | **+ Ollama auth**     | `OLLAMA_API_KEY` + `docker-compose.proxy.yml` on Ollama host                             | Bearer proxy on `:11435` → local Ollama `:11434` (optional; see below).                                                   |
 | **+ AI captions**     | `OLLAMA_MODEL=qwen3.5:4b` (+ worker or local) | Captions for stickers, posters, clips and posts → admin review → richer search. |
 | **+ CLIP multimodal** | `MEILI_MULTIMODAL_URL`, `MEILI_MULTIMODAL_MODEL` + `docker-compose.clip.yml` on GPU host | Meili native text→image / image→image (`media` search).                                                                   |
-| **+ Agent**           | Same `OLLAMA_MODEL` | `/search` Agent mode: searches with tools, answers briefly, and can suggest saving results. |
+| **+ Agent**           | Same `OLLAMA_MODEL` | `/search` Agent mode: searches with tools, answers briefly, can suggest saving results, and shows a helpline note when someone seems to be struggling. |
 | **+ Speech**          | `WHISPER_BASE_URL`, `WHISPER_API_KEY` | Clip speech becomes searchable after review. It is never shown publicly. |
 | **InstantSearch UI**  | `NEXT_PUBLIC_MEILI_HOST`, `NEXT_PUBLIC_MEILI_SEARCH_KEY` | Browser typeahead; otherwise `/api/search?suggest=1`. The key must allow `search` on all six indexes. |
 

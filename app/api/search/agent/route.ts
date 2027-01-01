@@ -97,6 +97,7 @@ export async function POST(request: Request) {
       plan: result.plan,
       message: result.message,
       actions: result.actions,
+      supportNote: result.supportNote,
       engine: result.engine,
       hits: result.hits,
       facetDistribution: result.facetDistribution,

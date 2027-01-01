@@ -441,6 +441,11 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
                 The agent never searched, so the query was searched as typed.
               </p>
             ) : null}
+            {searchTest.supportNote ? (
+              <p className="mb-2 text-xs text-secondary">
+                The agent showed the support note.
+              </p>
+            ) : null}
             {searchTest.message ? (
               <p className="mb-3">{searchTest.message}</p>
             ) : null}
