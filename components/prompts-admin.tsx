@@ -95,9 +95,6 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
   const [visionMotion, setVisionMotion] = useState(
     initial[LLM_PROMPT_KEY.metaVisionMotion],
   );
-  const [structure, setStructure] = useState(
-    initial[LLM_PROMPT_KEY.metaStructure],
-  );
   const [visionJson, setVisionJson] = useState(
     initial[LLM_PROMPT_KEY.metaVisionJson],
   );
@@ -107,9 +104,6 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
   const [agent, setAgent] = useState(initial[LLM_PROMPT_KEY.searchAgent]);
   const [agentVisual, setAgentVisual] = useState(
     initial[LLM_PROMPT_KEY.searchAgentVisual] ?? "",
-  );
-  const [searchOutput, setSearchOutput] = useState(
-    initial[LLM_PROMPT_KEY.searchOutputExample],
   );
   const [metaTest, setMetaTest] = useState<MetaTestState>(initialMetaTest);
   const [metaTestBusy, setMetaTestBusy] = useState(false);
@@ -125,7 +119,6 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
     <>
       <input type="hidden" name="visionDescribe" value={visionDescribe} />
       <input type="hidden" name="visionMotion" value={visionMotion} />
-      <input type="hidden" name="structure" value={structure} />
       <input type="hidden" name="visionJson" value={visionJson} />
       <input type="hidden" name="outputExample" value={metaOutput} />
     </>
@@ -143,7 +136,6 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
       const fd = new FormData();
       fd.set("visionDescribe", visionDescribe);
       fd.set("visionMotion", visionMotion);
-      fd.set("structure", structure);
       fd.set("visionJson", visionJson);
       fd.set("outputExample", metaOutput);
       fd.set("photoData", handoff.data);
@@ -170,7 +162,6 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
       const fd = new FormData();
       fd.set("agent", agent);
       fd.set("agentVisual", agentVisual);
-      fd.set("outputExample", searchOutput);
       fd.set("q", searchQ);
       if (searchMedia) {
         fd.set("mediaData", searchMedia.data);
@@ -209,40 +200,32 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
           Enrich prompts
         </h2>
         <p className="mt-1 text-sm text-secondary">
-          Tune vision describe, structure, and output shape. Dynamic slots are
-          injected for you — do not invent placeholders.
+          One prompt captions stickers, posters, clips and posts. The content
+          type, output example and images are added for you.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Chip label="description" />
           <Chip label="output example" />
           <Chip label="visual" />
         </div>
 
         <div className="mt-6 space-y-4">
           <TextArea
-            label="Vision describe"
-            hint="Plain instructions for pass 1 (still image → prose)."
+            label="What to describe"
+            hint="Added to every caption request."
             value={visionDescribe}
             onChange={setVisionDescribe}
             rows={3}
           />
           <TextArea
             label="Vision motion (storyboard)"
-            hint="GIF/video 2×3 grid. Remind the model corner 1–6 are sequence markers only."
+            hint="Added for GIFs and video. The grid size is appended; corner numbers are sequence markers only."
             value={visionMotion}
             onChange={setVisionMotion}
             rows={5}
           />
           <TextArea
-            label="Structure instructions"
-            hint="Pass 2 (prose → JSON). System appends output example and the description."
-            value={structure}
-            onChange={setStructure}
-            rows={8}
-          />
-          <TextArea
-            label="From-image instructions"
-            hint="VL fallback (image → JSON). System appends output example and attaches the image."
+            label="Caption instructions"
+            hint="Main prompt (image → JSON). The output example is appended."
             value={visionJson}
             onChange={setVisionJson}
             rows={8}
@@ -309,14 +292,6 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
               <p className="text-danger">{metaTest.error}</p>
             ) : null}
             <ProcessedPreview b64={metaTest.processedImage} />
-            {metaTest.prose ? (
-              <div className="mb-3">
-                <p className="text-sm font-semibold text-secondary">
-                  Vision prose
-                </p>
-                <p className="mt-1 text-secondary">{metaTest.prose}</p>
-              </div>
-            ) : null}
             {metaTest.result ? (
               <div>
                 <p className="text-sm font-semibold text-secondary">
@@ -343,17 +318,16 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
 
       <section className="rounded-card bg-surface p-6 sm:p-8">
         <h2 className="mt-1 text-3xl font-light tracking-tight">
-          Query planner
+          Search agent
         </h2>
         <p className="mt-1 text-sm text-secondary">
-          Tune how the agent rewrites user queries into Meili plans. Visual
-          appendix is appended when media is attached. Media-only tests run
-          visual search (same as members).
+          Instructions for the agent that searches with tools. Content types,
+          limits and tool descriptions are added for you. Tests run the real
+          agent; media-only tests run visual search (same as members).
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Chip label="query" />
           <Chip label="visual" />
-          <Chip label="output example" />
         </div>
 
         <div className="mt-6 space-y-4">
@@ -369,12 +343,6 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
             value={agentVisual}
             onChange={setAgentVisual}
             rows={4}
-          />
-          <TextArea
-            label="Output example JSON"
-            value={searchOutput}
-            onChange={setSearchOutput}
-            rows={3}
           />
         </div>
 
@@ -432,7 +400,6 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
         <form action={searchApplyAction} className="mt-3">
           <input type="hidden" name="agent" value={agent} />
           <input type="hidden" name="agentVisual" value={agentVisual} />
-          <input type="hidden" name="outputExample" value={searchOutput} />
           <BusyButton
             type="submit"
             busy={searchApplyPending}
@@ -468,6 +435,19 @@ export function PromptsAdmin({ initial }: { initial: Bodies }) {
                   {JSON.stringify(searchTest.plan, null, 2)}
                 </pre>
               </div>
+            ) : null}
+            {searchTest.planFallback ? (
+              <p className="mb-2 text-xs text-secondary">
+                The agent never searched, so the query was searched as typed.
+              </p>
+            ) : null}
+            {searchTest.message ? (
+              <p className="mb-3">{searchTest.message}</p>
+            ) : null}
+            {searchTest.actions?.length ? (
+              <pre className="mb-3 overflow-x-auto whitespace-pre-wrap font-mono text-xs">
+                {JSON.stringify(searchTest.actions, null, 2)}
+              </pre>
             ) : null}
             {searchTest.hits?.length ? (
               <div>

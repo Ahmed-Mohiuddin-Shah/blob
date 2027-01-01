@@ -1,9 +1,13 @@
-/** Draft AI meta shape stored in sticker.aiMetaDraft (JSON). */
+/** Draft AI meta shape stored in `aiMetaDraft` (JSON) on every captioned type. */
 
 export type AiMetaDraft = {
   caption: string;
   scenario: string;
   tags: string[];
+  /** Clip speech. Null when there is none. */
+  transcript: string | null;
+  /** Something the reviewer should know, e.g. transcription failed. */
+  warning: string | null;
   updatedAt: string;
 };
 
@@ -20,6 +24,8 @@ export function parseAiMetaDraft(raw: unknown): AiMetaDraft | null {
     caption,
     scenario,
     tags,
+    transcript: typeof o.transcript === "string" ? o.transcript : null,
+    warning: typeof o.warning === "string" ? o.warning : null,
     updatedAt:
       typeof o.updatedAt === "string" ? o.updatedAt : new Date().toISOString(),
   };
@@ -29,11 +35,15 @@ export function draftFromEnrich(result: {
   aiCaption: string;
   aiScenario: string;
   aiVisualTags: string[];
+  aiTranscript?: string | null;
+  warning?: string | null;
 }): AiMetaDraft {
   return {
     caption: result.aiCaption,
     scenario: result.aiScenario,
     tags: result.aiVisualTags,
+    transcript: result.aiTranscript ?? null,
+    warning: result.warning ?? null,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -45,11 +55,18 @@ export function hasLiveMeta(sticker: {
 }): boolean {
   if (sticker.aiCaption?.trim()) return true;
   if (sticker.aiScenario?.trim()) return true;
-  if (!sticker.aiVisualTags) return false;
+  return parseVisualTags(sticker.aiVisualTags).length > 0;
+}
+
+/** Read the JSON string array stored in `aiVisualTags`. */
+export function parseVisualTags(raw: string | null | undefined): string[] {
+  if (!raw) return [];
   try {
-    const tags = JSON.parse(sticker.aiVisualTags) as unknown;
-    return Array.isArray(tags) && tags.length > 0;
+    const tags: unknown = JSON.parse(raw);
+    return Array.isArray(tags)
+      ? tags.filter((t): t is string => typeof t === "string")
+      : [];
   } catch {
-    return false;
+    return [];
   }
 }

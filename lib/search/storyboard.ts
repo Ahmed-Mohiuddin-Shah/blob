@@ -1,5 +1,5 @@
 /**
- * Fast 2×3 storyboard (6 equal-interval frames) for GIF/video vision + CLIP.
+ * Fast storyboard (equal-interval frames in a grid) for GIF/video vision + CLIP.
  * Corner digits are sequence markers for prompts — not sticker content.
  */
 import { createCanvas, loadImage } from "@napi-rs/canvas";
@@ -9,10 +9,12 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { probeDurationSec, resolveFfmpeg, run } from "../ffmpeg";
 
-const FRAME_COUNT = 6;
-const TILE = 170;
-const COLS = 3;
-const ROWS = 2;
+export type StoryboardGrid = { cols: number; rows: number; tile: number };
+
+/** Stickers and visual search. CLIP vectors were built from this shape. */
+export const STICKER_GRID: StoryboardGrid = { cols: 3, rows: 2, tile: 170 };
+/** Clips run up to 90s, so they get more and larger frames. */
+export const CLIP_GRID: StoryboardGrid = { cols: 3, rows: 3, tile: 340 };
 
 export function isMotionMime(mime: string | null | undefined): boolean {
   const m = (mime ?? "").toLowerCase().split(";")[0]!.trim();
@@ -23,8 +25,11 @@ export function isMotionMime(mime: string | null | undefined): boolean {
   );
 }
 
-/** Dump all GIF frames then pick 6 evenly — avoids sharp disposal/black-frame bugs. */
-async function extractGifFramesFfmpeg(bytes: Buffer): Promise<Buffer[]> {
+/** Dump all GIF frames then pick evenly — avoids sharp disposal/black-frame bugs. */
+async function extractGifFramesFfmpeg(
+  bytes: Buffer,
+  count: number,
+): Promise<Buffer[]> {
   const ffmpeg = await resolveFfmpeg();
   const dir = await mkdtemp(join(tmpdir(), "blob-sb-gif-"));
   const src = join(dir, "src.gif");
@@ -46,10 +51,10 @@ async function extractGifFramesFfmpeg(bytes: Buffer): Promise<Buffer[]> {
       .sort();
     if (!files.length) throw new Error("ffmpeg gif: no frames");
     const out: Buffer[] = [];
-    for (let i = 0; i < FRAME_COUNT; i++) {
+    for (let i = 0; i < count; i++) {
       const idx = Math.min(
         files.length - 1,
-        Math.floor(((i + 0.5) * files.length) / FRAME_COUNT),
+        Math.floor(((i + 0.5) * files.length) / count),
       );
       out.push(await readFile(join(dir, files[idx]!)));
     }
@@ -59,14 +64,18 @@ async function extractGifFramesFfmpeg(bytes: Buffer): Promise<Buffer[]> {
   }
 }
 
-async function readNumberedFrames(dir: string, re: RegExp): Promise<Buffer[]> {
+async function readNumberedFrames(
+  dir: string,
+  re: RegExp,
+  count: number,
+): Promise<Buffer[]> {
   const files = (await readdir(dir)).filter((f) => re.test(f)).sort();
   if (!files.length) return [];
   const out: Buffer[] = [];
-  for (let i = 0; i < FRAME_COUNT; i++) {
+  for (let i = 0; i < count; i++) {
     const idx = Math.min(
       files.length - 1,
-      Math.floor(((i + 0.5) * files.length) / FRAME_COUNT),
+      Math.floor(((i + 0.5) * files.length) / count),
     );
     out.push(await readFile(join(dir, files[idx]!)));
   }
@@ -74,12 +83,13 @@ async function readNumberedFrames(dir: string, re: RegExp): Promise<Buffer[]> {
 }
 
 /**
- * Video → 6 frames. Prefer fps sampling (no seek); seek is fragile on short/
+ * Video → evenly spaced frames. Prefer fps sampling (no seek); seek is fragile on short/
  * oddly-muxed mp4s and often fails on frame 0.
  */
 async function extractVideoFrames(
   bytes: Buffer,
   mime: string,
+  count: number,
 ): Promise<Buffer[]> {
   const ffmpeg = await resolveFfmpeg();
   const dir = await mkdtemp(join(tmpdir(), "blob-sb-"));
@@ -93,7 +103,7 @@ async function extractVideoFrames(
   try {
     await writeFile(src, bytes);
     const dur = await probeDurationSec(src, ffmpeg);
-    const fps = Math.max(0.1, FRAME_COUNT / Math.max(dur, 0.25));
+    const fps = Math.max(0.1, count / Math.max(dur, 0.25));
 
     // 1) Even samples via fps filter (most reliable for search uploads).
     let { code, stderr } = await run(ffmpeg, [
@@ -104,15 +114,15 @@ async function extractVideoFrames(
       "-vf",
       `fps=${fps.toFixed(4)}`,
       "-frames:v",
-      String(FRAME_COUNT),
+      String(count),
       "-q:v",
       "3",
       pattern,
     ]);
-    let frames = code === 0 ? await readNumberedFrames(dir, /^f\d+\.jpg$/) : [];
+    let frames = code === 0 ? await readNumberedFrames(dir, /^f\d+\.jpg$/, count) : [];
 
     // 2) Fallback: decode first N frames (ignores duration).
-    if (frames.length < FRAME_COUNT) {
+    if (frames.length < count) {
       ({ code, stderr } = await run(ffmpeg, [
         "-y",
         "-i",
@@ -121,15 +131,15 @@ async function extractVideoFrames(
         "-vsync",
         "0",
         "-frames:v",
-        String(FRAME_COUNT),
+        String(count),
         "-q:v",
         "3",
         pattern,
       ]));
-      frames = code === 0 ? await readNumberedFrames(dir, /^f\d+\.jpg$/) : [];
+      frames = code === 0 ? await readNumberedFrames(dir, /^f\d+\.jpg$/, count) : [];
     }
 
-    // 3) Last resort: single still (poster), tiled 6× so search still works.
+    // 3) Last resort: single still (poster), tiled so search still works.
     if (!frames.length) {
       const one = join(dir, "still.jpg");
       ({ code, stderr } = await run(ffmpeg, [
@@ -149,13 +159,13 @@ async function extractVideoFrames(
         );
       }
       const still = await readFile(one);
-      frames = Array.from({ length: FRAME_COUNT }, () => still);
+      frames = Array.from({ length: count }, () => still);
     }
 
-    while (frames.length < FRAME_COUNT) {
+    while (frames.length < count) {
       frames.push(frames[frames.length - 1]!);
     }
-    return frames.slice(0, FRAME_COUNT);
+    return frames.slice(0, count);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -165,7 +175,11 @@ async function extractVideoFrames(
  * Animated webp via sharp (ffmpeg often fails on animated webp).
  * With `{ page: n }`, sharp returns a strip from n→end — crop the top pageHeight.
  */
-async function extractSharpAnimFrames(bytes: Buffer): Promise<Buffer[]> {
+async function extractSharpAnimFrames(
+  bytes: Buffer,
+  count: number,
+  tile: number,
+): Promise<Buffer[]> {
   let input = bytes;
   const meta0 = await sharp(bytes, { animated: true }).metadata();
   if (meta0.format === "webp" && (meta0.pages ?? 1) > 1) {
@@ -173,27 +187,27 @@ async function extractSharpAnimFrames(bytes: Buffer): Promise<Buffer[]> {
   }
   const meta = await sharp(input, { animated: true }).metadata();
   const pages = meta.pages ?? 1;
-  const width = meta.width ?? TILE;
+  const width = meta.width ?? tile;
   const frameH =
     meta.pageHeight ??
-    (Math.floor((meta.height ?? TILE) / pages) || TILE);
+    (Math.floor((meta.height ?? tile) / pages) || tile);
   if (pages <= 1) {
     const one = await sharp(input)
-      .resize(TILE, TILE, { fit: "cover" })
+      .resize(tile, tile, { fit: "cover" })
       .jpeg({ quality: 70 })
       .toBuffer();
-    return Array.from({ length: FRAME_COUNT }, () => one);
+    return Array.from({ length: count }, () => one);
   }
   const out: Buffer[] = [];
-  for (let i = 0; i < FRAME_COUNT; i++) {
+  for (let i = 0; i < count; i++) {
     const page = Math.min(
       pages - 1,
-      Math.floor(((i + 0.5) * pages) / FRAME_COUNT),
+      Math.floor(((i + 0.5) * pages) / count),
     );
     out.push(
       await sharp(input, { animated: true, page })
         .extract({ left: 0, top: 0, width, height: frameH })
-        .resize(TILE, TILE, { fit: "cover" })
+        .resize(tile, tile, { fit: "cover" })
         .jpeg({ quality: 70 })
         .toBuffer(),
     );
@@ -234,31 +248,35 @@ function drawDigit(
   }
 }
 
-async function compositeStoryboard(frameBufs: Buffer[]): Promise<Buffer> {
-  const w = COLS * TILE;
-  const h = ROWS * TILE;
+async function compositeStoryboard(
+  frameBufs: Buffer[],
+  { cols, rows, tile }: StoryboardGrid,
+): Promise<Buffer> {
+  const count = cols * rows;
+  const w = cols * tile;
+  const h = rows * tile;
   const canvas = createCanvas(w, h);
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#111";
   ctx.fillRect(0, 0, w, h);
 
-  for (let i = 0; i < FRAME_COUNT; i++) {
+  for (let i = 0; i < count; i++) {
     const buf = frameBufs[i] ?? frameBufs[frameBufs.length - 1]!;
     const resized = await sharp(buf)
       .rotate()
-      .resize(TILE, TILE, { fit: "cover" })
+      .resize(tile, tile, { fit: "cover" })
       .jpeg({ quality: 70 })
       .toBuffer();
     const img = await loadImage(resized);
-    const col = i % COLS;
-    const row = Math.floor(i / COLS);
-    const x = col * TILE;
-    const y = row * TILE;
-    ctx.drawImage(img, x, y, TILE, TILE);
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const x = col * tile;
+    const y = row * tile;
+    ctx.drawImage(img, x, y, tile, tile);
     // Frame border — helps the vision model see cell edges (not sticker content).
     ctx.strokeStyle = "#000";
     ctx.lineWidth = 4;
-    ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+    ctx.strokeRect(x + 1, y + 1, tile - 2, tile - 2);
     // Sequence badge — bitmap digits (no font dependency)
     ctx.fillStyle = "rgba(0,0,0,0.6)";
     ctx.fillRect(x + 4, y + 4, 22, 26);
@@ -275,31 +293,34 @@ async function compositeStoryboard(frameBufs: Buffer[]): Promise<Buffer> {
 export async function buildStoryboardJpeg(
   bytes: Buffer,
   mime: string,
+  grid: StoryboardGrid = STICKER_GRID,
 ): Promise<Buffer> {
+  const count = grid.cols * grid.rows;
   if (bytes.byteLength === 0) throw new Error("Empty media for storyboard");
   const m = mime.toLowerCase();
   let frames: Buffer[];
   if (m.includes("gif")) {
     try {
-      frames = await extractGifFramesFfmpeg(bytes);
+      frames = await extractGifFramesFfmpeg(bytes, count);
     } catch (err) {
       console.warn("gif ffmpeg extract failed, sharp fallback:", err);
-      frames = await extractSharpAnimFrames(bytes);
+      frames = await extractSharpAnimFrames(bytes, count, grid.tile);
     }
   } else if (m.includes("webp")) {
-    frames = await extractSharpAnimFrames(bytes);
+    frames = await extractSharpAnimFrames(bytes, count, grid.tile);
   } else {
-    frames = await extractVideoFrames(bytes, mime);
+    frames = await extractVideoFrames(bytes, mime, count);
   }
   if (!frames.length) throw new Error("storyboard: no frames extracted");
-  return compositeStoryboard(frames);
+  return compositeStoryboard(frames, grid);
 }
 
 /** Base64 JPEG storyboard for Ollama / Meili media. */
 export async function storyboardBase64(
   bytes: Buffer,
   mime: string,
+  grid: StoryboardGrid = STICKER_GRID,
 ): Promise<string> {
-  const jpeg = await buildStoryboardJpeg(bytes, mime);
+  const jpeg = await buildStoryboardJpeg(bytes, mime, grid);
   return jpeg.toString("base64");
 }

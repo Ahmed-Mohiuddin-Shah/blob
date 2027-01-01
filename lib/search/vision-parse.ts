@@ -1,15 +1,3 @@
-import {
-  DEFAULT_META_OUTPUT_EXAMPLE,
-  DEFAULT_META_VISION_DESCRIBE,
-  DEFAULT_META_VISION_MOTION,
-  assembleStructurePrompt,
-  assembleVisionJsonPrompt,
-  defaultResolvedMetaPrompts,
-  structurePromptFromResolved,
-  visionJsonPromptFromResolved,
-  type ResolvedMetaPrompts,
-} from "@/lib/search/prompt-defaults";
-
 export type EnrichResult = {
   aiCaption: string;
   aiScenario: string;
@@ -31,78 +19,6 @@ const TAG_PLACEHOLDERS = new Set([
 
 const CAPTION_PLACEHOLDER =
   /^(void|<[^>]*>|\([^)]*\)|one sentence visual description|one concrete visual sentence|a character with|the mandela effect thing)/i;
-
-type VisionPromptFamily = "moondream" | "qwen_vl" | "default";
-
-/** Cached vision prompts — pick via OLLAMA_VISION_MODEL, no manual swaps. */
-const VISION_DESCRIBE_PROMPTS: Record<VisionPromptFamily, string> = {
-  moondream: "Describe this image for search:",
-  qwen_vl: DEFAULT_META_VISION_DESCRIBE,
-  default: "Describe this image for search:",
-};
-
-export function visionPromptFamily(
-  model = process.env.OLLAMA_VISION_MODEL?.trim() || "",
-): VisionPromptFamily {
-  const m = model.toLowerCase();
-  if (m.includes("moondream")) return "moondream";
-  if (m.includes("qwen") && (m.includes("vl") || m.includes("vision"))) {
-    return "qwen_vl";
-  }
-  if (m.includes("qwen2.5vl") || m.includes("qwen2.5-vl")) return "qwen_vl";
-  return "default";
-}
-
-/** Pass 1 — image describe prompt (code default / family; prefer ResolvedMetaPrompts). */
-export function visionDescribePrompt(
-  model = process.env.OLLAMA_VISION_MODEL?.trim(),
-): string {
-  return VISION_DESCRIBE_PROMPTS[visionPromptFamily(model)];
-}
-
-export function visionMotionDescribePrompt(
-  prompts?: ResolvedMetaPrompts,
-): string {
-  const body = prompts?.visionMotion?.trim();
-  return body || DEFAULT_META_VISION_MOTION;
-}
-
-/**
- * @deprecated use visionDescribePrompt() — kept for tests / callers that expect a string const.
- * Resolves from env at module load; prefer the function so env changes apply.
- */
-export const VISION_DESCRIBE_PROMPT = visionDescribePrompt();
-
-/** Pass 2 — text agent turns prose into search meta JSON (code defaults). */
-export function structureEnrichPrompt(description: string): string {
-  const d = defaultResolvedMetaPrompts();
-  return assembleStructurePrompt(d.structure, d.outputExample, description);
-}
-
-/** One-shot VL: image → JSON (code defaults). */
-export function structureEnrichFromImagePrompt(
-  _model = process.env.OLLAMA_VISION_MODEL?.trim(),
-): string {
-  const d = defaultResolvedMetaPrompts();
-  return assembleVisionJsonPrompt(d.visionJson, d.outputExample);
-}
-
-export function describePromptFromResolved(
-  prompts: ResolvedMetaPrompts,
-  model?: string,
-  opts?: { storyboard?: boolean },
-): string {
-  if (opts?.storyboard) return visionMotionDescribePrompt(prompts);
-  // Admin override wins; else family-specific short moondream line.
-  if (prompts.visionDescribe.trim()) return prompts.visionDescribe.trim();
-  return visionDescribePrompt(model);
-}
-
-export {
-  structurePromptFromResolved,
-  visionJsonPromptFromResolved,
-  DEFAULT_META_OUTPUT_EXAMPLE,
-};
 
 /** Strip markdown fences and extract a JSON object substring. */
 export function extractJsonObject(raw: string): string {
@@ -194,28 +110,4 @@ export function parseVisionEnrichResult(raw: string): EnrichResult {
     result.aiScenario = "";
   }
   return result;
-}
-
-/** Parse agent search plan JSON (q/mode/filter). */
-export function parseSearchAgentPlan(
-  raw: string,
-  fallbackQ: string,
-): { q: string; mode: "hybrid" | "semantic" | "keywords"; filter: string } {
-  try {
-    const parsed = JSON.parse(extractJsonObject(raw)) as {
-      q?: string;
-      mode?: string;
-      filter?: string;
-    };
-    const mode = (["hybrid", "semantic", "keywords"].includes(parsed.mode ?? "")
-      ? parsed.mode
-      : "hybrid") as "hybrid" | "semantic" | "keywords";
-    return {
-      q: parsed.q?.trim() || fallbackQ,
-      mode,
-      filter: parsed.filter?.trim() || "",
-    };
-  } catch {
-    return { q: fallbackQ, mode: "hybrid", filter: "" };
-  }
 }

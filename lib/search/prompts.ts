@@ -10,16 +10,10 @@ import {
 } from "@/lib/search/prompt-defaults";
 
 export {
-  assembleSearchAgentPrompt,
-  assembleStructurePrompt,
-  assembleVisionJsonPrompt,
   defaultResolvedMetaPrompts,
   defaultResolvedSearchPrompts,
   LLM_PROMPT_DEFAULTS,
   LLM_PROMPT_KEY,
-  searchAgentPromptFromResolved,
-  structurePromptFromResolved,
-  visionJsonPromptFromResolved,
   type LlmPromptKey,
   type ResolvedMetaPrompts,
   type ResolvedSearchPrompts,
@@ -49,26 +43,23 @@ export async function getResolvedMetaPrompts(): Promise<ResolvedMetaPrompts> {
   const [
     visionDescribe,
     visionMotion,
-    structure,
     visionJson,
     outputExample,
   ] = await Promise.all([
     getLlmPrompt(LLM_PROMPT_KEY.metaVisionDescribe),
     getLlmPrompt(LLM_PROMPT_KEY.metaVisionMotion),
-    getLlmPrompt(LLM_PROMPT_KEY.metaStructure),
     getLlmPrompt(LLM_PROMPT_KEY.metaVisionJson),
     getLlmPrompt(LLM_PROMPT_KEY.metaOutputExample),
   ]);
-  return { visionDescribe, visionMotion, structure, visionJson, outputExample };
+  return { visionDescribe, visionMotion, visionJson, outputExample };
 }
 
 export async function getResolvedSearchPrompts(): Promise<ResolvedSearchPrompts> {
-  const [agent, agentVisual, outputExample] = await Promise.all([
+  const [agent, agentVisual] = await Promise.all([
     getLlmPrompt(LLM_PROMPT_KEY.searchAgent),
     getLlmPrompt(LLM_PROMPT_KEY.searchAgentVisual),
-    getLlmPrompt(LLM_PROMPT_KEY.searchOutputExample),
   ]);
-  return { agent, agentVisual, outputExample };
+  return { agent, agentVisual };
 }
 
 export async function upsertLlmPrompts(
@@ -94,7 +85,6 @@ export async function upsertLlmPrompts(
 export function metaPromptsFromDraft(draft: {
   visionDescribe: string;
   visionMotion?: string;
-  structure: string;
   visionJson: string;
   outputExample: string;
 }): ResolvedMetaPrompts {
@@ -102,7 +92,6 @@ export function metaPromptsFromDraft(draft: {
   return {
     visionDescribe: draft.visionDescribe.trim() || d.visionDescribe,
     visionMotion: draft.visionMotion?.trim() || d.visionMotion,
-    structure: draft.structure.trim() || d.structure,
     visionJson: draft.visionJson.trim() || d.visionJson,
     outputExample: draft.outputExample.trim() || d.outputExample,
   };
@@ -111,12 +100,10 @@ export function metaPromptsFromDraft(draft: {
 export function searchPromptsFromDraft(draft: {
   agent: string;
   agentVisual?: string;
-  outputExample: string;
 }): ResolvedSearchPrompts {
   const d = defaultResolvedSearchPrompts();
   return {
     agent: draft.agent.trim() || d.agent,
     agentVisual: draft.agentVisual?.trim() || d.agentVisual,
-    outputExample: draft.outputExample.trim() || d.outputExample,
   };
 }

@@ -11,7 +11,11 @@ import {
   searchPromptsFromDraft,
   upsertLlmPrompts,
 } from "@/lib/search/prompts";
-import { testMetaPrompts, testSearchPrompts } from "@/lib/search/prompt-test";
+import {
+  testMetaPrompts,
+  testSearchPrompts,
+  type SearchPromptTest,
+} from "@/lib/search/prompt-test";
 
 export type PromptApplyState = {
   ok?: boolean;
@@ -21,7 +25,6 @@ export type PromptApplyState = {
 export type MetaTestState = {
   ok?: boolean;
   error?: string;
-  prose?: string;
   result?: {
     aiCaption: string;
     aiScenario: string;
@@ -34,13 +37,7 @@ export type MetaTestState = {
 export type SearchTestState = {
   ok?: boolean;
   error?: string;
-  plan?: { q: string; mode: string; filter: string };
-  hits?: Array<{ id?: string; title?: string; slug?: string }>;
-  raw?: string;
-  processedImage?: string;
-  usedVisual?: boolean;
-  agentSkipped?: boolean;
-};
+} & Partial<SearchPromptTest>;
 
 async function requireSuperadminUser() {
   const reqHeaders = await headers();
@@ -81,7 +78,6 @@ export async function applyMetaPromptsAction(
         [LLM_PROMPT_KEY.metaVisionMotion]: String(
           formData.get("visionMotion") ?? "",
         ),
-        [LLM_PROMPT_KEY.metaStructure]: String(formData.get("structure") ?? ""),
         [LLM_PROMPT_KEY.metaVisionJson]: String(
           formData.get("visionJson") ?? "",
         ),
@@ -111,9 +107,6 @@ export async function applySearchPromptsAction(
         [LLM_PROMPT_KEY.searchAgent]: String(formData.get("agent") ?? ""),
         [LLM_PROMPT_KEY.searchAgentVisual]: String(
           formData.get("agentVisual") ?? "",
-        ),
-        [LLM_PROMPT_KEY.searchOutputExample]: String(
-          formData.get("outputExample") ?? "",
         ),
       },
       user.id,
@@ -147,7 +140,6 @@ export async function testMetaPromptAction(
   const prompts = metaPromptsFromDraft({
     visionDescribe: String(formData.get("visionDescribe") ?? ""),
     visionMotion: String(formData.get("visionMotion") ?? ""),
-    structure: String(formData.get("structure") ?? ""),
     visionJson: String(formData.get("visionJson") ?? ""),
     outputExample: String(formData.get("outputExample") ?? ""),
   });
@@ -159,13 +151,11 @@ export async function testMetaPromptAction(
     if (out.error) {
       return {
         error: out.error,
-        prose: out.prose,
         processedImage: out.processedImage,
       };
     }
     return {
       ok: true,
-      prose: out.prose,
       result: out.result,
       raw: out.raw,
       processedImage: out.processedImage,
@@ -197,27 +187,10 @@ export async function testSearchPromptAction(
   const prompts = searchPromptsFromDraft({
     agent: String(formData.get("agent") ?? ""),
     agentVisual: String(formData.get("agentVisual") ?? ""),
-    outputExample: String(formData.get("outputExample") ?? ""),
   });
 
   try {
-    const out = await testSearchPrompts(prompts, q, media);
-    if (out.error) {
-      return {
-        error: out.error,
-        raw: out.raw,
-        processedImage: out.processedImage,
-      };
-    }
-    return {
-      ok: true,
-      plan: out.plan,
-      hits: out.hits,
-      raw: out.raw,
-      processedImage: out.processedImage,
-      usedVisual: out.usedVisual,
-      agentSkipped: out.agentSkipped,
-    };
+    return { ok: true, ...(await testSearchPrompts(prompts, q, media, user.id)) };
   } catch (err) {
     return {
       error: err instanceof Error ? err.message : "Test failed",

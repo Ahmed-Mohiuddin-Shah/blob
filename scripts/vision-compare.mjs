@@ -64,6 +64,7 @@ async function chat(model, prompt, images, options) {
     body: JSON.stringify({
       model,
       stream: false,
+      think: false,
       messages: [
         {
           role: "user",
@@ -97,8 +98,10 @@ async function chat(model, prompt, images, options) {
   };
 }
 
-const describeOpts = { numPredict: 220, temperature: 0.2, repeatPenalty: 1.3 };
-const jsonOpts = { numPredict: 320, temperature: 0.1, repeatPenalty: 1.35 };
+const MODEL =
+  process.env.OLLAMA_VISION_MODEL || process.env.OLLAMA_MODEL || "qwen3.5:4b";
+const describeOpts = { numPredict: 400, temperature: 0.2, repeatPenalty: 1.05 };
+const jsonOpts = { numPredict: 800, temperature: 0.2, repeatPenalty: 1.05 };
 
 const bytes = await fetchImage(url);
 const b64 = await toVisionB64(bytes);
@@ -109,8 +112,8 @@ const moon = await chat(
   [b64],
   describeOpts,
 );
-const qwen = await chat("qwen2.5vl:3b", P_QWEN, [b64], describeOpts);
-const qwenJson = await chat("qwen2.5vl:3b", P_JSON, [b64], jsonOpts);
+const qwen = await chat(MODEL, P_QWEN, [b64], describeOpts);
+const qwenJson = await chat(MODEL, P_JSON, [b64], jsonOpts);
 
 const report = {
   url,
@@ -123,12 +126,12 @@ const report = {
       ...moon,
     },
     qwen_vl_describe: {
-      model: "qwen2.5vl:3b",
+      model: MODEL,
       prompt: P_QWEN,
       ...qwen,
     },
     qwen_vl_json: {
-      model: "qwen2.5vl:3b",
+      model: MODEL,
       prompt: "vision_json (Blob one-shot)",
       ...qwenJson,
     },

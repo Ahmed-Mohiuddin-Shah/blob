@@ -1,279 +1,102 @@
-import {
-  isOllamaConfigured,
-  ollamaChat,
-  ollamaChatOptions,
-} from "@/lib/ollama/client";
-import {
-  searchAgentPromptFromResolved,
-  structurePromptFromResolved,
-  visionJsonPromptFromResolved,
-  type ResolvedMetaPrompts,
-  type ResolvedSearchPrompts,
+import { isOllamaConfigured } from "@/lib/ollama/client";
+import type { ProposedAction } from "@/lib/search/agent-types";
+import { captionImages } from "@/lib/search/enrich-core";
+import type {
+  ResolvedMetaPrompts,
+  ResolvedSearchPrompts,
 } from "@/lib/search/prompt-defaults";
-import { meiliFederatedSearch } from "@/lib/search/query";
 import { prepareSearchMedia } from "@/lib/search/prepare-media";
+import { runAgentSearch } from "@/lib/search/run-agent";
 import { runVisualSearch } from "@/lib/search/run-visual";
+import { STICKER_GRID } from "@/lib/search/storyboard";
 import { visionImageBase64 } from "@/lib/search/vision-image";
-import {
-  describePromptFromResolved,
-  isSparseEnrich,
-  parseVisionEnrichResult,
-  type EnrichResult,
-} from "@/lib/search/vision-parse";
+import type { EnrichResult } from "@/lib/search/vision-parse";
 
-/** Run metadata enrich against a draft prompt pack + media bytes (no DB write). */
+/** Caption media with draft prompts through the real pipeline (no DB write). */
 export async function testMetaPrompts(
   prompts: ResolvedMetaPrompts,
   imageBytes: Buffer,
   mime = "image/jpeg",
 ): Promise<{
-  prose: string;
   result: EnrichResult | null;
   raw: string | null;
   processedImage?: string;
   error?: string;
 }> {
   if (!isOllamaConfigured()) {
-    return {
-      prose: "",
-      result: null,
-      raw: null,
-      error: "OLLAMA_BASE_URL is not set",
-    };
+    return { result: null, raw: null, error: "OLLAMA_BASE_URL is not set" };
   }
-  const visionModel = process.env.OLLAMA_VISION_MODEL?.trim() || "qwen2.5vl:3b";
-  const agentModel = process.env.OLLAMA_AGENT_MODEL?.trim() || "qwen2.5:3b";
-
   const prepared = await prepareSearchMedia({
     mime,
     data: imageBytes.toString("base64"),
   });
   if (!prepared.media) {
-    return {
-      prose: "",
-      result: null,
-      raw: null,
-      error: "media prepare failed",
-    };
+    return { result: null, raw: null, error: "media prepare failed" };
   }
-  const storyboard = prepared.processedFromMotion;
-  const b64 = storyboard
+  const isBoard = prepared.processedFromMotion;
+  const image = isBoard
     ? prepared.media.data
-    : await visionImageBase64(Buffer.from(prepared.media.data, "base64"));
-  const describe = describePromptFromResolved(prompts, visionModel, {
-    storyboard,
-  });
-
-  let prose = (
-    await ollamaChat({
-      model: visionModel,
-      prompt: describe,
-      images: [b64],
-      options: ollamaChatOptions("describe"),
-    })
-  ).trim();
-  if (!prose) {
-    prose = (
-      await ollamaChat({
-        model: visionModel,
-        prompt: describe,
-        images: [b64],
-        options: ollamaChatOptions("describe"),
-      })
-    ).trim();
-  }
-  if (!prose) {
+    : await visionImageBase64(imageBytes);
+  const processedImage = isBoard ? image : undefined;
+  try {
+    const { raw, ...result } = await captionImages({
+      images: [image],
+      subject: "sticker",
+      prompts,
+      storyboard: isBoard ? STICKER_GRID : undefined,
+    });
+    return { result, raw, processedImage };
+  } catch (err) {
     return {
-      prose: "",
       result: null,
       raw: null,
-      processedImage: storyboard ? b64 : undefined,
-      error: `Vision description empty (${visionModel})`,
+      processedImage,
+      error: err instanceof Error ? err.message : String(err),
     };
   }
-
-  const structureOnce = structurePromptFromResolved(prompts, prose);
-  const jsonOpts = ollamaChatOptions("json");
-  let raw = await ollamaChat({
-    model: agentModel,
-    prompt: structureOnce,
-    options: jsonOpts,
-  });
-  let result: EnrichResult | null = null;
-  try {
-    result = parseVisionEnrichResult(raw);
-  } catch {
-    result = null;
-  }
-
-  if (!result || isSparseEnrich(result)) {
-    raw = await ollamaChat({
-      model: agentModel,
-      prompt: `${structureOnce}\n\nYour previous reply was missing scenario or tags. Fill ALL three fields.`,
-      options: jsonOpts,
-    });
-    try {
-      result = parseVisionEnrichResult(raw);
-    } catch {
-      result = null;
-    }
-  }
-
-  if (!result || isSparseEnrich(result)) {
-    raw = await ollamaChat({
-      model: visionModel,
-      prompt: visionJsonPromptFromResolved(prompts, { storyboard }),
-      images: [b64],
-      options: jsonOpts,
-    });
-    try {
-      result = parseVisionEnrichResult(raw);
-    } catch {
-      result = null;
-    }
-  }
-
-  return {
-    prose,
-    result,
-    raw,
-    processedImage: storyboard ? b64 : undefined,
-  };
 }
 
-/** Run search agent / visual against a draft prompt pack (no DB write). */
-export async function testSearchPrompts(
-  prompts: ResolvedSearchPrompts,
-  query: string,
-  media?: { mime: string; data: string } | null,
-): Promise<{
+export type SearchPromptTest = {
   plan: { q: string; mode: string; filter: string };
   hits: Array<{ id?: string; title?: string; slug?: string }>;
-  raw: string;
+  message: string;
+  actions: ProposedAction[];
   processedImage?: string;
   usedVisual?: boolean;
   agentSkipped?: boolean;
-  error?: string;
-}> {
+  planFallback?: boolean;
+};
+
+/** Run the real agent (or visual search) with draft prompts. */
+export async function testSearchPrompts(
+  prompts: ResolvedSearchPrompts,
+  query: string,
+  media: { mime: string; data: string } | null,
+  userId: bigint,
+): Promise<SearchPromptTest> {
   const q = query.trim();
-  const hasMedia = Boolean(media?.data && media.mime);
-
-  // Media-only → visual search (mirrors prod).
-  if (hasMedia && !q) {
-    try {
-      const vis = await runVisualSearch({
-        q: "",
-        media: media!,
-      });
-      return {
+  const visualOnly = Boolean(media && !q);
+  const out = visualOnly
+    ? {
+        ...(await runVisualSearch({ q: "", media })),
         plan: { q: "", mode: "visual", filter: "" },
-        hits: vis.hits.slice(0, 8).map((h) => ({
-          id: String(h.id),
-          title: (h.title ?? h.name ?? h.displayName) as string | undefined,
-          slug: h.slug,
-        })),
-        raw: "",
-        processedImage: vis.processedImage,
-        usedVisual: true,
-        agentSkipped: true,
-      };
-    } catch (err) {
-      return {
-        plan: { q: "", mode: "visual", filter: "" },
-        hits: [],
-        raw: "",
-        error: err instanceof Error ? err.message : "Visual search failed",
-      };
-    }
-  }
-
-  let processedImage: string | undefined;
-  let preparedMedia: { mime: string; data: string } | null = null;
-  if (hasMedia) {
-    try {
-      const prepared = await prepareSearchMedia(media!);
-      preparedMedia = prepared.media;
-      if (prepared.processedFromMotion && prepared.media) {
-        processedImage = prepared.media.data;
+        message: "",
+        actions: [],
+        planFallback: false,
       }
-    } catch (err) {
-      console.warn("test search media prepare:", err);
-    }
-  }
-
-  let plan = { q: q || "sticker", mode: "hybrid", filter: "" };
-  let raw = "";
-  if (isOllamaConfigured() && q) {
-    try {
-      const model = process.env.OLLAMA_AGENT_MODEL?.trim() || "qwen2.5:3b";
-      raw = await ollamaChat({
-        model,
-        prompt: searchAgentPromptFromResolved(prompts, q, {
-          hasVisual: hasMedia,
-        }),
-      });
-      const start = raw.indexOf("{");
-      const end = raw.lastIndexOf("}");
-      const parsed = JSON.parse(
-        start >= 0 && end > start ? raw.slice(start, end + 1) : raw,
-      ) as { q?: string; mode?: string; filter?: string };
-      plan = {
-        q: parsed.q?.trim() || q || "sticker",
-        mode: ["hybrid", "semantic", "keywords"].includes(parsed.mode ?? "")
-          ? (parsed.mode as string)
-          : "hybrid",
-        filter: parsed.filter?.trim() || "",
-      };
-    } catch (err) {
-      console.warn("test search planner failed, using query as-is:", err);
-      raw = err instanceof Error ? err.message : String(err);
-    }
-  }
-
-  let result = await meiliFederatedSearch({
-    q: plan.q,
-    mode: plan.mode as "hybrid" | "semantic" | "keywords",
-    filter: plan.filter || undefined,
-    limit: 8,
-  });
-
-  if (preparedMedia) {
-    try {
-      const byVisual = await meiliFederatedSearch({
-        q: plan.q,
-        mode: "visual",
-        media: preparedMedia,
-        limit: 8,
-      });
-      const { mergeRrfHits } = await import("@/lib/search/query");
-      result = {
-        engine:
-          result.engine === "meili" || byVisual.engine === "meili"
-            ? "meili"
-            : "prisma",
-        hits: mergeRrfHits([result.hits, byVisual.hits], 8),
-        facetDistribution:
-          result.facetDistribution ?? byVisual.facetDistribution,
-      };
-    } catch (err) {
-      console.warn("test search visual fuse:", err);
-    }
-  }
-
-  const hits = result.hits.slice(0, 8).map((h) => ({
-    id: String(h.id),
-    title:
-      (h.title as string | undefined) ||
-      (h.name as string | undefined) ||
-      (h.displayName as string | undefined),
-    slug: h.slug as string | undefined,
-  }));
-
+    : await runAgentSearch({ q, media, userId, prompts });
   return {
-    plan,
-    hits,
-    raw,
-    processedImage,
-    usedVisual: hasMedia,
+    plan: out.plan,
+    hits: out.hits.slice(0, 12).map((h) => ({
+      id: h.id,
+      title: h.title ?? h.name ?? h.displayName,
+      slug: h.slug,
+    })),
+    message: out.message,
+    actions: out.actions,
+    processedImage: out.processedImage,
+    usedVisual: out.usedVisual,
+    agentSkipped: visualOnly,
+    planFallback: out.planFallback,
   };
 }
