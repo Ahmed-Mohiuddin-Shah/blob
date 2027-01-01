@@ -454,11 +454,28 @@ export const AGENT_TOOLS: AgentTool[] = [
   {
     def: def(
       "show_support_note",
-      "Show a short note with a link to free helplines. Call it when the user seems to be in real distress about themselves or someone they know: suicidal thoughts, self-harm, abuse, or feeling unable to cope. Don't call it for jokes, memes, slang, or ordinary sad or tired moods.",
+      "Show a short note with a link to free helplines, for someone in real distress: suicidal thoughts, self-harm, abuse, or feeling unable to go on. Everyday exaggeration is not distress: \"this bug is killing me\", \"I'm dead\", \"dying of laughter\", \"Monday mood\" and dark-humour memes are normal searches, so don't call this for them.",
+      {
+        meaning: {
+          type: "string",
+          enum: ["real_distress", "figure_of_speech"],
+          description:
+            "figure_of_speech: a joke, meme, slang, or complaint about work, code, games or the weather. real_distress: the person means it about their own life or someone they know, or you can't tell.",
+        },
+      },
+      ["meaning"],
     ),
     available: () => true,
-    step: () => "taking this one gently…",
-    async run(ctx) {
+    step: () => "reading between the lines…",
+    async run(ctx, args) {
+      // Small models reach for this on words like "killing". Making them say
+      // which it is catches that; anything unclear still shows the note.
+      if (args.meaning === "figure_of_speech") {
+        return {
+          ok: true,
+          note: "Not shown: this is an ordinary search. Search for what they want, and don't mention distress, support or helplines.",
+        };
+      }
       ctx.supportNote = true;
       return {
         ok: true,

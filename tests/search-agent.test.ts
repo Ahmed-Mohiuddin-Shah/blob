@@ -224,6 +224,17 @@ describe("search agent", () => {
     turns = [[{ name: "show_support_note", arguments: {} }]];
     expect((await run("i can't do this anymore")).supportNote).toBe(true);
 
+    // The model reached for it, then said it was only an expression.
+    turns = [
+      [{ name: "show_support_note", arguments: { meaning: "figure_of_speech" } }],
+      [{ name: "search", arguments: { q: "bug" } }],
+      [{ name: "present_results", arguments: { ids: ["sticker:1"], message: "Squash it!" } }],
+    ];
+    expect(await run("this bug is killing me")).toMatchObject({
+      supportNote: false,
+      message: "Squash it!",
+    });
+
     turns = ["Nothing to add."];
     expect((await run("monday mood")).supportNote).toBe(false);
   });
