@@ -4,7 +4,7 @@ import { canManageAdmins, canManageUsers, canUpload } from "@/lib/capabilities";
 import { MODERATION_STATUS } from "@/lib/moderation";
 import { prisma } from "@/lib/prisma";
 import { requireSessionUser } from "@/lib/require-user";
-import { SEARCH_META_STATUS } from "@/lib/search/constants";
+import { countPendingReview } from "@/lib/search/review-queue";
 
 export default async function ProfileLayout({
   children,
@@ -31,9 +31,7 @@ export default async function ProfileLayout({
       },
     }),
     isAdmin
-      ? prisma.sticker.count({
-          where: { searchMetaStatus: SEARCH_META_STATUS.pendingSearchMeta },
-        })
+      ? countPendingReview()
       : Promise.resolve(0),
     prisma.sticker.count({
       where: {

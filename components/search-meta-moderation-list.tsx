@@ -7,18 +7,29 @@ import { BusyButton } from "./busy-button";
 import { StickerMedia } from "./sticker-media";
 import { TagPillsInput } from "./tag-pills-input";
 import { Tooltip } from "./tooltip";
+import type { EnrichSubject } from "@/lib/search/prompt-defaults";
+
+type MetaFields = {
+  caption: string;
+  scenario: string;
+  tags: string[];
+  /** Clip speech. Always empty for other types. */
+  transcript: string;
+};
 
 export type SearchMetaItem = {
   id: string;
+  type: EnrichSubject;
   title: string;
   slug: string;
-  thumbUrl: string;
-  live: { caption: string; scenario: string; tags: string[] };
-  draft: { caption: string; scenario: string; tags: string[] } | null;
+  thumbUrl: string | null;
+  live: MetaFields;
+  draft: MetaFields | null;
+  warning: string | null;
 };
 
 type View = "live" | "draft";
-type MetaFields = { caption: string; scenario: string; tags: string[] };
+const EMPTY: MetaFields = { caption: "", scenario: "", tags: [], transcript: "" };
 type FieldKey = keyof MetaFields;
 type Stash = Partial<MetaFields>;
 
@@ -74,12 +85,7 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
     ),
   );
   const [drafts, setDrafts] = useState<Record<string, MetaFields>>(() =>
-    Object.fromEntries(
-      items.map((i) => [
-        i.id,
-        i.draft ?? { caption: "", scenario: "", tags: [] as string[] },
-      ]),
-    ),
+    Object.fromEntries(items.map((i) => [i.id, i.draft ?? EMPTY])),
   );
   const [stashById, setStashById] = useState<Record<string, Stash>>({});
 
@@ -118,19 +124,20 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
     }));
   }
 
-  async function approve(id: string) {
-    const d = drafts[id];
+  async function approve({ id, type, draft }: SearchMetaItem) {
+    const d = drafts[id] ?? draft;
     if (!d) return;
     setBusyId(id);
     setError(null);
     try {
-      const res = await fetch(`/api/stickers/${id}/search-meta/approve`, {
+      const res = await fetch(`/api/search-meta/${type}/${id}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           aiCaption: d.caption,
           aiScenario: d.scenario,
           aiVisualTags: d.tags,
+          ...(type === "clip" ? { aiTranscript: d.transcript } : {}),
         }),
       });
       const json = (await res.json()) as { error?: string };
@@ -146,11 +153,11 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
     }
   }
 
-  async function keepLive(id: string) {
+  async function keepLive({ id, type }: SearchMetaItem) {
     setBusyId(`keep-${id}`);
     setError(null);
     try {
-      const res = await fetch(`/api/stickers/${id}/search-meta/keep`, {
+      const res = await fetch(`/api/search-meta/${type}/${id}/keep`, {
         method: "POST",
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
@@ -166,11 +173,11 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
     }
   }
 
-  async function retryEnrich(id: string) {
+  async function retryEnrich({ id, type }: SearchMetaItem) {
     setBusyId(`retry-${id}`);
     setError(null);
     try {
-      const res = await fetch(`/api/stickers/${id}/search-meta/retry`, {
+      const res = await fetch(`/api/search-meta/${type}/${id}/retry`, {
         method: "POST",
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
@@ -197,13 +204,11 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
         const hasLive =
           Boolean(item.live.caption.trim()) ||
           Boolean(item.live.scenario.trim()) ||
+          Boolean(item.live.transcript.trim()) ||
           item.live.tags.length > 0;
         const view = viewById[item.id] ?? (item.draft ? "draft" : "live");
-        const d = drafts[item.id] ?? {
-          caption: "",
-          scenario: "",
-          tags: [] as string[],
-        };
+        // Items that arrive after mount are not in state yet.
+        const d = drafts[item.id] ?? item.draft ?? EMPTY;
         const showingLive = view === "live" && hasLive;
         const showFieldActions = hasLive && Boolean(item.draft) && !showingLive;
         const stash = stashById[item.id] ?? {};
@@ -220,11 +225,9 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
           >
             <div className="flex flex-wrap gap-4">
               <div className="h-24 w-24 overflow-hidden rounded-field">
-                <StickerMedia
-                  src={item.thumbUrl}
-                 
-                  alt={item.title}
-                />
+                {item.thumbUrl ? (
+                  <StickerMedia src={item.thumbUrl} alt={item.title} />
+                ) : null}
               </div>
               <div className="min-w-0 flex-1 space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
@@ -264,6 +267,9 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
                     </span>
                   )}
                 </div>
+                {item.warning ? (
+                  <p className="text-sm text-danger">{item.warning}</p>
+                ) : null}
                 <label className="block text-xs text-inactive">
                   <span className="flex items-center gap-1">
                     Caption
@@ -399,11 +405,29 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
                     />
                   </div>
                 </div>
+                {item.type === "clip" ? (
+                  <label className="block text-xs text-inactive">
+                    Speech (search only, not shown to visitors)
+                    <textarea
+                      className="mt-1 w-full rounded-field bg-transparent p-2 text-sm text-foreground disabled:opacity-70"
+                      rows={4}
+                      dir="auto"
+                      value={showingLive ? item.live.transcript : d.transcript}
+                      disabled={showingLive}
+                      onChange={(e) =>
+                        setDrafts((prev) => ({
+                          ...prev,
+                          [item.id]: { ...d, transcript: e.target.value },
+                        }))
+                      }
+                    />
+                  </label>
+                ) : null}
                 <div className="flex flex-wrap gap-2">
                   <BusyButton
                     type="button"
                     busy={busyId === item.id}
-                    onClick={() => void approve(item.id)}
+                    onClick={() => void approve(item)}
                     disabled={showingLive && !item.draft}
                     className="btn btn-accent"
                   >
@@ -413,7 +437,7 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
                     <BusyButton
                       type="button"
                       busy={busyId === `keep-${item.id}`}
-                      onClick={() => void keepLive(item.id)}
+                      onClick={() => void keepLive(item)}
                       className="btn bg-badge"
                     >
                       Keep live
@@ -422,7 +446,7 @@ export function SearchMetaModerationList({ items }: { items: SearchMetaItem[] })
                   <BusyButton
                     type="button"
                     busy={busyId === `retry-${item.id}`}
-                    onClick={() => void retryEnrich(item.id)}
+                    onClick={() => void retryEnrich(item)}
                     className="btn bg-badge"
                   >
                     Regenerate

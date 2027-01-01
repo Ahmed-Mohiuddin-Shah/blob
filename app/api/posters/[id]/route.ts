@@ -18,6 +18,7 @@ import {
   MODERATION_SUBJECT,
   recordModerationEvent,
 } from "@/lib/moderation";
+import { syncPosterSearch } from "@/lib/search/sync";
 import { prisma } from "@/lib/prisma";
 import { sessionUser } from "@/lib/session-user";
 import { canModerate } from "@/lib/capabilities";
@@ -179,6 +180,7 @@ export async function PATCH(
         : MODERATION_ACTION.edited,
     actorId: user.id,
   });
+  syncPosterSearch(poster.id);
   return NextResponse.json({ ok: true });
 }
 

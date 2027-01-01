@@ -4,8 +4,6 @@ import { getSession } from "@/lib/auth";
 import { canModerate } from "@/lib/capabilities";
 import { discardNonCurrentRevisionMedia } from "@/lib/composition-encode";
 import { linkMediaToPublicPrism } from "@/lib/glass";
-import { enqueueJob } from "@/lib/jobs/enqueue";
-import { JOB_TYPE } from "@/lib/jobs/types";
 import {
   MODERATION_ACTION,
   MODERATION_STATUS,
@@ -13,7 +11,8 @@ import {
   recordModerationEvent,
 } from "@/lib/moderation";
 import { prisma } from "@/lib/prisma";
-import { SEARCH_META_STATUS } from "@/lib/search/constants";
+import { needsEnrichOnApprove, queueEnrich } from "@/lib/search/meta-review";
+import { syncStickerSearch } from "@/lib/search/sync";
 import { PROCESSING_STATUS, VISIBILITY } from "@/lib/stickers";
 
 async function requireAdminUser() {
@@ -66,20 +65,12 @@ export async function POST(
       await linkMediaToPublicPrism(sticker.media);
     }
 
-    const needsEnrich =
-      sticker.searchMetaStatus === SEARCH_META_STATUS.none ||
-      sticker.searchMetaStatus === SEARCH_META_STATUS.stale ||
-      sticker.searchMetaStatus === SEARCH_META_STATUS.approved;
-
     await prisma.sticker.update({
       where: { id: sticker.id },
       data: {
         moderationStatus: MODERATION_STATUS.approved,
         moderationNote: null,
         publishedAt: sticker.publishedAt ?? new Date(),
-        ...(needsEnrich
-          ? { searchMetaStatus: SEARCH_META_STATUS.enriching }
-          : {}),
       },
     });
 
@@ -94,8 +85,10 @@ export async function POST(
       actorId: admin.id,
     });
 
-    if (needsEnrich) {
-      enqueueJob(JOB_TYPE.searchEnrich, sticker.id);
+    // Searchable right away by its human-written text; AI text follows review.
+    syncStickerSearch(sticker.id);
+    if (needsEnrichOnApprove(sticker.searchMetaStatus)) {
+      await queueEnrich("sticker", sticker.id);
     }
 
     return NextResponse.json({ ok: true, status: MODERATION_STATUS.approved });
