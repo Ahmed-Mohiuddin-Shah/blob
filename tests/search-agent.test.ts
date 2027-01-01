@@ -3,6 +3,7 @@ import type { FederatedHit } from "@/lib/search/query";
 
 const search = vi.fn();
 const findCollection = vi.fn();
+const log = vi.fn();
 
 vi.mock("@/lib/search/query", async (original) => ({
   ...(await original<typeof import("@/lib/search/query")>()),
@@ -11,7 +12,7 @@ vi.mock("@/lib/search/query", async (original) => ({
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     llmPrompt: { findUnique: async () => null },
-    processingLog: { create: async () => ({}) },
+    processingLog: { create: async (a: unknown) => log(a) },
     collection: {
       findFirst: (...a: unknown[]) => findCollection(...a),
       findUnique: async () => null,
@@ -48,6 +49,7 @@ beforeEach(() => {
   bodies = [];
   turns = [];
   search.mockReset();
+  log.mockReset();
   findCollection.mockReset();
   search.mockResolvedValue({ engine: "meili", hits: [hit("1"), hit("2")] });
   vi.stubEnv("OLLAMA_BASE_URL", "http://ollama.test");
@@ -171,6 +173,14 @@ describe("search agent", () => {
     turns = ["I cannot help"];
     const quiet = await run("red balloon");
     expect(quiet.planFallback).toBe(true);
+    // The reply still reaches the user, and the log says why, without the query.
+    expect(quiet.message).toBe("I cannot help");
+    await vi.waitFor(() => expect(log).toHaveBeenCalledTimes(1));
+    const entry = JSON.stringify(log.mock.calls[0], (_k, v) =>
+      typeof v === "bigint" ? String(v) : v,
+    );
+    expect(entry).toContain("text only");
+    expect(entry).not.toContain("red balloon");
     expect(search).toHaveBeenLastCalledWith(
       expect.objectContaining({ q: "red balloon", mode: "hybrid" }),
     );

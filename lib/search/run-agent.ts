@@ -158,6 +158,15 @@ export async function runAgentSearch(opts: {
         messages.push(turn.message);
         if (!turn.toolCalls.length) {
           message = cleanMessage(turn.content);
+          if (!ctx.plan) {
+            // No query text here: people type personal things into search.
+            logSearchError(
+              "agent didn't search",
+              message
+                ? "The model replied with text only; showed it with a plain search."
+                : "The model sent an empty reply; ran a plain search.",
+            );
+          }
           break;
         }
         usedTools = true;
@@ -182,11 +191,11 @@ export async function runAgentSearch(opts: {
       logSearchError(`agent stopped early · ${userQ.slice(0, 80)}`, err);
     }
 
-    // No text search happened, so search the user's own words.
+    // No text search happened, so search the user's own words. Keep any reply:
+    // it can matter more than the results.
     const planFallback = !ctx.answer && !ctx.plan;
     if (planFallback) {
       step("agent shrugged; searching your words as-is…");
-      message = "";
       recordHits(
         ctx,
         await meiliFederatedSearch({
