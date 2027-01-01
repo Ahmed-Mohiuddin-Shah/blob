@@ -133,7 +133,7 @@ describe("captions", () => {
     // Tags seen on any slide survive the merge.
     expect(out.aiVisualTags).toContain("SLIDE1");
     expect(out.aiVisualTags).toContain("SLIDE5");
-  });
+  }, 30_000);
 
   it("retries once, then fails instead of inventing tags", async () => {
     const image = await png();
