@@ -1,6 +1,7 @@
 import { createHash } from "crypto";
 import {
   remixDeepCopy,
+  sniffHasAudioStream,
   validateDocument,
   type CompositionDocument,
 } from "blob-editor/core";
@@ -116,6 +117,9 @@ export async function createAssetFromBytes(opts: {
       width: opts.width ?? null,
       height: opts.height ?? null,
       durationMs: opts.durationMs ?? null,
+      // Decides MP4 vs mute-GIF output, so an unreadable container counts as having sound.
+      hasAudio:
+        detected.kind === "video" && (sniffHasAudioStream(opts.bytes) ?? true),
       sizeBytes: BigInt(uploaded.size ?? opts.bytes.length),
       glassObjectId: uploaded.object_id,
       glassPrismId: prismId,

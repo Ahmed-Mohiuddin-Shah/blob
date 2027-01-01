@@ -1,6 +1,7 @@
 /** Host mute / no-audio sticker GIF matrix + leftover video cleanup. */
 
-import { deleteGlassObjectBestEffort } from "@/lib/glass";
+import { sniffHasAudioStream } from "blob-editor/core";
+import { deleteGlassObjectBestEffort, getGlass } from "@/lib/glass";
 import {
   MAX_GIF_BYTES,
   MAX_VIDEO_DURATION_MS,
@@ -66,6 +67,31 @@ export async function dropLeftoverVideoIfMuteGif(
   await prisma.mediaAsset.delete({ where: { id: video.id } });
 }
 
+/**
+ * Sticker uploads used to be stored with `has_audio` false even when they had sound,
+ * so a stored false is checked against the original file and corrected.
+ * Null (unknown) when the file can't be read: callers must not drop the video then.
+ */
+async function verifyNoAudio(asset: {
+  id: bigint;
+  glassObjectId: string;
+}): Promise<boolean | null> {
+  try {
+    const res = await getGlass().objects.download(asset.glassObjectId);
+    const found = sniffHasAudioStream(new Uint8Array(await res.arrayBuffer()));
+    if (found) {
+      await prisma.asset.update({
+        where: { id: asset.id },
+        data: { hasAudio: true },
+      });
+    }
+    return found;
+  } catch (err) {
+    console.error(`Audio check failed for asset ${asset.id}:`, err);
+    return null;
+  }
+}
+
 export async function sourceHasAudioStream(
   documentJson: unknown,
 ): Promise<boolean | null> {
@@ -79,9 +105,10 @@ export async function sourceHasAudioStream(
     if (!obj.asset_id || !/^\d+$/.test(obj.asset_id)) return null;
     const asset = await prisma.asset.findUnique({
       where: { id: BigInt(obj.asset_id) },
-      select: { hasAudio: true },
+      select: { id: true, hasAudio: true, glassObjectId: true },
     });
-    return asset ? asset.hasAudio : null;
+    if (!asset) return null;
+    return asset.hasAudio || verifyNoAudio(asset);
   }
   return null;
 }
