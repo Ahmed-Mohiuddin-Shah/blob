@@ -4,16 +4,14 @@ import { MEILI_EMBEDDER, MEILI_INDEX } from "../lib/meili/indexes";
 import { JOB_TYPE, JOB_TYPES } from "../lib/jobs/types";
 import { isMeiliConfigured } from "../lib/meili/client";
 import { printSearchDocId } from "../lib/search/documents";
-import { pickSearchEnrichMedia } from "../lib/search/enrich";
+import { pickSearchEnrichMedia } from "../lib/search/enrich-media";
 import { pickSimilarStickerItems } from "../lib/search/similar";
 import { visionImageBase64 } from "../lib/search/vision-image";
 import {
-  parseVisionEnrichResult,
-  structureEnrichPrompt,
-  visionDescribePrompt,
-  visionPromptFamily,
-  VISION_DESCRIBE_PROMPT,
-} from "../lib/search/vision-parse";
+  captionPrompt,
+  defaultResolvedMetaPrompts,
+} from "../lib/search/prompt-defaults";
+import { parseVisionEnrichResult } from "../lib/search/vision-parse";
 import { MEDIA_KIND } from "../lib/stickers";
 
 describe("search constants", () => {
@@ -76,7 +74,7 @@ describe("search constants", () => {
     const q = await import("../lib/search/query");
     expect(typeof q.meiliScopedSearch).toBe("function");
     expect(typeof q.meiliFederatedSearch).toBe("function");
-    expect(typeof q.relatedStickers).toBe("function");
+    expect(typeof q.relatedItems).toBe("function");
   });
 
   it("treats empty MEILI_HOST as unconfigured", () => {
@@ -91,20 +89,18 @@ describe("search constants", () => {
     expect(printSearchDocId("pack", "3")).toBe("pack-3");
   });
 
-  it("uses plain vision prompt and agent structure prompt", () => {
-    expect(visionPromptFamily("moondream")).toBe("moondream");
-    expect(visionPromptFamily("moondream:latest")).toBe("moondream");
-    expect(visionPromptFamily("qwen2.5vl:3b")).toBe("qwen_vl");
-    expect(visionDescribePrompt("moondream")).toBe(
-      "Describe this image for search:",
-    );
-    expect(visionDescribePrompt("qwen2.5vl:3b")).toContain("sticker");
-    expect(VISION_DESCRIBE_PROMPT.length).toBeGreaterThan(0);
-    expect(structureEnrichPrompt("a blackboard on a wall")).toContain(
-      "a blackboard on a wall",
-    );
-    expect(structureEnrichPrompt("x")).toContain("ONLY a single JSON object");
-    expect(structureEnrichPrompt("x")).toContain("5 to 12");
+  it("builds one caption prompt per content type", () => {
+    const prompts = defaultResolvedMetaPrompts();
+    const still = captionPrompt(prompts, { subject: "poster" });
+    expect(still).toContain("poster");
+    expect(still).toContain("ONLY a single JSON object");
+    expect(still).toContain("5 to 12");
+    expect(still).not.toContain("storyboard");
+    const clip = captionPrompt(prompts, {
+      subject: "clip",
+      storyboard: { cols: 3, rows: 3 },
+    });
+    expect(clip).toContain("3 columns by 3 rows, 9 frames");
   });
 
   it("rejects empty or schema-echo agent captions", () => {

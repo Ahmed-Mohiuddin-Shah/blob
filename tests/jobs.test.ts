@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { hashWorkerKey } from "@/lib/jobs/auth";
 import {
+  ENRICH_JOB,
+  enrichSubjectOf,
   CATALOG_REINDEX_SUBJECT_ID,
   idempotencyKey,
   JOB_SUBJECT,
@@ -19,6 +21,13 @@ describe("jobs helpers", () => {
     expect(
       idempotencyKey(JOB_TYPE.catalogReindex, CATALOG_REINDEX_SUBJECT_ID),
     ).toBe("catalog_reindex:0");
+  });
+
+  it("same id in different types never shares a job", () => {
+    const keys = Object.values(ENRICH_JOB).map((t) => idempotencyKey(t, BigInt(5)));
+    expect(new Set(keys).size).toBe(4);
+    expect(enrichSubjectOf("clip_enrich")).toBe("clip");
+    expect(enrichSubjectOf("clip_encode")).toBeNull();
   });
 
   it("catalog subject constant exists", () => {

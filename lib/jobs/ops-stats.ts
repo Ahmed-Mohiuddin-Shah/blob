@@ -221,10 +221,12 @@ export async function probeConnections(): Promise<ConnProbe[]> {
   const ollamaKey = process.env.OLLAMA_API_KEY?.trim();
   const clip = process.env.MEILI_MULTIMODAL_URL?.replace(/\/$/, "") || "";
   const clipKey = process.env.MEILI_MULTIMODAL_API_KEY?.trim();
+  const whisper = process.env.WHISPER_BASE_URL?.trim().replace(/\/$/, "") || "";
+  const whisperKey = process.env.WHISPER_API_KEY?.trim();
   const zitadel = process.env.ZITADEL_DOMAIN?.replace(/\/$/, "") || "";
   const meiliHost = process.env.MEILI_HOST?.replace(/\/$/, "") || "";
 
-  const [postgres, redis, meili, glassRow, ollamaRow, clipRow, zitadelRow] =
+  const [postgres, redis, meili, glassRow, ollamaRow, clipRow, whisperRow, zitadelRow] =
     await Promise.all([
       probePostgres(),
       probeRedis(),
@@ -251,6 +253,12 @@ export async function probeConnections(): Promise<ConnProbe[]> {
           ? { headers: { Authorization: `Bearer ${clipKey}` } }
           : {}),
       }),
+      probeHttp("Whisper", whisper ? `${whisper}/health` : null, {
+        displayHost: whisper || null,
+        ...(whisperKey
+          ? { headers: { Authorization: `Bearer ${whisperKey}` } }
+          : {}),
+      }),
       probeHttp(
         "Zitadel",
         zitadel ? `${zitadel}/.well-known/openid-configuration` : null,
@@ -258,7 +266,7 @@ export async function probeConnections(): Promise<ConnProbe[]> {
       ),
     ]);
 
-  return [postgres, redis, meili, glassRow, ollamaRow, clipRow, zitadelRow];
+  return [postgres, redis, meili, glassRow, ollamaRow, clipRow, whisperRow, zitadelRow];
 }
 
 export async function getCatalogReindexStats(): Promise<ReindexJobStats> {

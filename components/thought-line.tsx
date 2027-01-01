@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, Sparkles, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 export type ThoughtStep = {
   label: string;
@@ -17,6 +17,9 @@ type Props = {
   /** Settled in a failed/fallback state — show X vibe on glyph. */
   failed?: boolean;
   showTimer?: boolean;
+  /** performance.now() values. Kept by the parent, so a remount keeps the time. */
+  startedAt: number | null;
+  endedAt: number | null;
   collapsible?: boolean;
   collapseOnSettle?: boolean;
   className?: string;
@@ -38,25 +41,25 @@ export function ThoughtLine({
   working = true,
   failed = false,
   showTimer = true,
+  startedAt,
+  endedAt,
   collapsible = true,
   collapseOnSettle = true,
   className = "",
 }: Props) {
   const [open, setOpen] = useState(true);
-  const [elapsedDs, setElapsedDs] = useState(0);
-  const started = useRef<number | null>(null);
+  const [now, setNow] = useState(0);
+  const elapsedDs =
+    startedAt == null
+      ? 0
+      : Math.max(0, Math.floor(((endedAt ?? now) - startedAt) / 100));
   const hasTrace = steps.length > 0;
   const toggle = hasTrace && collapsible;
 
   useEffect(() => {
     if (working) {
       setOpen(true);
-      started.current = performance.now();
-      setElapsedDs(0);
-      const id = setInterval(() => {
-        if (started.current == null) return;
-        setElapsedDs(Math.floor((performance.now() - started.current) / 100));
-      }, 100);
+      const id = setInterval(() => setNow(performance.now()), 100);
       return () => clearInterval(id);
     }
     if (collapseOnSettle) setOpen(false);

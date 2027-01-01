@@ -1,0 +1,32 @@
+# Mac AI host: key-checking proxies in front of native Ollama and Whisper.
+# Both run outside Docker, because Docker on macOS has no Metal GPU access.
+#
+#   ./ai-host/mac-setup.sh        # installs both and starts this file
+#   docker compose --env-file .env.ai -f docker-compose.ai.mac.yml up -d --build
+#
+# CLIP: docker compose -f docker-compose.clip.yml -f docker-compose.clip.mac.yml up -d --build
+
+name: blob-ai
+
+services:
+  ollama-proxy:
+    build: ./ollama-auth-proxy
+    restart: unless-stopped
+    environment:
+      OLLAMA_PROXY_API_KEYS: ${AI_API_KEYS:?set AI_API_KEYS in .env.ai}
+      LISTEN_PORT: "11435"
+      UPSTREAM_HOST: host.docker.internal
+      UPSTREAM_PORT: "11434"
+    ports:
+      - "${OLLAMA_PROXY_PORT:-11435}:11435"
+
+  whisper-proxy:
+    build: ./ollama-auth-proxy
+    restart: unless-stopped
+    environment:
+      OLLAMA_PROXY_API_KEYS: ${AI_API_KEYS:?set AI_API_KEYS in .env.ai}
+      LISTEN_PORT: "11436"
+      UPSTREAM_HOST: host.docker.internal
+      UPSTREAM_PORT: "8178"
+    ports:
+      - "${WHISPER_PROXY_PORT:-11436}:11436"

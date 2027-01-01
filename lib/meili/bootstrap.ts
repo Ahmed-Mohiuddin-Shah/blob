@@ -4,12 +4,62 @@ import { logMeiliError } from "@/lib/processing-log";
 
 let bootstrapped = false;
 
-const STICKER_TEXT_TEMPLATE =
-  "{{doc.title}} {{doc.aiCaption}} {{doc.tags}} {{doc.description}} {{doc.keywords}}";
-const MEMBER_TEXT_TEMPLATE =
-  "{{doc.name}} {{doc.description}} {{doc.memberText}}";
-const LIBRARY_TEXT_TEMPLATE =
-  "{{doc.title}} {{doc.description}} {{doc.tags}} {{doc.category}} {{doc.blobber}}";
+// Guarded: documents indexed before a field existed don't have it, and Meili
+// fails the whole task when a template names a missing field.
+const fields = (...names: string[]) =>
+  names.map((n) => `{% if doc.${n} %}{{doc.${n}}} {% endif %}`).join("");
+
+const STICKER_TEXT_TEMPLATE = fields(
+  "title",
+  "aiCaption",
+  "aiScenario",
+  "tags",
+  "aiVisualTags",
+  "description",
+  "keywords",
+);
+const MEMBER_TEXT_TEMPLATE = fields("name", "description", "memberText");
+// No aiTranscript: long speech would swamp what the clip looks like. It stays
+// searchable by keyword.
+const LIBRARY_TEXT_TEMPLATE = fields(
+  "title",
+  "aiCaption",
+  "aiScenario",
+  "tags",
+  "aiVisualTags",
+  "description",
+  "category",
+  "blobber",
+);
+/** Meili's default of 400 bytes cuts off most of a caption. */
+const TEMPLATE_MAX_BYTES = 2000;
+
+/** Most used first; the default returns the first 100 alphabetically. */
+const TAG_FACETS = { sortFacetValuesBy: { tags: "count" as const } };
+
+/** Everything in a clip/post document except aiTranscript, which is private. */
+const CLIP_DISPLAYED = [
+  "id",
+  "kind",
+  "slug",
+  "title",
+  "description",
+  "tags",
+  "category",
+  "categorySlug",
+  "blobber",
+  "blobberId",
+  "aiCaption",
+  "aiScenario",
+  "aiVisualTags",
+  "mediaKind",
+  "hasAudio",
+  "previewUrl",
+  "clipPreviewUrl",
+  "likesCount",
+  "publishedAt",
+  "createdAt",
+];
 
 function multimodalEmbedderSettings(): Record<string, unknown> | null {
   const url = process.env.MEILI_MULTIMODAL_URL?.trim();
@@ -33,7 +83,7 @@ function multimodalEmbedderSettings(): Record<string, unknown> | null {
       text: {
         value: [
           {
-            text: "{{doc.title}} {{doc.aiCaption}} {{doc.tags}}",
+            text: fields("title", "aiCaption", "tags"),
           },
         ],
       },
@@ -76,6 +126,7 @@ function textEmbedderSettings(
       url: `${base}/v1/embeddings`,
       ...(apiKey ? { apiKey } : {}),
       documentTemplate,
+      documentTemplateMaxBytes: TEMPLATE_MAX_BYTES,
       request: {
         model,
         input: ["{{text}}", "{{..}}"],
@@ -92,10 +143,12 @@ function textEmbedderSettings(
   }
   return {
     source: "ollama",
-    url: base,
+    // Meili rejects the bare host.
+    url: `${base}/api/embed`,
     model,
     ...(apiKey ? { apiKey } : {}),
     documentTemplate,
+    documentTemplateMaxBytes: TEMPLATE_MAX_BYTES,
   };
 }
 
@@ -143,6 +196,7 @@ export async function ensureMeiliIndexes(): Promise<boolean> {
         "id",
         "categorySlug",
         "tags",
+        "aiVisualTags",
         "blobberId",
         "mediaKind",
         "hasAudio",
@@ -162,6 +216,7 @@ export async function ensureMeiliIndexes(): Promise<boolean> {
         "exactness",
         "popularityScore:desc",
       ],
+      faceting: TAG_FACETS,
       // Short plurals get no typo tolerance — map cats → cat for keyword hits.
       synonyms: {
         cats: ["cat"],
@@ -169,8 +224,28 @@ export async function ensureMeiliIndexes(): Promise<boolean> {
     });
 
     const librarySearch = {
-      searchableAttributes: ["title", "description", "tags", "category", "blobber"],
-      filterableAttributes: ["kind", "ratioBucket", "hasAudio"],
+      faceting: TAG_FACETS,
+      searchableAttributes: [
+        "title",
+        "description",
+        "tags",
+        "category",
+        "blobber",
+        "aiCaption",
+        "aiScenario",
+        "aiVisualTags",
+      ],
+      filterableAttributes: [
+        "id",
+        "kind",
+        "ratioBucket",
+        "categorySlug",
+        "tags",
+        "aiVisualTags",
+        "blobberId",
+        "mediaKind",
+        "hasAudio",
+      ],
       sortableAttributes: ["likesCount", "publishedAt", "createdAt"],
       rankingRules: [
         "words",
@@ -183,7 +258,14 @@ export async function ensureMeiliIndexes(): Promise<boolean> {
       ],
     };
     await meili.index(MEILI_INDEX.posters).updateSettings(librarySearch);
-    await meili.index(MEILI_INDEX.clips).updateSettings(librarySearch);
+    await meili.index(MEILI_INDEX.clips).updateSettings({
+      ...librarySearch,
+      searchableAttributes: [
+        ...librarySearch.searchableAttributes,
+        "aiTranscript",
+      ],
+      displayedAttributes: CLIP_DISPLAYED,
+    });
 
     await meili.index(MEILI_INDEX.collections).updateSettings({
       searchableAttributes: ["name", "description", "memberText"],

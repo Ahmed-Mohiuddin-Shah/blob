@@ -26,7 +26,7 @@ print_format: pdf | png
 print_status: pending | ready | failed
 collection_item_type: sticker | poster | clip | post | post_slide | sticker_sheet | sticker_pack
 favorite_subject_type: sticker | poster | clip | post | collection | sticker_sheet | sticker_pack
-job_type: composition_encode | sheet_encode | pack_encode | poster_process | clip_encode | post_thumbs | search_enrich | catalog_reindex
+job_type: composition_encode | sheet_encode | pack_encode | poster_process | clip_encode | post_thumbs | search_enrich | poster_enrich | clip_enrich | post_enrich | catalog_reindex
 poster_format: png | svg
 ratio_bucket: 9:16 | 16:9 | 3:4 | 4:3 | 1:1 | 21:9 | other
 job_status: pending | leased | running | succeeded | failed
@@ -389,7 +389,7 @@ Table stickers {
   ai_caption text [null]
   ai_scenario text [null]
   ai_visual_tags text [null, note: 'JSON string array from vision caption']
-  ai_meta_draft jsonb [null, note: 'Pending enrich draft { caption, scenario, tags, updatedAt }; live ai* unchanged until approve']
+  ai_meta_draft jsonb [null, note: 'Pending enrich draft { caption, scenario, tags, transcript, warning, updatedAt }; live ai* unchanged until approve']
   search_indexed_at timestamptz [null]
 
   published_at timestamptz [null, note: 'Set when first approved + public']
@@ -766,7 +766,7 @@ Ref: workers.api_key_id > worker_api_keys.id [delete: Cascade]
 
 Table jobs {
   id bigserial [pk]
-  type varchar(40) [not null, note: 'composition_encode | sheet_encode | pack_encode | search_enrich | catalog_reindex']
+  type varchar(40) [not null, note: 'composition_encode | sheet_encode | pack_encode | search_enrich | poster_enrich | clip_enrich | post_enrich | catalog_reindex']
   subject_type varchar(40) [not null, note: 'sticker | poster | clip | post | sticker_sheet | sticker_pack | catalog — polymorphic, NO FK']
   subject_id bigint [not null, note: 'Polymorphic — NO FK; catalog_reindex uses 0']
   status varchar(20) [not null, default: 'pending', note: 'pending | leased | running | succeeded | failed']
@@ -826,6 +826,12 @@ Table posters {
   views_count bigint [not null, default: 0]
   downloads_count bigint [not null, default: 0]
   likes_count bigint [not null, default: 0]
+  search_meta_status varchar(30) [not null, default: 'none', note: 'none | enriching | pending_search_meta | approved | stale']
+  ai_caption text [null]
+  ai_scenario text [null]
+  ai_visual_tags text [null, note: 'JSON string array']
+  ai_meta_draft jsonb [null, note: 'Pending draft; live ai* unchanged until approve']
+  search_indexed_at timestamptz [null]
   published_at timestamptz [null]
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
@@ -871,6 +877,13 @@ Table clips {
   views_count bigint [not null, default: 0]
   downloads_count bigint [not null, default: 0]
   likes_count bigint [not null, default: 0]
+  search_meta_status varchar(30) [not null, default: 'none', note: 'none | enriching | pending_search_meta | approved | stale']
+  ai_caption text [null]
+  ai_scenario text [null]
+  ai_visual_tags text [null, note: 'JSON string array']
+  ai_transcript text [null, note: 'Approved speech. Search only, never returned by an API']
+  ai_meta_draft jsonb [null, note: 'Pending draft; live ai* unchanged until approve']
+  search_indexed_at timestamptz [null]
   published_at timestamptz [null]
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
@@ -904,6 +917,12 @@ Table posts {
   views_count bigint [not null, default: 0]
   downloads_count bigint [not null, default: 0]
   likes_count bigint [not null, default: 0]
+  search_meta_status varchar(30) [not null, default: 'none', note: 'none | enriching | pending_search_meta | approved | stale']
+  ai_caption text [null]
+  ai_scenario text [null]
+  ai_visual_tags text [null, note: 'JSON string array']
+  ai_meta_draft jsonb [null, note: 'Pending draft; live ai* unchanged until approve']
+  search_indexed_at timestamptz [null]
   published_at timestamptz [null]
   created_at timestamptz [not null]
   updated_at timestamptz [not null]

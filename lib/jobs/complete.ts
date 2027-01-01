@@ -4,7 +4,7 @@ import {
   ensurePublicStickerMediaLinked,
   replaceGlassObjectRef,
 } from "@/lib/glass";
-import { JOB_STATUS, JOB_TYPE } from "@/lib/jobs/types";
+import { enrichSubjectOf, JOB_STATUS, JOB_TYPE } from "@/lib/jobs/types";
 import { enqueueJob } from "@/lib/jobs/enqueue";
 import {
   appendProcessingLog,
@@ -12,11 +12,8 @@ import {
 } from "@/lib/processing-log";
 import { PRINT_STATUS } from "@/lib/prints";
 import { prisma } from "@/lib/prisma";
-import {
-  applySearchEnrichResult,
-  type EnrichResult,
-} from "@/lib/search/enrich";
-import { SEARCH_META_STATUS } from "@/lib/search/constants";
+import { applyEnrichResult, recordEnrichFailure } from "@/lib/search/enrich";
+import type { EnrichJobResult } from "@/lib/search/enrich-run";
 import {
   MEDIA_ASSET_STATUS,
   MEDIA_KIND,
@@ -84,8 +81,15 @@ export async function completeJob(opts: {
       await applySheetResult(job.subjectId, opts.result as SheetJobResult);
     } else if (job.type === JOB_TYPE.packEncode) {
       await applyPackResult(job.subjectId, opts.result as PackJobResult);
-    } else if (job.type === JOB_TYPE.searchEnrich) {
-      await applySearchEnrichResult(job.subjectId, opts.result as EnrichResult);
+    } else {
+      const subject = enrichSubjectOf(job.type);
+      if (subject) {
+        await applyEnrichResult(
+          subject,
+          job.subjectId,
+          opts.result as EnrichJobResult,
+        );
+      }
     }
 
     await prisma.job.update({
@@ -135,6 +139,12 @@ export async function failJob(opts: {
       leaseExpiresAt: null,
     },
   });
+
+  const enrichSubject = enrichSubjectOf(job.type);
+  if (enrichSubject) {
+    await recordEnrichFailure(enrichSubject, job.subjectId, opts.message);
+    return;
+  }
 
   if (job.type === JOB_TYPE.posterProcess) {
     await prisma.poster.update({
@@ -192,18 +202,6 @@ export async function failJob(opts: {
       subjectId: job.subjectId,
       subjectTitle: sheet.name,
       message: opts.message,
-    });
-  } else if (job.type === JOB_TYPE.searchEnrich) {
-    const s = await prisma.sticker.update({
-      where: { id: job.subjectId },
-      data: { searchMetaStatus: SEARCH_META_STATUS.none },
-      select: { title: true },
-    });
-    await appendProcessingLog({
-      subjectType: PROCESSING_SUBJECT.sticker,
-      subjectId: job.subjectId,
-      subjectTitle: s.title,
-      message: `search_enrich: ${opts.message}`,
     });
   } else if (job.type === JOB_TYPE.packEncode) {
     const pack = await prisma.stickerPack.update({

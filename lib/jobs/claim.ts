@@ -3,6 +3,7 @@ import { hubSend } from "@/lib/jobs/hub";
 import { buildJobPayload } from "@/lib/jobs/payload";
 import { reclaimExpiredLeases } from "@/lib/jobs/reclaim";
 import {
+  ENRICH_JOB_TYPES,
   JOB_STATUS,
   JOB_TYPES,
   type JobType,
@@ -44,7 +45,8 @@ export async function claimJobForWorker(opts: {
         WHERE status = ${JOB_STATUS.pending}
           AND type IN (${Prisma.join(caps.map((c) => Prisma.sql`${c}`))})
           ${idFilter}
-        ORDER BY created_at ASC
+        -- Encodes first: a caption backfill must not hold up new uploads.
+        ORDER BY (type IN (${Prisma.join([...ENRICH_JOB_TYPES])})) ASC, created_at ASC
         FOR UPDATE SKIP LOCKED
         LIMIT 1
       )

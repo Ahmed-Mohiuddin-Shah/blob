@@ -3,14 +3,21 @@ import { getResolvedMetaPrompts } from "@/lib/search/prompts";
 import {
   type CatalogReindexJobPayload,
   type CompositionJobPayload,
+  type EnrichSource,
   type JobPayload,
   type PackJobPayload,
-  type SearchEnrichJobPayload,
+  type EnrichJobPayload,
   type SheetJobPayload,
 } from "@/lib/jobs/payload-types";
-import { JOB_TYPE, type JobType } from "@/lib/jobs/types";
+import {
+  ENRICH_JOB,
+  enrichSubjectOf,
+  JOB_TYPE,
+  type JobType,
+} from "@/lib/jobs/types";
+import type { EnrichSubject } from "@/lib/search/prompt-defaults";
 import { prisma } from "@/lib/prisma";
-import { pickSearchEnrichMedia } from "@/lib/search/enrich";
+import { pickSearchEnrichMedia } from "@/lib/search/enrich-media";
 import {
   MEDIA_ASSET_STATUS,
   MEDIA_KIND,
@@ -27,7 +34,7 @@ export type {
   CompositionJobPayload,
   JobPayload,
   PackJobPayload,
-  SearchEnrichJobPayload,
+  EnrichJobPayload,
   SheetJobPayload,
 } from "@/lib/jobs/payload-types";
 
@@ -41,9 +48,8 @@ export async function buildJobPayload(
   if (type === JOB_TYPE.sheetEncode) {
     return buildSheetPayload(subjectId);
   }
-  if (type === JOB_TYPE.searchEnrich) {
-    return buildSearchEnrichPayload(subjectId);
-  }
+  const enrichSubject = enrichSubjectOf(type);
+  if (enrichSubject) return buildEnrichPayload(enrichSubject, subjectId);
   if (type === JOB_TYPE.catalogReindex) {
     // App-local only; claim path should never reach here for remote workers.
     void subjectId;
@@ -55,36 +61,126 @@ export async function buildJobPayload(
   return buildPackPayload(subjectId);
 }
 
-async function buildSearchEnrichPayload(
-  stickerId: bigint,
-): Promise<SearchEnrichJobPayload> {
+type EnrichMedia = Pick<
+  EnrichJobPayload,
+  "title" | "motion" | "sources" | "stillFallback" | "hasAudio"
+>;
+
+async function stickerEnrichMedia(id: bigint): Promise<EnrichMedia> {
   const sticker = await prisma.sticker.findUnique({
-    where: { id: stickerId },
+    where: { id },
     include: { media: true },
   });
   if (!sticker) throw new Error("Missing sticker");
   const media = sticker.media.filter((m) => m.status === MEDIA_ASSET_STATUS.ready);
-  // Prefer gif/video for storyboard enrich; else still image mime.
   const motion =
-    media.find((m) => m.kind === "gif") ??
-    media.find((m) => m.kind === "video");
-  const asset = motion ?? pickSearchEnrichMedia(media);
-  if (!asset) {
-    throw new Error(
-      media.some((m) => m.mimeType.startsWith("video/"))
-        ? "No still image for search_enrich (video-only sticker)"
-        : "No preview media for search_enrich",
-    );
-  }
-  const prompts = await getResolvedMetaPrompts();
+    media.find((m) => m.kind === MEDIA_KIND.gif) ??
+    media.find((m) => m.kind === MEDIA_KIND.video);
+  const still = pickSearchEnrichMedia(media);
+  const source = motion ?? still;
+  if (!source) throw new Error("No preview media to caption");
   return {
-    kind: JOB_TYPE.searchEnrich,
-    stickerId: sticker.id.toString(),
-    slug: sticker.slug,
     title: sticker.title,
-    glassObjectId: asset.glassObjectId,
-    mimeType: asset.mimeType,
-    prompts,
+    motion: Boolean(motion),
+    sources: [source],
+    stillFallback: motion ? still : null,
+    hasAudio: false,
+  };
+}
+
+async function posterEnrichMedia(id: bigint): Promise<EnrichMedia> {
+  const p = await prisma.poster.findUnique({ where: { id } });
+  if (!p) throw new Error("Missing poster");
+  const glassObjectId = p.displayGlassObjectId ?? p.thumbnailGlassObjectId;
+  if (!glassObjectId) throw new Error("Poster has no display image to caption");
+  return {
+    title: p.title,
+    motion: false,
+    sources: [{ glassObjectId, mimeType: "image/webp" }],
+    stillFallback: null,
+    hasAudio: false,
+  };
+}
+
+async function clipEnrichMedia(id: bigint): Promise<EnrichMedia> {
+  const c = await prisma.clip.findUnique({ where: { id } });
+  if (!c) throw new Error("Missing clip");
+  if (!c.playbackGlassObjectId) throw new Error("Clip has no playback video");
+  return {
+    title: c.title,
+    motion: true,
+    sources: [
+      {
+        glassObjectId: c.playbackGlassObjectId,
+        mimeType: c.playbackMimeType ?? "video/mp4",
+      },
+    ],
+    stillFallback: c.thumbnailGlassObjectId
+      ? {
+          glassObjectId: c.thumbnailGlassObjectId,
+          mimeType: c.thumbnailMimeType ?? "image/jpeg",
+        }
+      : null,
+    hasAudio: c.hasAudio,
+  };
+}
+
+async function postEnrichMedia(id: bigint): Promise<EnrichMedia> {
+  const post = await prisma.post.findUnique({
+    where: { id },
+    include: { slides: { orderBy: { sortOrder: "asc" } } },
+  });
+  if (!post) throw new Error("Missing post");
+  // Originals, not the 512px thumbnails: slides often carry small text.
+  const assets = await prisma.asset.findMany({
+    where: { id: { in: post.slides.map((s) => s.originalAssetId) } },
+    select: { id: true, glassObjectId: true, mimeType: true },
+  });
+  const byId = new Map(assets.map((a) => [a.id, a]));
+  const sources = post.slides.map((s) => {
+    const a = byId.get(s.originalAssetId);
+    if (!a) throw new Error(`Missing original for slide ${s.sortOrder + 1}`);
+    return { glassObjectId: a.glassObjectId, mimeType: a.mimeType };
+  });
+  if (!sources.length) throw new Error("Post has no slides to caption");
+  return {
+    title: post.title,
+    motion: false,
+    sources,
+    stillFallback: null,
+    hasAudio: false,
+  };
+}
+
+const ENRICH_MEDIA: Record<
+  EnrichSubject,
+  (id: bigint) => Promise<EnrichMedia>
+> = {
+  sticker: stickerEnrichMedia,
+  poster: posterEnrichMedia,
+  clip: clipEnrichMedia,
+  post: postEnrichMedia,
+};
+
+const toSource = (s: EnrichSource): EnrichSource => ({
+  glassObjectId: s.glassObjectId,
+  mimeType: s.mimeType,
+});
+
+export async function buildEnrichPayload(
+  subject: EnrichSubject,
+  subjectId: bigint,
+): Promise<EnrichJobPayload> {
+  const media = await ENRICH_MEDIA[subject](subjectId);
+  return {
+    ...media,
+    // Prisma rows carry BigInt columns that cannot be serialised to a worker.
+    sources: media.sources.map(toSource),
+    stillFallback: media.stillFallback && toSource(media.stillFallback),
+    kind: ENRICH_JOB[subject],
+    subject,
+    subjectId: subjectId.toString(),
+    prompts: await getResolvedMetaPrompts(),
   };
 }
 

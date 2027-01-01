@@ -90,11 +90,14 @@ export async function POST(request: Request) {
     const result = await runAgentSearch({
       q: userQ,
       media,
-      user,
+      userId: session?.user?.id ? BigInt(session.user.id) : null,
       onStep: (l) => steps.push(l),
     });
     return NextResponse.json({
       plan: result.plan,
+      message: result.message,
+      actions: result.actions,
+      supportNote: result.supportNote,
       engine: result.engine,
       hits: result.hits,
       facetDistribution: result.facetDistribution,

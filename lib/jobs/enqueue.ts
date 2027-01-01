@@ -6,6 +6,7 @@ import { notifyJobAvailable } from "@/lib/jobs/pg-listen";
 import { dbHasCapable } from "@/lib/jobs/presence";
 import { reclaimExpiredLeases } from "@/lib/jobs/reclaim";
 import {
+  enrichSubjectOf,
   idempotencyKey,
   JOB_STATUS,
   JOB_SUBJECT,
@@ -18,12 +19,9 @@ import { prisma } from "@/lib/prisma";
 const LEASE_REFRESH_MS = 30_000;
 
 function subjectTypeFor(type: JobType) {
-  if (
-    type === JOB_TYPE.compositionEncode ||
-    type === JOB_TYPE.searchEnrich
-  ) {
-    return JOB_SUBJECT.sticker;
-  }
+  const enrichSubject = enrichSubjectOf(type);
+  if (enrichSubject) return JOB_SUBJECT[enrichSubject];
+  if (type === JOB_TYPE.compositionEncode) return JOB_SUBJECT.sticker;
   if (type === JOB_TYPE.sheetEncode) return JOB_SUBJECT.stickerSheet;
   if (type === JOB_TYPE.posterProcess) return JOB_SUBJECT.poster;
   if (type === JOB_TYPE.clipEncode) return JOB_SUBJECT.clip;
@@ -210,5 +208,5 @@ function scheduleLocal(jobId: bigint, type: JobType, subjectId: bigint): void {
     } finally {
       clearInterval(leaseTimer);
     }
-  });
+  }, enrichSubjectOf(type) ? "ai" : "encode");
 }

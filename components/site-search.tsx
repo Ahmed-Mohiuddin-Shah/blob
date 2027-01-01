@@ -10,7 +10,9 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import { MeiliTypeahead } from "@/components/meili-typeahead";
+import { AgentSuggestions } from "@/components/agent-suggestions";
+import { MeiliTypeahead, SuggestionChip } from "@/components/meili-typeahead";
+import type { ProposedAction } from "@/lib/search/agent-types";
 import { BlobWell } from "@/components/blob-well";
 import { LiquidTabs } from "@/components/liquid-tabs";
 import { SearchBar } from "@/components/search-bar";
@@ -44,6 +46,8 @@ type Hit = {
   kind?: string;
   previewUrl?: string;
 };
+
+type Suggestion = { id: string; slug?: string; title?: string; type?: string };
 
 type AgentPlan = { q: string; mode: string; filter: string };
 
@@ -195,8 +199,13 @@ export function SiteSearch({
   const [hits, setHits] = useState<Hit[]>([]);
   const [facets, setFacets] = useState<Record<string, Record<string, number>>>({});
   const [engine, setEngine] = useState<string>("");
+  const [answer, setAnswer] = useState<{
+    message: string;
+    actions: ProposedAction[];
+    supportNote: boolean;
+  } | null>(null);
   const [suggestions, setSuggestions] = useState<
-    { id: string; slug?: string; title?: string }[]
+    Suggestion[]
   >([]);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageMedia, setImageMedia] = useState<ImageHandoff | null>(null);
@@ -207,6 +216,8 @@ export function SiteSearch({
   const [doneLabel, setDoneLabel] = useState("Thought for");
   const [thoughtFailed, setThoughtFailed] = useState(false);
   const [showThought, setShowThought] = useState(false);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [endedAt, setEndedAt] = useState<number | null>(null);
 
   const canVisual = allowed.has("visual");
   const canAgent = allowed.has("agent");
@@ -222,7 +233,7 @@ export function SiteSearch({
         .then((r) => parseJsonResponse(r))
         .then((d) =>
           setSuggestions(
-            (d.suggestions as { id: string; slug?: string; title?: string }[]) ??
+            (d.suggestions as Suggestion[]) ??
               [],
           ),
         )
@@ -231,7 +242,15 @@ export function SiteSearch({
     return () => clearTimeout(t);
   }, [q]);
 
-  function beginThought(nextMode: string) {
+  function beginThought(nextMode: string, sameQuery = false) {
+    // Load more and the result tabs keep the helpline link on the page.
+    setAnswer((prev) =>
+      sameQuery && prev?.supportNote
+        ? { message: "", actions: [], supportNote: true }
+        : null,
+    );
+    setStartedAt(performance.now());
+    setEndedAt(null);
     setShowThought(true);
     setThoughtFailed(false);
     setThoughtLabel(
@@ -252,6 +271,7 @@ export function SiteSearch({
     hitCount: number;
     fallback?: boolean;
   }) {
+    setEndedAt(performance.now());
     const eng = opts.engineName || "search";
     const prismaFallback = eng === "prisma";
     const failed = Boolean(opts.fallback || prismaFallback);
@@ -350,6 +370,11 @@ export function SiteSearch({
           }),
         );
         applyResult(data, "meili");
+        setAnswer({
+          message: data.message ?? "",
+          actions: data.actions ?? [],
+          supportNote: Boolean(data.supportNote),
+        });
         if (data.processedImage) {
           // Storyboard JPEG — update mime so <video> isn't used for a still.
           setImageMedia((prev) =>
@@ -377,6 +402,7 @@ export function SiteSearch({
         setError(e instanceof Error ? e.message : "Search failed");
         setHits([]);
         setThoughtFailed(true);
+        setEndedAt(performance.now());
         setDoneLabel("Oop — search tripped");
         setSteps((prev) => [
           ...prev.map((s) => ({ ...s, done: true })),
@@ -430,7 +456,7 @@ export function SiteSearch({
     url.set("mode", nextMode);
     if (nextScope !== SEARCH_SCOPE.all) url.set("scope", nextScope);
     router.replace(`/search?${url.toString()}`);
-    beginThought(nextMode);
+    beginThought(nextMode, nextQ === params.get("q"));
     startTransition(async () => {
       try {
         const qs = new URLSearchParams({
@@ -461,6 +487,7 @@ export function SiteSearch({
         setError(e instanceof Error ? e.message : "Search failed");
         setHits([]);
         setThoughtFailed(true);
+        setEndedAt(performance.now());
         setDoneLabel("Oop — search tripped");
         setSteps((prev) => [
           ...prev.map((s) => ({ ...s, done: true })),
@@ -472,6 +499,18 @@ export function SiteSearch({
         ]);
       }
     });
+  }
+
+  /** From the support note. A plain search, so no wait for the model. */
+  function showCats() {
+    const nextMode = allowed.has("hybrid") ? "hybrid" : fallback;
+    clearImage();
+    setQ("cute cats");
+    setMode(nextMode);
+    setScope(SEARCH_SCOPE.all);
+    runSearch("cute cats", nextMode, SEARCH_SCOPE.all);
+    // Keep the helpline link on the page; starting a search clears it.
+    setAnswer({ message: "", actions: [], supportNote: true });
   }
 
   function runVisualSearch(media: ImageHandoff, textQ = q) {
@@ -612,6 +651,8 @@ export function SiteSearch({
             label={thoughtLabel}
             doneLabel={doneLabel}
             steps={steps}
+            startedAt={startedAt}
+            endedAt={endedAt}
           />
         </div>
       ) : null}
@@ -634,21 +675,19 @@ export function SiteSearch({
       {!process.env.NEXT_PUBLIC_MEILI_HOST && suggestions.length > 0 ? (
         <ul className="mt-3 flex flex-wrap gap-2">
           {suggestions.map((s) => (
-            <li key={s.id}>
-              <button
-                type="button"
-                className="rounded-full bg-surface px-3 py-1.5 text-xs text-secondary hover:bg-badge hover:text-pink-text"
-                onClick={() => {
-                  setQ(s.title || "");
+            <li key={`${s.type}-${s.id}`}>
+              <SuggestionChip
+                title={s.title || ""}
+                type={s.type}
+                onPick={(title) => {
+                  setQ(title);
                   if (imageMedia && canVisual) {
-                    runVisualSearch(imageMedia, s.title || "");
+                    runVisualSearch(imageMedia, title);
                     return;
                   }
-                  runSearch(s.title || "", mode === "visual" ? fallback : mode);
+                  runSearch(title, mode === "visual" ? fallback : mode);
                 }}
-              >
-                {s.title}
-              </button>
+              />
             </li>
           ))}
         </ul>
@@ -704,6 +743,13 @@ export function SiteSearch({
             </button>
           ) : null}
         </p>
+      ) : null}
+
+      {answer && !pending ? (
+        <AgentSuggestions
+          {...answer}
+          onShowCats={mode === "agent" ? showCats : undefined}
+        />
       ) : null}
 
       {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
@@ -798,7 +844,10 @@ export function SiteSearch({
         </div>
       ) : null}
 
-      {!pending && !hits.length && (q || mode === "visual") ? (
+      {!pending &&
+      !hits.length &&
+      !answer?.supportNote &&
+      (q || mode === "visual") ? (
         <p className="mt-12 text-center text-secondary">No results.</p>
       ) : null}
     </div>

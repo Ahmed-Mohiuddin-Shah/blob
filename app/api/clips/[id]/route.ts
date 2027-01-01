@@ -18,6 +18,7 @@ import {
   MODERATION_SUBJECT,
   recordModerationEvent,
 } from "@/lib/moderation";
+import { syncClipSearch } from "@/lib/search/sync";
 import { prisma } from "@/lib/prisma";
 import { sessionUser } from "@/lib/session-user";
 
@@ -163,5 +164,6 @@ export async function PATCH(
         : MODERATION_ACTION.edited,
     actorId: user.id,
   });
+  syncClipSearch(clip.id);
   return NextResponse.json({ ok: true });
 }

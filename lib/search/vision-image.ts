@@ -1,5 +1,7 @@
-/** Max edge for Ollama vision / CLIP search — keep in sync with image-handoff. */
-const VISION_MAX_EDGE = 512;
+/** Max edge for stickers and visual search — keep in sync with image-handoff. */
+export const VISION_MAX_EDGE = 512;
+/** Posters and slides carry small text that is unreadable at 512. */
+export const VISION_DETAIL_EDGE = 1024;
 
 /** True for bytes sharp can treat as a still (png/jpeg/webp/gif). */
 export function isVisionImageMime(mime: string | null | undefined): boolean {
@@ -16,6 +18,7 @@ export function isVisionImageMime(mime: string | null | undefined): boolean {
 /** Resize/decode any image bytes to JPEG base64 for Ollama `images: [...]`. */
 export async function visionImageBase64(
   bytes: Buffer | Uint8Array,
+  maxEdge = VISION_MAX_EDGE,
 ): Promise<string> {
   if (bytes.byteLength === 0) {
     throw new Error("Empty image buffer for vision");
@@ -24,7 +27,7 @@ export async function visionImageBase64(
   try {
     const jpeg = await sharp(Buffer.from(bytes))
       .rotate()
-      .resize(VISION_MAX_EDGE, VISION_MAX_EDGE, {
+      .resize(maxEdge, maxEdge, {
         fit: "inside",
         withoutEnlargement: true,
       })

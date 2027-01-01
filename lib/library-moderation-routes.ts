@@ -11,6 +11,7 @@ import {
 import { findByIdOrSlug } from "@/lib/id-or-slug";
 import { prisma } from "@/lib/prisma";
 import { PROCESSING_STATUS } from "@/lib/stickers";
+import { needsEnrichOnApprove, queueEnrich } from "@/lib/search/meta-review";
 import { syncClipSearch, syncPosterSearch, syncPostSearch } from "@/lib/search/sync";
 
 type Kind = "poster" | "clip" | "post";
@@ -36,7 +37,8 @@ export async function libraryApprove(kind: Kind, id: string) {
   const row = await load(kind, id);
   if (!row) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  return approveLibraryItem({
+  const wasApproved = row.moderationStatus === MODERATION_STATUS.approved;
+  const res = await approveLibraryItem({
     subjectType: kind,
     id: row.id,
     title: row.title,
@@ -155,6 +157,10 @@ export async function libraryApprove(kind: Kind, id: string) {
       else syncPostSearch(row.id);
     },
   });
+  if (res.ok && !wasApproved && needsEnrichOnApprove(row.searchMetaStatus)) {
+    await queueEnrich(kind, row.id);
+  }
+  return res;
 }
 
 export async function libraryReject(kind: Kind, id: string) {

@@ -89,9 +89,9 @@ export async function DELETE(request: Request, ctx: Ctx) {
     const { recomputeStickerPopularity } = await import(
       "@/lib/search/popularity"
     );
-    const { syncCollectionSearch } = await import("@/lib/search/sync");
     void recomputeStickerPopularity(subjectId);
-    syncCollectionSearch(collection.id);
   }
+  const { syncCollectionSearch } = await import("@/lib/search/sync");
+  syncCollectionSearch(collection.id);
   return NextResponse.json({ ok: true });
 }

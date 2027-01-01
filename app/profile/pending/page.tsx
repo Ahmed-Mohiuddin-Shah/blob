@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LibraryModerationList } from "@/components/library-moderation-list";
 import { SearchMetaModerationList } from "@/components/search-meta-moderation-list";
 import { StickerModerationList } from "@/components/sticker-moderation-list";
@@ -5,8 +6,9 @@ import { canManageUsers } from "@/lib/capabilities";
 import { MODERATION_STATUS } from "@/lib/moderation";
 import { prisma } from "@/lib/prisma";
 import { requireSessionUser } from "@/lib/require-user";
-import { SEARCH_META_STATUS } from "@/lib/search/constants";
-import { parseAiMetaDraft } from "@/lib/search/meta-draft";
+import { ENRICH_SUBJECTS } from "@/lib/search/meta-store";
+import { loadSearchMetaReview } from "@/lib/search/review-queue";
+import type { EnrichSubject } from "@/lib/search/prompt-defaults";
 import { MEDIA_KIND } from "@/lib/stickers";
 
 function typeFromMedia(kinds: string[]): string {
@@ -15,7 +17,18 @@ function typeFromMedia(kinds: string[]): string {
   return "IMAGE";
 }
 
-export default async function ProfilePendingPage() {
+const SUBJECT_LABEL: Record<EnrichSubject, string> = {
+  sticker: "Stickers",
+  poster: "Posters",
+  clip: "Clips",
+  post: "Posts",
+};
+
+export default async function ProfilePendingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ meta?: string; page?: string }>;
+}) {
   const { user } = await requireSessionUser();
   const isAdmin = canManageUsers({
     role: user.role,
@@ -59,23 +72,7 @@ export default async function ProfilePendingPage() {
     }),
   ]);
 
-  const searchMeta =
-    isAdmin
-      ? await prisma.sticker.findMany({
-          where: { searchMetaStatus: SEARCH_META_STATUS.pendingSearchMeta },
-          orderBy: { updatedAt: "desc" },
-          take: 100,
-          select: {
-            id: true,
-            title: true,
-            slug: true,
-            aiCaption: true,
-            aiScenario: true,
-            aiVisualTags: true,
-            aiMetaDraft: true,
-          },
-        })
-      : [];
+  const review = isAdmin ? await loadSearchMetaReview(await searchParams) : null;
 
   return (
     <div>
@@ -150,47 +147,61 @@ export default async function ProfilePendingPage() {
         ]}
       />
 
-      {isAdmin ? (
-        <div className="mt-14">
+      {review ? (
+        <div className="mt-14" id="search-meta">
           <h2 className="text-3xl font-light tracking-tight">
             Search meta review
           </h2>
           <p className="mt-1 text-sm text-secondary">
-            Edit AI captions from Ollama, then approve to index in Meilisearch.
+            These items are already searchable by their own text. Approve an AI
+            draft to add it to search.
           </p>
+          <nav className="mt-4 flex flex-wrap gap-2" aria-label="Content type">
+            {ENRICH_SUBJECTS.map((s) => (
+              <Link
+                key={s}
+                href={`/profile/pending?meta=${s}#search-meta`}
+                aria-current={s === review.subject ? "page" : undefined}
+                className={
+                  s === review.subject ? "btn btn-accent" : "btn btn-quiet"
+                }
+              >
+                {SUBJECT_LABEL[s]} ({review.counts[s]})
+              </Link>
+            ))}
+          </nav>
           <div className="mt-6">
             <SearchMetaModerationList
-              items={searchMeta.map((s) => {
-                let tags: string[] = [];
-                try {
-                  tags = s.aiVisualTags
-                    ? (JSON.parse(s.aiVisualTags) as string[])
-                    : [];
-                } catch {
-                  tags = [];
-                }
-                const draft = parseAiMetaDraft(s.aiMetaDraft);
-                return {
-                  id: s.id.toString(),
-                  title: s.title,
-                  slug: s.slug,
-                  thumbUrl: `/api/stickers/${s.id}/media/thumbnail`,
-                  live: {
-                    caption: s.aiCaption ?? "",
-                    scenario: s.aiScenario ?? "",
-                    tags,
-                  },
-                  draft: draft
-                    ? {
-                        caption: draft.caption,
-                        scenario: draft.scenario,
-                        tags: draft.tags,
-                      }
-                    : null,
-                };
-              })}
+              key={`${review.subject}-${review.page}`}
+              items={review.items}
             />
           </div>
+          {review.pages > 1 ? (
+            <nav
+              className="mt-6 flex items-center gap-3 text-sm text-secondary"
+              aria-label="Review pages"
+            >
+              {review.page > 1 ? (
+                <Link
+                  className="btn btn-quiet"
+                  href={`/profile/pending?meta=${review.subject}&page=${review.page - 1}#search-meta`}
+                >
+                  Previous
+                </Link>
+              ) : null}
+              <span>
+                Page {review.page} of {review.pages}
+              </span>
+              {review.page < review.pages ? (
+                <Link
+                  className="btn btn-quiet"
+                  href={`/profile/pending?meta=${review.subject}&page=${review.page + 1}#search-meta`}
+                >
+                  Next
+                </Link>
+              ) : null}
+            </nav>
+          ) : null}
         </div>
       ) : null}
     </div>

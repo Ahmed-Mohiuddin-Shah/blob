@@ -4,15 +4,17 @@ import { useActionState, useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   backfillWhatsAppOgAction,
+  enrichAllSearchMetaAction,
   enrichMissingSearchMetaAction,
   reencodeAnimatedMediaAction,
   reindexCatalogAction,
+  type EnrichCounts,
   type LogsOpState,
 } from "@/app/actions/admin-logs-ops";
 import { BusyButton } from "./busy-button";
 import { useDialogA11y } from "./use-dialog-a11y";
 
-type OpId = "reindex" | "og" | "enrich" | "reencode";
+type OpId = "reindex" | "og" | "enrich" | "redo" | "reencode";
 
 const OP_COPY: Record<
   OpId,
@@ -29,9 +31,14 @@ const OP_COPY: Record<
     confirmLabel: "Queue OG re-encodes",
   },
   enrich: {
-    title: "Generate search metadata",
-    body: "Queue AI caption enrich for stickers with no or stale search meta. This is a heavy operation and may hog workers / vision API. Prefer off-peak.",
-    confirmLabel: "Queue search enrich",
+    title: "Generate missing captions",
+    body: "Queue AI captions for approved stickers, posters, clips and posts that have none. Each result waits in Search meta review. Heavy on the AI host; prefer off-peak.",
+    confirmLabel: "Queue missing captions",
+  },
+  redo: {
+    title: "Redo all captions",
+    body: "Queue new AI captions for every approved sticker, poster, clip and post. Current text stays live until you approve each new draft, one at a time. Compare a small sample first.",
+    confirmLabel: "Queue full redo",
   },
   reencode: {
     title: "Re-encode media",
@@ -42,14 +49,20 @@ const OP_COPY: Record<
 
 const initial: LogsOpState = {};
 
+const total = (c: EnrichCounts) => c.sticker + c.poster + c.clip + c.post;
+const perType = (c: EnrichCounts) =>
+  `${c.sticker} stickers, ${c.poster} posters, ${c.clip} clips, ${c.post} posts`;
+
 /** Superadmin: catalog reindex + OG backfill + search enrich, each behind confirm. */
 export function LogsAdminOps({
   missingOgCount,
-  missingSearchMetaCount,
+  missingMeta,
+  allMeta,
   animatedMediaCount,
 }: {
   missingOgCount: number;
-  missingSearchMetaCount: number;
+  missingMeta: EnrichCounts;
+  allMeta: EnrichCounts;
   animatedMediaCount: number;
 }) {
   const [reindexState, reindexAction, reindexPending] = useActionState(
@@ -64,6 +77,10 @@ export function LogsAdminOps({
     enrichMissingSearchMetaAction,
     initial,
   );
+  const [redoState, redoAction, redoPending] = useActionState(
+    enrichAllSearchMetaAction,
+    initial,
+  );
   const [reencodeState, reencodeAction, reencodePending] = useActionState(
     reencodeAnimatedMediaAction,
     initial,
@@ -75,7 +92,7 @@ export function LogsAdminOps({
   useEffect(() => setMounted(true), []);
 
   const busy =
-    reindexPending || ogPending || enrichPending || reencodePending;
+    reindexPending || ogPending || enrichPending || redoPending || reencodePending;
 
   function openConfirm(op: OpId) {
     setUnderstood(false);
@@ -94,7 +111,9 @@ export function LogsAdminOps({
     pendingOp === "og"
       ? `${missingOgCount} sticker${missingOgCount === 1 ? "" : "s"}`
       : pendingOp === "enrich"
-        ? `${missingSearchMetaCount} sticker${missingSearchMetaCount === 1 ? "" : "s"}`
+        ? perType(missingMeta)
+        : pendingOp === "redo"
+          ? perType(allMeta)
         : pendingOp === "reencode"
           ? `${animatedMediaCount} GIF/VIDEO sticker${animatedMediaCount === 1 ? "" : "s"}`
           : "full catalog";
@@ -105,7 +124,7 @@ export function LogsAdminOps({
         Heavy admin ops
       </h2>
       <p className="mt-2 text-sm text-secondary">
-        Reindex Meili, backfill WhatsApp OG JPEGs, queue AI search enrich, or
+        Reindex Meili, backfill WhatsApp OG JPEGs, queue AI captions, or
         re-encode GIF/VIDEO media. Each action asks for confirmation first.
       </p>
 
@@ -136,8 +155,17 @@ export function LogsAdminOps({
           onClick={() => openConfirm("enrich")}
           className="btn btn-quiet"
         >
-          Generate search metadata
-          {missingSearchMetaCount > 0 ? ` (${missingSearchMetaCount})` : ""}
+          Generate missing captions
+          {total(missingMeta) > 0 ? ` (${total(missingMeta)})` : ""}
+        </BusyButton>
+        <BusyButton
+          type="button"
+          busy={redoPending}
+          disabled={busy && !redoPending}
+          onClick={() => openConfirm("redo")}
+          className="btn btn-quiet"
+        >
+          Redo all captions
         </BusyButton>
         <BusyButton
           type="button"
@@ -153,7 +181,8 @@ export function LogsAdminOps({
 
       <OpResult state={reindexState} label="Queued catalog reindex" />
       <OpResult state={ogState} label="Queued OG re-encodes" />
-      <OpResult state={enrichState} label="Queued search enrich jobs" />
+      <OpResult state={enrichState} label="Queued missing captions" />
+      <OpResult state={redoState} label="Queued caption redo" />
       <OpResult state={reencodeState} label="Queued media re-encodes" />
 
       {mounted && pendingOp
@@ -200,7 +229,9 @@ export function LogsAdminOps({
                           ? ogAction
                           : pendingOp === "enrich"
                             ? enrichAction
-                            : reencodeAction
+                            : pendingOp === "redo"
+                              ? redoAction
+                              : reencodeAction
                     }
                     onSubmit={() => {
                       setPendingOp(null);

@@ -2,7 +2,7 @@ import { LogsAdminOps } from "@/components/logs-admin-ops";
 import { ProcessingLogsList } from "@/components/processing-logs-list";
 import {
   countAnimatedMediaStickers,
-  countMissingSearchMeta,
+  countSearchMetaWork,
   countMissingWhatsAppOg,
 } from "@/app/actions/admin-logs-ops";
 import { requireSuperadmin } from "@/lib/require-user";
@@ -14,10 +14,10 @@ export default async function ProfileLogsPage({
 }) {
   await requireSuperadmin();
   const { q } = await searchParams;
-  const [missingOgCount, missingSearchMetaCount, animatedMediaCount] =
+  const [missingOgCount, searchMeta, animatedMediaCount] =
     await Promise.all([
       countMissingWhatsAppOg(),
-      countMissingSearchMeta(),
+      countSearchMetaWork(),
       countAnimatedMediaStickers(),
     ]);
 
@@ -31,7 +31,8 @@ export default async function ProfileLogsPage({
       <div className="mt-6">
         <LogsAdminOps
           missingOgCount={missingOgCount}
-          missingSearchMetaCount={missingSearchMetaCount}
+          missingMeta={searchMeta.missing}
+          allMeta={searchMeta.all}
           animatedMediaCount={animatedMediaCount}
         />
       </div>

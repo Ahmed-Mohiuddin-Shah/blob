@@ -59,7 +59,7 @@ export async function reindexCatalogSearch(): Promise<ReindexResult> {
     if (!batch.length) break;
     for (const row of batch) {
       try {
-        await upsertStickerSearch(row.id, { requireSearchMeta: false });
+        await upsertStickerSearch(row.id);
         result.stickers += 1;
       } catch {
         result.errors += 1;

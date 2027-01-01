@@ -11,6 +11,7 @@ import {
   MODERATION_SUBJECT,
   recordModerationEvent,
 } from "@/lib/moderation";
+import { syncStickerSearch } from "@/lib/search/sync";
 import { prisma } from "@/lib/prisma";
 import { SEARCH_META_STATUS } from "@/lib/search/constants";
 import { purgeSticker } from "@/lib/sticker-reject";
@@ -331,6 +332,7 @@ export async function PATCH(
       : MODERATION_ACTION.edited,
     actorId: user.id,
   });
+  syncStickerSearch(sticker.id);
 
   return NextResponse.json({
     ok: true,

@@ -3,7 +3,8 @@
  * Keep this file free of prisma / glass — workers import these types only.
  */
 
-import { JOB_TYPE } from "./types";
+import type { EnrichSubject, ResolvedMetaPrompts } from "../search/prompt-defaults";
+import { JOB_TYPE, type EnrichJobType } from "./types";
 
 export type CompositionJobPayload = {
   kind: typeof JOB_TYPE.compositionEncode;
@@ -50,21 +51,25 @@ export type PackJobPayload = {
   }>;
 };
 
-export type SearchEnrichJobPayload = {
-  kind: typeof JOB_TYPE.searchEnrich;
-  stickerId: string;
-  slug: string;
+export type EnrichSource = { glassObjectId: string; mimeType: string };
+
+export type EnrichJobPayload = {
+  kind: EnrichJobType;
+  subject: EnrichSubject;
+  subjectId: string;
   title: string;
-  glassObjectId: string;
-  mimeType: string;
-  /** Resolved at enqueue (worker is Prisma-free). Optional for old jobs. */
-  prompts?: {
-    visionDescribe: string;
-    visionMotion?: string;
-    structure: string;
-    visionJson: string;
-    outputExample: string;
-  };
+  /**
+   * `motion` is set from the content type, never guessed from MIME: poster and
+   * slide derivatives are WebP, which would otherwise look like animation.
+   */
+  motion: boolean;
+  /** One source, or every slide of a post in order. */
+  sources: EnrichSource[];
+  /** Still to caption when the motion source cannot be decoded. */
+  stillFallback: EnrichSource | null;
+  hasAudio: boolean;
+  /** Resolved at claim time (worker is Prisma-free). */
+  prompts: ResolvedMetaPrompts;
 };
 
 /** App-local only — never sent to remote workers. */
@@ -76,5 +81,5 @@ export type JobPayload =
   | CompositionJobPayload
   | SheetJobPayload
   | PackJobPayload
-  | SearchEnrichJobPayload
+  | EnrichJobPayload
   | CatalogReindexJobPayload;

@@ -287,6 +287,18 @@ model DeepLinkConfig {
   @@map("deep_link_config")
 }
 
+/// Singleton search settings.
+model SearchConfig {
+  id                     BigInt   @id @default(autoincrement())
+  key                    String   @unique @default("default") @db.VarChar(32)
+  /// Show search results under the agent's support note.
+  resultsWithSupportNote Boolean  @default(true) @map("results_with_support_note")
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedById            BigInt?  @map("updated_by_id")
+
+  @@map("search_config")
+}
+
 model Category {
   id          BigInt    @id @default(autoincrement())
   parentId    BigInt?   @map("parent_id")
@@ -409,6 +421,7 @@ model Sticker {
   sheetStickers      SheetSticker[]
 
   @@index([moderationStatus, processingStatus, visibility])
+  @@index([searchMetaStatus])
   @@index([uploadedById])
   @@index([categoryId])
   @@index([remixedFromStickerId])
@@ -813,6 +826,15 @@ model Poster {
   viewsCount         BigInt    @default(0) @map("views_count")
   downloadsCount     BigInt    @default(0) @map("downloads_count")
   likesCount         BigInt    @default(0) @map("likes_count")
+  /// none | enriching | pending_search_meta | approved | stale
+  searchMetaStatus   String    @default("none") @map("search_meta_status") @db.VarChar(30)
+  aiCaption          String?   @map("ai_caption")
+  aiScenario         String?   @map("ai_scenario")
+  /// JSON string array of visual tags.
+  aiVisualTags       String?   @map("ai_visual_tags")
+  /// Pending AI draft — live ai* fields are unchanged until approve.
+  aiMetaDraft        Json?     @map("ai_meta_draft")
+  searchIndexedAt    DateTime? @map("search_indexed_at") @db.Timestamptz(6)
   publishedAt        DateTime? @map("published_at") @db.Timestamptz(6)
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -825,6 +847,7 @@ model Poster {
   attributionClaims AttributionClaim[]
 
   @@index([moderationStatus, processingStatus, visibility])
+  @@index([searchMetaStatus])
   @@index([uploadedById])
   @@index([categoryId])
   @@index([blobberId])
@@ -874,6 +897,17 @@ model Clip {
   viewsCount         BigInt    @default(0) @map("views_count")
   downloadsCount     BigInt    @default(0) @map("downloads_count")
   likesCount         BigInt    @default(0) @map("likes_count")
+  /// none | enriching | pending_search_meta | approved | stale
+  searchMetaStatus   String    @default("none") @map("search_meta_status") @db.VarChar(30)
+  aiCaption          String?   @map("ai_caption")
+  aiScenario         String?   @map("ai_scenario")
+  /// JSON string array of visual tags.
+  aiVisualTags       String?   @map("ai_visual_tags")
+  /// Approved speech transcript — search only, never shown publicly.
+  aiTranscript       String?   @map("ai_transcript")
+  /// Pending AI draft — live ai* fields are unchanged until approve.
+  aiMetaDraft        Json?     @map("ai_meta_draft")
+  searchIndexedAt    DateTime? @map("search_indexed_at") @db.Timestamptz(6)
   publishedAt        DateTime? @map("published_at") @db.Timestamptz(6)
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -886,6 +920,7 @@ model Clip {
   attributionClaims AttributionClaim[]
 
   @@index([moderationStatus, processingStatus, visibility])
+  @@index([searchMetaStatus])
   @@index([uploadedById])
   @@index([categoryId])
   @@index([blobberId])
@@ -922,6 +957,15 @@ model Post {
   viewsCount         BigInt    @default(0) @map("views_count")
   downloadsCount     BigInt    @default(0) @map("downloads_count")
   likesCount         BigInt    @default(0) @map("likes_count")
+  /// none | enriching | pending_search_meta | approved | stale
+  searchMetaStatus   String    @default("none") @map("search_meta_status") @db.VarChar(30)
+  aiCaption          String?   @map("ai_caption")
+  aiScenario         String?   @map("ai_scenario")
+  /// JSON string array of visual tags.
+  aiVisualTags       String?   @map("ai_visual_tags")
+  /// Pending AI draft — live ai* fields are unchanged until approve.
+  aiMetaDraft        Json?     @map("ai_meta_draft")
+  searchIndexedAt    DateTime? @map("search_indexed_at") @db.Timestamptz(6)
   publishedAt        DateTime? @map("published_at") @db.Timestamptz(6)
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -935,6 +979,7 @@ model Post {
   attributionClaims AttributionClaim[]
 
   @@index([moderationStatus, processingStatus, visibility])
+  @@index([searchMetaStatus])
   @@index([uploadedById])
   @@index([categoryId])
   @@index([blobberId])

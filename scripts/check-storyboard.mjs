@@ -31,18 +31,19 @@ console.log(`ok: storyboard ${jpeg.byteLength} bytes in ${ms}ms → ${outPath}`)
 
 const ollama = (process.env.OLLAMA_BASE_URL || "").replace(/\/$/, "");
 if (ollama && process.env.VISION_SMOKE === "1") {
-  const model = process.env.OLLAMA_VISION_MODEL || "qwen2.5vl:3b";
+  const model = process.env.OLLAMA_VISION_MODEL || process.env.OLLAMA_MODEL || "qwen3.5:4b";
   const headers = { "Content-Type": "application/json" };
   const key = process.env.OLLAMA_API_KEY?.trim();
   if (key) headers.Authorization = `Bearer ${key}`;
   const prompt =
-    "This is a 2x3 storyboard. Corner numbers 1-6 are sequence markers only — not content. What is happening across the frames?";
+    "This is a storyboard, 3 columns by 2 rows. Corner numbers 1-6 are sequence markers only — not content. What is happening across the frames?";
   const chat = await fetch(`${ollama}/api/chat`, {
     method: "POST",
     headers,
     body: JSON.stringify({
       model,
       stream: false,
+      think: false,
       messages: [
         {
           role: "user",
@@ -50,7 +51,7 @@ if (ollama && process.env.VISION_SMOKE === "1") {
           images: [jpeg.toString("base64")],
         },
       ],
-      options: { num_predict: 220, temperature: 0.2, repeat_penalty: 1.3 },
+      options: { num_predict: 220, temperature: 0.2, repeat_penalty: 1.05 },
     }),
   });
   const data = await chat.json();
