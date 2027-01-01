@@ -24,6 +24,7 @@ import {
   relatedItems,
   type FederatedHit,
 } from "@/lib/search/query";
+import { supportVerdict, type SupportVerdict } from "@/lib/search/support-check";
 
 export type AgentTextMode = "keywords" | "hybrid" | "semantic";
 const TEXT_MODES: readonly AgentTextMode[] = ["hybrid", "keywords", "semantic"];
@@ -36,6 +37,10 @@ const MAX_ACTIONS = 3;
 export type AgentPlan = { q: string; mode: AgentTextMode; filter: string };
 
 export type AgentContext = {
+  /** The user's own words. */
+  q: string;
+  /** Ends the whole run when time is up. */
+  signal?: AbortSignal;
   /** Session user. Never taken from the model. */
   userId: bigint | null;
   media: SearchMediaIn | null;
@@ -47,13 +52,17 @@ export type AgentContext = {
   facets?: Record<string, Record<string, number>>;
   plan: AgentPlan | null;
   actions: ProposedAction[];
-  /** Set by show_support_note. The page owns the wording. */
+  /** Does the user mean it? Null until asked, or if asking failed. */
+  verdict: SupportVerdict | null;
+  /** Show the helpline note. The page owns the wording. */
   supportNote: boolean;
   /** Set by present_results; ends the run. */
   answer: { message: string; hits: FederatedHit[] } | null;
 };
 
 export function createAgentContext(opts: {
+  q: string;
+  signal?: AbortSignal;
   userId: bigint | null;
   media: SearchMediaIn | null;
 }): AgentContext {
@@ -64,9 +73,26 @@ export function createAgentContext(opts: {
     engine: "meili",
     plan: null,
     actions: [],
+    verdict: null,
     supportNote: false,
     answer: null,
   };
+}
+
+const NOTE_SHOWN =
+  "Shown with your message, above the results. Keep your message kind and short, and give no phone numbers. The page already offers cute cats with a button, so ask no questions and offer nothing.";
+
+/**
+ * Runs before the agent, which overlooks quiet hints. One and two word searches
+ * skip it to stay fast; the agent can still ask for the note. Returns what to
+ * tell the agent if the note is showing.
+ */
+export async function checkForDistress(ctx: AgentContext): Promise<string | null> {
+  if (ctx.q.split(/\s+/).length < 3) return null;
+  ctx.verdict = await supportVerdict(ctx.q, ctx.signal);
+  if (ctx.verdict !== "serious") return null;
+  ctx.supportNote = true;
+  return `This person may be struggling. A note with a link to free helplines is already showing. ${NOTE_SHOWN}`;
 }
 
 /** Shown to the model, so it can correct itself. */
@@ -454,23 +480,14 @@ export const AGENT_TOOLS: AgentTool[] = [
   {
     def: def(
       "show_support_note",
-      "Show a short note with a link to free helplines, for someone in real distress: suicidal thoughts, self-harm, abuse, or feeling unable to go on. Everyday exaggeration is not distress: \"this bug is killing me\", \"I'm dead\", \"dying of laughter\", \"Monday mood\" and dark-humour memes are normal searches, so don't call this for them.",
-      {
-        meaning: {
-          type: "string",
-          enum: ["real_distress", "figure_of_speech"],
-          description:
-            "figure_of_speech: a joke, meme, slang, or complaint about work, code, games or the weather. real_distress: the person means it about their own life or someone they know, or you can't tell.",
-        },
-      },
-      ["meaning"],
+      "Show a short note with a link to free helplines. Call it when someone may be in distress, even if they only hint at it: suicidal thoughts, self-harm, abuse, hopelessness, feeling worthless, unwanted or a burden, or worry about someone else. If you aren't sure, call it: the wording is checked again before anything shows. Skip it for plain jokes, memes and ordinary moods.",
     ),
     available: () => true,
     step: () => "reading between the lines…",
-    async run(ctx, args) {
-      // Small models reach for this on words like "killing". Making them say
-      // which it is catches that; anything unclear still shows the note.
-      if (args.meaning === "figure_of_speech") {
+    async run(ctx) {
+      ctx.verdict ??= await supportVerdict(ctx.q, ctx.signal);
+      // The agent was worried, so a failed check still shows the note.
+      if (ctx.verdict === "everyday") {
         return {
           ok: true,
           note: "Not shown: this is an ordinary search. Search for what they want, and don't mention distress, support or helplines.",
@@ -479,7 +496,7 @@ export const AGENT_TOOLS: AgentTool[] = [
       ctx.supportNote = true;
       return {
         ok: true,
-        note: "Shown with your message, above the results. Keep your message kind and short, and give no phone numbers. The page already offers cute cats with a button, so ask no questions and offer nothing.",
+        note: NOTE_SHOWN,
       };
     },
   },

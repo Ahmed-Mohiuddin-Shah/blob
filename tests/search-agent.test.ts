@@ -30,6 +30,8 @@ type Body = {
 };
 let bodies: Body[] = [];
 let turns: (Call[] | string)[] = [];
+/** Reply to the "do they mean it?" question. */
+let verdict = "";
 
 const hit = (id: string, index = "stickers"): FederatedHit => ({
   index,
@@ -50,6 +52,7 @@ const toolReply = (n: number) =>
 beforeEach(() => {
   bodies = [];
   turns = [];
+  verdict = '{"means":"x","verdict":"serious"}';
   search.mockReset();
   log.mockReset();
   config.mockReset();
@@ -57,7 +60,11 @@ beforeEach(() => {
   search.mockResolvedValue({ engine: "meili", hits: [hit("1"), hit("2")] });
   vi.stubEnv("OLLAMA_BASE_URL", "http://ollama.test");
   vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
-    bodies.push(JSON.parse(init.body) as Body);
+    const body = JSON.parse(init.body) as Body & { format?: unknown };
+    if (body.format) {
+      return Response.json({ message: { content: verdict }, done_reason: "stop" });
+    }
+    bodies.push(body);
     const turn = turns.shift();
     if (turn === undefined) return new Response("down", { status: 500 });
     return Response.json({
@@ -224,9 +231,15 @@ describe("search agent", () => {
     turns = [[{ name: "show_support_note", arguments: {} }]];
     expect((await run("i can't do this anymore")).supportNote).toBe(true);
 
-    // The model reached for it, then said it was only an expression.
+    // An unusable second opinion still shows the note.
+    verdict = "not json";
+    turns = [[{ name: "show_support_note", arguments: {} }], "Take care."];
+    expect((await run("i can't do this anymore")).supportNote).toBe(true);
+
+    // The model reached for it, but it was only an expression.
+    verdict = '{"means":"annoyed at code","verdict":"everyday"}';
     turns = [
-      [{ name: "show_support_note", arguments: { meaning: "figure_of_speech" } }],
+      [{ name: "show_support_note", arguments: {} }],
       [{ name: "search", arguments: { q: "bug" } }],
       [{ name: "present_results", arguments: { ids: ["sticker:1"], message: "Squash it!" } }],
     ];
@@ -234,6 +247,20 @@ describe("search agent", () => {
       supportNote: false,
       message: "Squash it!",
     });
+
+    // The agent overlooked a quiet hint; the check before it didn't.
+    verdict = '{"means":"feels unwanted","verdict":"serious"}';
+    turns = ["I'm glad you're here."];
+    expect(await run("everyone would be better off without me")).toMatchObject({
+      supportNote: true,
+      message: "I'm glad you're here.",
+    });
+    expect(bodies.at(-1)!.messages[0]!.content).toContain("may be struggling");
+
+    // A failed check alone never puts the note on an ordinary search.
+    verdict = "not json";
+    turns = ["Here you go."];
+    expect((await run("birthday card for mum")).supportNote).toBe(false);
 
     turns = ["Nothing to add."];
     expect((await run("monday mood")).supportNote).toBe(false);
