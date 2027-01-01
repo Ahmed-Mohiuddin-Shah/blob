@@ -2,7 +2,7 @@ import { StickerCard, type StickerCardProps } from "@/components/sticker-card";
 import { StickerCardSkeleton } from "@/components/skeleton";
 import { blobberPublicHref } from "@/lib/blobbers";
 import { prisma } from "@/lib/prisma";
-import { relatedStickers } from "@/lib/search/query";
+import { relatedItems } from "@/lib/search/query";
 import {
   MEDIA_ASSET_STATUS,
   stickerTypeFromKinds,
@@ -10,7 +10,7 @@ import {
 } from "@/lib/stickers";
 
 async function loadRelatedCards(stickerId: bigint): Promise<StickerCardProps[]> {
-  const hits = (await relatedStickers(stickerId, 5)).slice(0, 5);
+  const hits = await relatedItems("sticker", stickerId, 5);
   const ids = hits
     .map((h) => {
       try {

@@ -6,7 +6,21 @@ import { MODERATION_STATUS } from "@/lib/moderation";
 import { PRINT_STATUS } from "@/lib/prints";
 import { prisma } from "@/lib/prisma";
 import { logMeiliError } from "@/lib/processing-log";
+import { loadPublicMembers } from "@/lib/search/documents";
 import {
+  hasMediaFilter,
+  INDEX_TYPES,
+  indexFilter,
+  quoteFilterValue,
+  wantsType,
+  type ContentType,
+  type SearchFilters,
+} from "@/lib/search/filters";
+import { parseVisualTags } from "@/lib/search/meta-draft";
+import type { EnrichSubject } from "@/lib/search/prompt-defaults";
+import {
+  MEDIA_ASSET_STATUS,
+  MEDIA_KIND,
   PROCESSING_STATUS,
   VISIBILITY,
 } from "@/lib/stickers";
@@ -73,21 +87,21 @@ async function hydratePreviewUrls(hits: FederatedHit[]): Promise<FederatedHit[]>
     });
     if (ids.length) {
       const items = await prisma.collectionItem.findMany({
-        where: { collectionId: { in: ids }, subjectType: "sticker" },
+        where: { collectionId: { in: ids } },
         orderBy: { sortOrder: "asc" },
-        select: { collectionId: true, subjectId: true },
+        select: { collectionId: true, subjectType: true, subjectId: true },
       });
       const cover = new Map<string, string>();
-      for (const it of items) {
-        const key = it.collectionId.toString();
-        if (!cover.has(key)) cover.set(key, it.subjectId.toString());
+      for (const { ref, member } of await loadPublicMembers(items)) {
+        const key = ref.collectionId.toString();
+        if (member.previewUrl && !cover.has(key)) {
+          cover.set(key, member.previewUrl);
+        }
       }
       for (const h of hits) {
         if (h.index !== MEILI_INDEX.collections || h.previewUrl) continue;
-        const stickerId = cover.get(h.id);
-        if (stickerId) {
-          h.previewUrl = `/api/stickers/${stickerId}/media/thumbnail`;
-        }
+        const url = cover.get(h.id);
+        if (url) h.previewUrl = url;
       }
     }
   }
@@ -232,12 +246,34 @@ export function mergeRrfHits(
     .map((x) => x.hit);
 }
 
+const FACETS = ["categorySlug", "tags", "mediaKind"];
+
+type FacetCounts = Record<string, Record<string, number>>;
+
+function addFacets(into: FacetCounts, from: FacetCounts | undefined): void {
+  for (const [facet, values] of Object.entries(from ?? {})) {
+    const counts = (into[facet] ??= {});
+    for (const [v, n] of Object.entries(values)) {
+      counts[v] = (counts[v] ?? 0) + n;
+    }
+  }
+}
+
+/** Structured filters plus the older sticker-only raw Meili filter. */
+function withRawFilter(filter: string, raw: string | undefined): string {
+  if (!raw?.trim()) return filter;
+  return filter ? `${filter} AND (${raw})` : raw;
+}
+
 export async function meiliFederatedSearch(opts: {
   q: string;
   mode?: SearchMode;
   limit?: number;
   offset?: number;
+  /** Raw Meili filter. Stickers only, kept for existing API clients. */
   filter?: string;
+  /** Applies to every type; types that can't match are left out. */
+  filters?: SearchFilters;
   media?: { mime: string; data: string };
 }): Promise<{
   engine: "meili" | "prisma";
@@ -249,6 +285,7 @@ export async function meiliFederatedSearch(opts: {
   const offset = Math.max(0, opts.offset ?? 0);
   const mode = opts.mode ?? "hybrid";
   const q = opts.q.trim();
+  const filters = opts.filters ?? {};
 
   // Meili multimodal: q + media hit different searchFragments → error. Run both, RRF.
   if (mode === "visual" && opts.media && q) {
@@ -259,6 +296,7 @@ export async function meiliFederatedSearch(opts: {
         mode: "visual",
         limit: fetchLimit,
         filter: opts.filter,
+        filters,
         media: opts.media,
       }),
       meiliFederatedSearch({
@@ -266,6 +304,7 @@ export async function meiliFederatedSearch(opts: {
         mode: "hybrid",
         limit: fetchLimit,
         filter: opts.filter,
+        filters,
       }),
     ]);
     return {
@@ -282,7 +321,7 @@ export async function meiliFederatedSearch(opts: {
   }
 
   if (!isMeiliConfigured() || !(await ensureMeiliIndexes())) {
-    return { engine: "prisma", hits: await hydratePreviewUrls(await prismaFallback(q, limit)) };
+    return { engine: "prisma", hits: await hydratePreviewUrls(await prismaFallback(q, limit, filters)) };
   }
 
   const meili = getMeili()!;
@@ -301,87 +340,49 @@ export async function meiliFederatedSearch(opts: {
   try {
     // Visual search must omit `q` — empty q still matches the text searchFragment
     // and Meili errors with "Query matches multiple search fragments".
-    // Federated + scoped search honor the caller's page size (default 24).
-    const stickerLimit = limit;
     const visualMedia = mode === "visual" && !!opts.media;
-    const stickerParams: Record<string, unknown> = {
-      limit: stickerLimit,
-      offset,
-      facets: ["categorySlug", "tags", "mediaKind"],
-      ...(opts.filter ? { filter: opts.filter } : {}),
+    const media: Record<string, unknown> = {
       ...(hybrid ? { hybrid } : {}),
       ...(visualMedia ? { media: { image: opts.media } } : { q }),
+      facets: FACETS,
     };
-    // Sticker agent filters (categorySlug, mediaKind) are not on library indexes.
-    const libraryParams: Record<string, unknown> = {
-      limit,
-      offset,
-      ...(hybrid ? { hybrid } : {}),
-      ...(visualMedia ? { media: { image: opts.media } } : { q }),
+    // Text-only indexes have no CLIP embedder.
+    const text: Record<string, unknown> = {
+      q,
+      ...(hybrid && mode !== "visual" ? { hybrid } : {}),
     };
-    const textHybrid =
-      mode !== "keywords" && mode !== "visual"
-        ? {
-            hybrid: {
-              embedder: MEILI_EMBEDDER.text,
-              semanticRatio: mode === "semantic" ? 1 : 0.5,
-            },
-          }
-        : {};
     // Image-only visual has empty q; skip indexes with no CLIP embedder
     // so Meili does not match-all collections/prints/blobbers.
     const skipTextOnly = visualMedia && !q;
 
-    const multi = await meili.multiSearch({
-      queries: [
-        {
-          indexUid: MEILI_INDEX.stickers,
-          ...stickerParams,
-        },
-        ...(skipTextOnly
-          ? []
-          : [
-              {
-                indexUid: MEILI_INDEX.collections,
-                q,
-                limit,
-                offset,
-                ...textHybrid,
-              },
-              {
-                indexUid: MEILI_INDEX.prints,
-                q,
-                limit,
-                offset,
-                ...textHybrid,
-              },
-              {
-                indexUid: MEILI_INDEX.blobbers,
-                q,
-                limit,
-                offset,
-              },
-            ]),
-        {
-          indexUid: MEILI_INDEX.posters,
-          ...libraryParams,
-        },
-        {
-          indexUid: MEILI_INDEX.clips,
-          ...libraryParams,
-        },
-      ],
+    const queries = (
+      [
+        [MEILI_INDEX.stickers, media],
+        [MEILI_INDEX.collections, text],
+        [MEILI_INDEX.prints, text],
+        [MEILI_INDEX.blobbers, { q }],
+        [MEILI_INDEX.posters, media],
+        [MEILI_INDEX.clips, media],
+      ] as const
+    ).flatMap(([indexUid, params]) => {
+      if (skipTextOnly && params !== media) return [];
+      let filter = indexFilter(indexUid, filters);
+      if (filter === null) return [];
+      if (indexUid === MEILI_INDEX.stickers) {
+        filter = withRawFilter(filter, opts.filter);
+      }
+      return [
+        { indexUid, limit, offset, ...params, ...(filter ? { filter } : {}) },
+      ];
     });
+    if (!queries.length) return { engine: "meili", hits: [], nextOffset: null };
+
+    const multi = await meili.multiSearch({ queries });
 
     const hits: FederatedHit[] = [];
-    let facetDistribution: Record<string, Record<string, number>> | undefined;
+    const facetDistribution: FacetCounts = {};
     for (const r of multi.results) {
-      if (r.indexUid === MEILI_INDEX.stickers && r.facetDistribution) {
-        facetDistribution = r.facetDistribution as Record<
-          string,
-          Record<string, number>
-        >;
-      }
+      addFacets(facetDistribution, r.facetDistribution as FacetCounts);
       for (const h of r.hits) {
         hits.push({
           index: r.indexUid,
@@ -395,11 +396,15 @@ export async function meiliFederatedSearch(opts: {
     if (
       mode !== "visual" &&
       q &&
+      offset === 0 &&
+      !opts.filter &&
+      wantsType(filters, "sticker") &&
       !hits.some((h) => h.index === MEILI_INDEX.stickers)
     ) {
-      const fb = (await prismaFallback(q, limit)).filter(
-        (h) => h.index === MEILI_INDEX.stickers,
-      );
+      const fb = await prismaFallback(q, limit, {
+        ...filters,
+        types: ["sticker"],
+      });
       hits.push(...fb);
     }
 
@@ -416,7 +421,7 @@ export async function meiliFederatedSearch(opts: {
     console.error("Meili search failed, Prisma fallback:", err);
     logMeiliError("federated search", err);
     const fb = await hydratePreviewUrls(
-      await prismaFallback(q, offset + limit),
+      await prismaFallback(q, offset + limit + 1, filters),
     );
     return {
       engine: "prisma",
@@ -453,7 +458,9 @@ export async function meiliScopedSearch(opts: {
   mode?: SearchMode;
   limit?: number;
   offset?: number;
+  /** Raw Meili filter. Stickers only, kept for existing API clients. */
   filter?: string;
+  filters?: SearchFilters;
   media?: { mime: string; data: string };
 }): Promise<{
   engine: "meili" | "prisma";
@@ -472,25 +479,28 @@ export async function meiliScopedSearch(opts: {
   const mode =
     opts.mode === "visual" && !visualIndex ? "keywords" : (opts.mode ?? "hybrid");
 
-  // Visual + text needs RRF across fragments — reuse federated then filter.
+  // Scope and types must agree; clips and posts share one index.
+  const inScope = INDEX_TYPES[opts.index].filter((t) =>
+    wantsType(opts.filters ?? {}, t),
+  );
+  const filters: SearchFilters = { ...opts.filters, types: inScope };
+  const structured = inScope.length ? indexFilter(opts.index, filters) : null;
+  if (structured === null) return { engine: "meili", hits: [], nextOffset: null };
+
+  // Visual + text needs RRF across fragments — reuse federated.
   if (mode === "visual" && opts.media && q) {
-    const fed = await meiliFederatedSearch({
+    return meiliFederatedSearch({
       q,
       mode,
       limit,
       filter: opts.filter,
+      filters,
       media: opts.media,
     });
-    return {
-      ...fed,
-      hits: fed.hits.filter((h) => h.index === indexUid),
-    };
   }
 
   const prismaScoped = async () => {
-    const all = (await prismaFallback(q, offset + limit + 1)).filter(
-      (h) => h.index === indexUid,
-    );
+    const all = await prismaFallback(q, offset + limit + 1, filters);
     return all.slice(offset, offset + limit);
   };
 
@@ -515,20 +525,20 @@ export async function meiliScopedSearch(opts: {
   try {
     const meili = getMeili()!;
     const query = mode === "visual" && opts.media ? "" : q;
+    const filter =
+      opts.index === "stickers"
+        ? withRawFilter(structured, opts.filter)
+        : structured;
     const searchOpts: Record<string, unknown> = {
       limit: limit + 1,
       offset,
-      ...(opts.filter && opts.index === "stickers"
-        ? { filter: opts.filter }
-        : {}),
+      ...(filter ? { filter } : {}),
       ...(hybrid ? { hybrid } : {}),
       ...(mode === "visual" && opts.media
         ? { media: { image: opts.media } }
         : {}),
     };
-    if (opts.index === "stickers") {
-      searchOpts.facets = ["categorySlug", "tags", "mediaKind"];
-    }
+    if (visualIndex) searchOpts.facets = FACETS;
 
     if (mode === "visual") await warmClipEmbedder();
 
@@ -571,252 +581,358 @@ export async function meiliScopedSearch(opts: {
   }
 }
 
-async function prismaFallback(q: string, limit: number): Promise<FederatedHit[]> {
+const PUBLIC_READY = {
+  visibility: VISIBILITY.public,
+  moderationStatus: MODERATION_STATUS.approved,
+  processingStatus: PROCESSING_STATUS.ready,
+};
+
+/** Plain SQL search for when Meili is off or down. */
+async function prismaFallback(
+  q: string,
+  limit: number,
+  filters: SearchFilters = {},
+): Promise<FederatedHit[]> {
   if (!q) return [];
-  const stickers = await prisma.sticker.findMany({
-    where: {
-      visibility: VISIBILITY.public,
-      moderationStatus: MODERATION_STATUS.approved,
-      processingStatus: PROCESSING_STATUS.ready,
-      OR: [
-        { title: { contains: q, mode: "insensitive" } },
-        { description: { contains: q, mode: "insensitive" } },
-        { keywords: { contains: q, mode: "insensitive" } },
-      ],
-    },
-    take: limit,
-    orderBy: [{ popularityScore: "desc" }, { publishedAt: "desc" }],
-    select: { id: true, slug: true, title: true },
-  });
-  const collections = await prisma.collection.findMany({
-    where: {
-      OR: [
-        { name: { contains: q, mode: "insensitive" } },
-        { description: { contains: q, mode: "insensitive" } },
-      ],
-    },
-    take: limit,
-    select: { id: true, slug: true, name: true },
-  });
-  const posters = await prisma.poster.findMany({
-    where: {
-      visibility: VISIBILITY.public,
-      moderationStatus: MODERATION_STATUS.approved,
-      processingStatus: PROCESSING_STATUS.ready,
-      OR: [
-        { title: { contains: q, mode: "insensitive" } },
-        { description: { contains: q, mode: "insensitive" } },
-      ],
-    },
-    take: limit,
-    select: { id: true, slug: true, title: true },
-  });
-  const clips = await prisma.clip.findMany({
-    where: {
-      visibility: VISIBILITY.public,
-      moderationStatus: MODERATION_STATUS.approved,
-      processingStatus: PROCESSING_STATUS.ready,
-      OR: [
-        { title: { contains: q, mode: "insensitive" } },
-        { description: { contains: q, mode: "insensitive" } },
-      ],
-    },
-    take: limit,
-    select: { id: true, slug: true, title: true },
-  });
-  const posts = await prisma.post.findMany({
-    where: {
-      visibility: VISIBILITY.public,
-      moderationStatus: MODERATION_STATUS.approved,
-      processingStatus: PROCESSING_STATUS.ready,
-      OR: [
-        { title: { contains: q, mode: "insensitive" } },
-        { description: { contains: q, mode: "insensitive" } },
-      ],
-    },
-    take: limit,
-    select: { id: true, slug: true, title: true },
-  });
-  const blobbers = await prisma.blobber.findMany({
-    where: {
-      OR: [
-        { displayName: { contains: q, mode: "insensitive" } },
-        { slug: { contains: q, mode: "insensitive" } },
-      ],
-    },
-    take: limit,
-    select: { id: true, slug: true, displayName: true },
-  });
-  const sheets = await prisma.stickerSheet.findMany({
-    where: {
-      status: PRINT_STATUS.ready,
-      OR: [
-        { name: { contains: q, mode: "insensitive" } },
-        { description: { contains: q, mode: "insensitive" } },
-      ],
-    },
-    take: limit,
-    select: { id: true, slug: true, name: true },
-  });
+  const contains = { contains: q, mode: "insensitive" } as const;
+  // Skips the query when the filters rule a type out.
+  const only = <T>(type: ContentType, possible: boolean, run: () => Promise<T[]>) =>
+    possible && wantsType(filters, type) ? run() : Promise.resolve<T[]>([]);
+  const noMediaFilter = !hasMediaFilter(filters);
+
+  const mediaWhere = {
+    ...PUBLIC_READY,
+    ...(filters.category ? { category: { slug: filters.category } } : {}),
+    ...(filters.blobberId ? { blobberId: BigInt(filters.blobberId) } : {}),
+    AND: [
+      {
+        OR: [
+          { title: contains },
+          { description: contains },
+          { aiCaption: contains },
+          { aiScenario: contains },
+          { aiVisualTags: contains },
+        ],
+      },
+    ],
+  };
+  const tagsWhere = filters.tags?.length
+    ? {
+        OR: filters.tags.flatMap((name) => [
+          {
+            tags: {
+              some: {
+                tag: { name: { equals: name, mode: "insensitive" as const } },
+              },
+            },
+          },
+          // Stored as a JSON array, so the quotes make it a whole-tag match.
+          {
+            aiVisualTags: {
+              contains: JSON.stringify(name),
+              mode: "insensitive" as const,
+            },
+          },
+        ]),
+      }
+    : {};
+  const { mediaKind, hasAudio } = filters;
+  const ready = { status: MEDIA_ASSET_STATUS.ready };
+  const hasKind = (kind: string) => ({ media: { some: { kind, ...ready } } });
+  const noKind = (kind: string) => ({ media: { none: { kind, ...ready } } });
+  const stickerMedia = [
+    ...(mediaKind === "video" ? [hasKind(MEDIA_KIND.video)] : []),
+    ...(mediaKind === "gif"
+      ? [hasKind(MEDIA_KIND.gif), noKind(MEDIA_KIND.video)]
+      : []),
+    ...(mediaKind === "image"
+      ? [noKind(MEDIA_KIND.gif), noKind(MEDIA_KIND.video)]
+      : []),
+    ...(hasAudio === true ? [{ media: { some: { hasAudio: true } } }] : []),
+    ...(hasAudio === false ? [{ media: { none: { hasAudio: true } } }] : []),
+  ];
+  const stillPossible = (!mediaKind || mediaKind === "image") && hasAudio !== true;
+  const titled = { id: true, slug: true, title: true } as const;
+  const named = { id: true, slug: true, name: true } as const;
+  const newest = [{ likesCount: "desc" }, { publishedAt: "desc" }] as const;
+  const nameWhere = { OR: [{ name: contains }, { description: contains }] };
+
+  const [stickers, posters, clips, posts, collections, sheets, packs, blobbers] =
+    await Promise.all([
+      only("sticker", true, () =>
+        prisma.sticker.findMany({
+          where: {
+            ...mediaWhere,
+            ...tagsWhere,
+            AND: [
+              { OR: [...mediaWhere.AND[0]!.OR, { keywords: contains }] },
+              ...stickerMedia,
+            ],
+          },
+          take: limit,
+          orderBy: [{ popularityScore: "desc" }, { publishedAt: "desc" }],
+          select: titled,
+        }),
+      ),
+      only("poster", stillPossible, () =>
+        prisma.poster.findMany({
+          where: { ...mediaWhere, ...tagsWhere },
+          take: limit,
+          orderBy: [...newest],
+          select: titled,
+        }),
+      ),
+      only("clip", !mediaKind || mediaKind === "video", () =>
+        prisma.clip.findMany({
+          where: {
+            ...mediaWhere,
+            ...tagsWhere,
+            ...(hasAudio !== undefined ? { hasAudio } : {}),
+            AND: [
+              { OR: [...mediaWhere.AND[0]!.OR, { aiTranscript: contains }] },
+            ],
+          },
+          take: limit,
+          orderBy: [...newest],
+          select: titled,
+        }),
+      ),
+      only("post", stillPossible, () =>
+        prisma.post.findMany({
+          where: { ...mediaWhere, ...tagsWhere },
+          take: limit,
+          orderBy: [...newest],
+          select: titled,
+        }),
+      ),
+      only("collection", noMediaFilter, () =>
+        prisma.collection.findMany({
+          where: nameWhere,
+          take: limit,
+          orderBy: { likesCount: "desc" },
+          select: named,
+        }),
+      ),
+      only("print", noMediaFilter, () =>
+        prisma.stickerSheet.findMany({
+          where: { status: PRINT_STATUS.ready, ...nameWhere },
+          take: limit,
+          orderBy: { likesCount: "desc" },
+          select: named,
+        }),
+      ),
+      only("print", noMediaFilter, () =>
+        prisma.stickerPack.findMany({
+          where: { status: PRINT_STATUS.ready, ...nameWhere },
+          take: limit,
+          orderBy: { likesCount: "desc" },
+          select: named,
+        }),
+      ),
+      only("blobber", noMediaFilter, () =>
+        prisma.blobber.findMany({
+          where: {
+            OR: [
+              { displayName: contains },
+              { slug: contains },
+              { description: contains },
+            ],
+          },
+          take: limit,
+          select: { id: true, slug: true, displayName: true },
+        }),
+      ),
+    ]);
+
+  // hydratePreviewUrls fills in every previewUrl.
   return [
     ...stickers.map((s) => ({
       index: MEILI_INDEX.stickers,
+      ...s,
       id: s.id.toString(),
-      slug: s.slug,
-      title: s.title,
-      previewUrl: `/api/stickers/${s.id}/media/thumbnail`,
     })),
     ...posters.map((p) => ({
       index: MEILI_INDEX.posters,
+      ...p,
       id: p.id.toString(),
-      slug: p.slug,
-      title: p.title,
-      previewUrl: `/api/posters/${p.id}/media/thumbnail`,
     })),
     ...clips.map((c) => ({
       index: MEILI_INDEX.clips,
+      ...c,
       id: `clip-${c.id}`,
-      slug: c.slug,
-      title: c.title,
       kind: "clip",
-      previewUrl: `/api/clips/${c.id}/media/thumbnail`,
     })),
     ...posts.map((p) => ({
       index: MEILI_INDEX.clips,
+      ...p,
       id: `post-${p.id}`,
-      slug: p.slug,
-      title: p.title,
       kind: "post",
     })),
     ...collections.map((c) => ({
       index: MEILI_INDEX.collections,
+      ...c,
       id: c.id.toString(),
-      slug: c.slug,
-      name: c.name,
     })),
     ...sheets.map((s) => ({
       index: MEILI_INDEX.prints,
+      ...s,
       id: `sheet-${s.id}`,
-      slug: s.slug,
-      name: s.name,
       kind: "sheet",
+    })),
+    ...packs.map((p) => ({
+      index: MEILI_INDEX.prints,
+      ...p,
+      id: `pack-${p.id}`,
+      kind: "pack",
     })),
     ...blobbers.map((b) => ({
       index: MEILI_INDEX.blobbers,
+      ...b,
       id: b.id.toString(),
-      slug: b.slug,
-      displayName: b.displayName,
     })),
   ];
 }
 
-async function relatedFromPrisma(
-  stickerId: bigint,
-  categoryId: bigint | null,
-  limit: number,
-  excludeIds: Set<string>,
-): Promise<FederatedHit[]> {
-  const baseWhere = {
-    id: { not: stickerId },
-    visibility: VISIBILITY.public,
-    moderationStatus: MODERATION_STATUS.approved,
-    processingStatus: PROCESSING_STATUS.ready,
-  };
-  const out: FederatedHit[] = [];
+const RELATED_SELECT = {
+  title: true,
+  aiCaption: true,
+  aiVisualTags: true,
+  categoryId: true,
+  tags: { select: { tag: { select: { name: true } } }, take: 8 },
+} as const;
 
-  const push = (
-    rows: { id: bigint; slug: string; title: string }[],
-  ) => {
-    for (const s of rows) {
-      const id = s.id.toString();
-      if (excludeIds.has(id) || out.some((h) => h.id === id)) continue;
-      out.push({
-        index: MEILI_INDEX.stickers,
-        id,
-        slug: s.slug,
-        title: s.title,
-      });
-      if (out.length >= limit) return;
-    }
-  };
+type RelatedRow = { id: bigint; slug: string; title: string };
+type RelatedWhere = typeof PUBLIC_READY & {
+  id: { notIn: bigint[] };
+  categoryId?: bigint;
+};
 
-  if (categoryId != null) {
-    push(
-      await prisma.sticker.findMany({
-        where: { ...baseWhere, categoryId },
-        take: limit + excludeIds.size,
+/** Per-type pieces of "more like this". */
+const RELATED = {
+  sticker: {
+    index: MEILI_INDEX.stickers,
+    docId: (id: bigint) => id.toString(),
+    load: (id: bigint) =>
+      prisma.sticker.findUnique({ where: { id }, select: RELATED_SELECT }),
+    top: (where: RelatedWhere, take: number): Promise<RelatedRow[]> =>
+      prisma.sticker.findMany({
+        where,
+        take,
         orderBy: { popularityScore: "desc" },
         select: { id: true, slug: true, title: true },
       }),
-    );
-  }
-  if (out.length < limit) {
-    push(
-      await prisma.sticker.findMany({
-        where: baseWhere,
-        take: limit + excludeIds.size,
-        orderBy: { popularityScore: "desc" },
+  },
+  poster: {
+    index: MEILI_INDEX.posters,
+    docId: (id: bigint) => id.toString(),
+    load: (id: bigint) =>
+      prisma.poster.findUnique({ where: { id }, select: RELATED_SELECT }),
+    top: (where: RelatedWhere, take: number): Promise<RelatedRow[]> =>
+      prisma.poster.findMany({
+        where,
+        take,
+        orderBy: { likesCount: "desc" },
         select: { id: true, slug: true, title: true },
       }),
-    );
-  }
-  return out;
-}
+  },
+  clip: {
+    index: MEILI_INDEX.clips,
+    docId: (id: bigint) => `clip-${id}`,
+    load: (id: bigint) =>
+      prisma.clip.findUnique({ where: { id }, select: RELATED_SELECT }),
+    top: (where: RelatedWhere, take: number): Promise<RelatedRow[]> =>
+      prisma.clip.findMany({
+        where,
+        take,
+        orderBy: { likesCount: "desc" },
+        select: { id: true, slug: true, title: true },
+      }),
+  },
+  post: {
+    index: MEILI_INDEX.clips,
+    docId: (id: bigint) => `post-${id}`,
+    load: (id: bigint) =>
+      prisma.post.findUnique({ where: { id }, select: RELATED_SELECT }),
+    top: (where: RelatedWhere, take: number): Promise<RelatedRow[]> =>
+      prisma.post.findMany({
+        where,
+        take,
+        orderBy: { likesCount: "desc" },
+        select: { id: true, slug: true, title: true },
+      }),
+  },
+} as const;
 
-export async function relatedStickers(
-  stickerId: bigint,
+/** Items of the same type that are about the same thing. */
+export async function relatedItems(
+  subject: EnrichSubject,
+  id: bigint,
   limit = 5,
 ): Promise<FederatedHit[]> {
-  const self = await prisma.sticker.findUnique({
-    where: { id: stickerId },
-    select: {
-      title: true,
-      aiCaption: true,
-      categoryId: true,
-      tags: { select: { tag: { select: { name: true } } }, take: 8 },
-    },
-  });
+  const type = RELATED[subject];
+  const self = await type.load(id);
   if (!self) return [];
-
+  const docId = type.docId(id);
   let hits: FederatedHit[] = [];
 
   if (isMeiliConfigured() && (await ensureMeiliIndexes())) {
     try {
-      const meili = getMeili()!;
-      const tagNames = self.tags.map((t) => t.tag.name).filter(Boolean);
-      const q = [self.title, self.aiCaption, ...tagNames]
+      const q = [
+        self.title,
+        self.aiCaption,
+        ...self.tags.map((t) => t.tag.name),
+        ...parseVisualTags(self.aiVisualTags),
+      ]
         .filter(Boolean)
         .join(" ");
-      const res = await meili.index(MEILI_INDEX.stickers).search(q, {
-        limit: limit + 1,
-        filter: `id != "${stickerId.toString()}"`,
-        hybrid: {
-          embedder: MEILI_EMBEDDER.text,
-          semanticRatio: 0.85,
-        },
-      });
-      hits = res.hits.map((h: Record<string, unknown>) => ({
-        index: MEILI_INDEX.stickers,
-        ...h,
-        id: String(h.id),
-      })) as FederatedHit[];
-      // Drop self if Meili ignored filter.
-      hits = hits.filter((h) => h.id !== stickerId.toString()).slice(0, limit);
+      const res = await getMeili()!
+        .index(type.index)
+        .search(q, {
+          limit: limit + 1,
+          filter: [
+            indexFilter(type.index, { types: [subject] }),
+            `id != ${quoteFilterValue(docId)}`,
+          ]
+            .filter(Boolean)
+            .join(" AND "),
+          hybrid: { embedder: MEILI_EMBEDDER.text, semanticRatio: 0.85 },
+        });
+      hits = res.hits
+        .map(
+          (h: Record<string, unknown>) =>
+            ({ index: type.index, ...h, id: String(h.id) }) as FederatedHit,
+        )
+        // Drop self if Meili ignored filter.
+        .filter((h) => h.id !== docId)
+        .slice(0, limit);
     } catch (err) {
       console.error("Meili related search failed, Prisma fallback:", err);
-      logMeiliError("related stickers", err);
+      logMeiliError(`related ${subject}`, err);
     }
   }
 
-  if (hits.length < limit) {
-    const fill = await relatedFromPrisma(
-      stickerId,
-      self.categoryId,
+  // Top up with the most popular in the category, then overall.
+  for (const categoryId of [self.categoryId, null]) {
+    if (hits.length >= limit) break;
+    const seen = hits.map((h) => BigInt(h.id.replace(/^\D+/, "")));
+    const rows = await type.top(
+      {
+        ...PUBLIC_READY,
+        id: { notIn: [id, ...seen] },
+        ...(categoryId !== null ? { categoryId } : {}),
+      },
       limit - hits.length,
-      new Set(hits.map((h) => h.id)),
     );
-    hits = [...hits, ...fill];
+    hits = [
+      ...hits,
+      ...rows.map((r) => ({
+        index: type.index,
+        id: type.docId(r.id),
+        slug: r.slug,
+        title: r.title,
+        kind: subject,
+      })),
+    ];
   }
-
-  return hits.slice(0, limit);
+  return hydratePreviewUrls(hits);
 }

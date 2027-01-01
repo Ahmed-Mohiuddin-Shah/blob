@@ -5,12 +5,12 @@ import {
   canUseSearchMode,
   type CapabilityUser,
 } from "@/lib/capabilities";
-import { MEILI_INDEX } from "@/lib/meili/indexes";
 import {
   meiliFederatedSearch,
   meiliScopedSearch,
   normalizeSearchMode,
 } from "@/lib/search/query";
+import { hitType, parseSearchFilters } from "@/lib/search/filters";
 
 const MODES = new Set(["keywords", "hybrid", "semantic", "visual", "image"]);
 
@@ -55,22 +55,25 @@ export async function GET(request: Request) {
     const offset = Math.max(0, Number(url.searchParams.get("offset") ?? "0") || 0);
     const scope = url.searchParams.get("scope"); // all|stickers|posters|clips|collections|prints|blobbers
     const filter = url.searchParams.get("filter") ?? undefined;
+    // Structured filters work on every type; `filter` is raw and sticker-only.
+    const filters = parseSearchFilters(Object.fromEntries(url.searchParams));
     const suggest = url.searchParams.get("suggest") === "1";
 
     if (suggest) {
       // Typeahead stays keywords — cheap for everyone.
-      const result = await meiliScopedSearch({
-        index: "stickers",
+      const result = await meiliFederatedSearch({
         q,
         mode: "keywords",
         limit: 8,
+        filters,
       });
       return NextResponse.json({
         engine: result.engine,
         suggestions: result.hits.map((h) => ({
           id: h.id,
           slug: h.slug,
-          title: h.title ?? h.name,
+          title: h.title ?? h.name ?? h.displayName,
+          type: hitType(h),
         })),
       });
     }
@@ -95,6 +98,7 @@ export async function GET(request: Request) {
         limit,
         offset,
         filter,
+        filters,
       });
       return NextResponse.json(result);
     }
@@ -105,6 +109,7 @@ export async function GET(request: Request) {
       limit,
       offset,
       filter,
+      filters,
     });
     return NextResponse.json(result);
   } catch (err) {
@@ -119,6 +124,7 @@ export async function POST(request: Request) {
       mode?: string;
       limit?: number;
       filter?: string;
+      filters?: Record<string, unknown>;
       media?: { mime: string; data: string };
     } | null;
 
@@ -136,6 +142,7 @@ export async function POST(request: Request) {
       mode,
       limit: body?.limit ?? 24,
       filter: body?.filter,
+      filters: parseSearchFilters(body?.filters ?? {}),
       media: prepared.media ?? undefined,
     });
     return NextResponse.json({

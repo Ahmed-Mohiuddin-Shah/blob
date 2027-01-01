@@ -119,5 +119,8 @@ export async function PATCH(request: Request, ctx: Ctx) {
     },
   });
 
+  const { syncCollectionSearch } = await import("@/lib/search/sync");
+  syncCollectionSearch(full.id);
+
   return NextResponse.json(serializeCollection(full));
 }

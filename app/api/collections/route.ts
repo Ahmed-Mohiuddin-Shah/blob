@@ -256,5 +256,8 @@ export async function POST(request: Request) {
     },
   });
 
+  const { syncCollectionSearch } = await import("@/lib/search/sync");
+  syncCollectionSearch(full.id);
+
   return NextResponse.json(serializeCollection(full), { status: 201 });
 }
