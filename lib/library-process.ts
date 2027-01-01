@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, writeFile } from "fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import { createHash } from "crypto";
@@ -274,6 +274,8 @@ export async function processClip(clipId: bigint): Promise<void> {
       message,
     });
     throw err;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
 }
 
